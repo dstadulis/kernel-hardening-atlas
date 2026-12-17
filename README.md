@@ -73,6 +73,7 @@ make uninstall
 - [Linux, PaX/grsecurity, KSPP & Rust-for-Linux (1991–2026)](docs/research/linux_hardening.md)
 - [Ancestral Foundations, BSD Family, CHERI & Counterfactuals (1965–2026)](docs/research/bsd_cheri_foundations.md)
 - [Five-Layer Formal Verification Report (Lean 4, HOL, Z3, TLA+)](docs/formal_verification.md)
+- [Independent Final Verification & FOSS Release Audit Report](docs/audits/final_verification_report.md)
 
 ## Governance & Licensing
 
