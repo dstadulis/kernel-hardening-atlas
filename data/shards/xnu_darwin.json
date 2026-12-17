@@ -1,0 +1,3433 @@
+{
+  "shard_id": "xnu_darwin",
+  "schema_version": "1.0.0",
+  "eras": [],
+  "hardware_primitives": [
+    {
+      "id": "hw_apple_ktrr_ctrr",
+      "name": "Apple KTRR / CTRR Physical Read-Only Lock",
+      "architecture_family": "apple_silicon",
+      "introduced_year": 2016,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "Boot-locked physical address bounds enforced synchronously in both CPU MMU and AMCC memory controller; all writes from EL1 or DMA to the locked range fault until chip reset.",
+      "registers_and_instructions": [
+        "KTRR_LOWER_EL1",
+        "KTRR_UPPER_EL1",
+        "KTRR_LOCK_EL1",
+        "CTRR_A_LWR_EL1 (S3_4_C15_C2_3)",
+        "CTRR_A_UPR_EL1",
+        "CTRR_CTL_EL1",
+        "CTRR_LOCK_EL1 (S3_4_C15_C2_2)"
+      ],
+      "description": "Apple proprietary SoC physical memory-controller and MMU lock (A10 KTRR -> M1 CTRR) that renders kernel executable text and constant data physically immutable after iBoot completes.",
+      "source_ids": [
+        "src_xnu_psg_kip",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "hw_apple_aprr_sprr_gxf",
+      "name": "Apple APRR / SPRR & GXF Guarded Execution Levels (GL0-GL2)",
+      "architecture_family": "apple_silicon",
+      "introduced_year": 2018,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "Indexes page-table permission bits through hardware permission tables (APRR/SPRR) and introduces orthogonal Guarded Exception Levels (GL0/GL1/GL2) entered solely via genter at fixed vectors with banked GL system registers.",
+      "registers_and_instructions": [
+        "genter (0x00201420)",
+        "gexit (0x00201400)",
+        "SYS_IMP_APL_SPRR_CONFIG_EL1 (S3_6_C15_C1_0)",
+        "SYS_IMP_APL_GXF_CONFIG_EL1 (S3_6_C15_C1_2)",
+        "SYS_GXF_ENTER_EL1 (S3_6_C15_C8_1)",
+        "SYS_VBAR_GL1 (S3_6_C15_C10_2)",
+        "SYS_ASPSR_GL1 (S3_6_C15_C10_4)",
+        "SYS_ELR_GL1 (S3_6_C15_C10_6)"
+      ],
+      "description": "Proprietary Apple Silicon permission-indirection and lateral privilege-ring hardware underpinning PPL, SPTM, TXM, and the cL4 Exclaves Secure Kernel.",
+      "source_ids": [
+        "src_xnu_svenpeter_sprr_gxf_2021",
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "hw_apple_pac",
+      "name": "Apple arm64e Pointer Authentication (ARMv8.3-A PAC + FPAC Extensions)",
+      "architecture_family": "apple_silicon",
+      "introduced_year": 2018,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "Computes truncated cryptographic MACs over pointer values and 64-bit context diversifiers using hardware-managed IA/IB/DA/DB/GA keys; authenticates before branch/dereference with EL0/EL1 key isolation and synchronous FPAC trapping.",
+      "registers_and_instructions": [
+        "paciza / autiza",
+        "pacia / autia / pacda / autda",
+        "pacga",
+        "blraa / retaa / pacibsp / autibsp",
+        "APIAKey / APIBKey / APDAKey / APDBKey / APGAKey",
+        "APCTL_EL1"
+      ],
+      "description": "Apple Silicon deployment of ARMv8.3-A PAC with proprietary arm64e ABI conventions, kernel/userspace key separation, and custom diversifiers protecting control-flow and critical data pointers.",
+      "source_ids": [
+        "src_xnu_arm_ddi0487",
+        "src_xnu_pac_asm_h",
+        "src_xnu_p0_pac_2019"
+      ]
+    },
+    {
+      "id": "hw_apple_mie_emte",
+      "name": "Apple Memory Integrity Enforcement Silicon (Synchronous EMTE + Tag Confidentiality)",
+      "architecture_family": "apple_silicon",
+      "introduced_year": 2025,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "Enforces synchronous 4-bit granule tag comparisons on every tagged load/store with immediate trap on mismatch, paired with microarchitectural Tag Confidentiality Enforcement blocking speculative side-channel tag probes.",
+      "registers_and_instructions": [
+        "EMTE synchronous tag check",
+        "STG / LDG / IRG / ADDG granule tag ops",
+        "Tag Confidentiality microarchitectural barrier",
+        "Spectre-v1 tag-oracle mitigation"
+      ],
+      "description": "Apple A19/M5-generation custom memory-tagging silicon developed with Arm that turns probabilistic debugging MTE into always-on synchronous enforcement resistant to speculative tag leakage.",
+      "source_ids": [
+        "src_xnu_apple_mie_2025",
+        "src_xnu_arm_ddi0487"
+      ]
+    },
+    {
+      "id": "hw_apple_dart_iommu",
+      "name": "Apple DART Per-Agent Default-Deny IOMMU",
+      "architecture_family": "apple_silicon",
+      "introduced_year": 2013,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "Each DMA-capable peripheral, PCIe, and Thunderbolt master sits behind a dedicated Device Address Resolution Table IOMMU initialized default-deny; unmapped DMA reads/writes trap before DRAM access.",
+      "registers_and_instructions": [
+        "DART per-stream translation table base (TTBR)",
+        "DART TCR default-deny translation enable",
+        "DART TLB invalidation register"
+      ],
+      "description": "Per-controller Apple SoC IOMMU architecture debuted in Apple A7 (S5L8960) and standardized on M-series Macs to prevent malicious peripherals from bypassing CPU MMU isolation via DMA.",
+      "source_ids": [
+        "src_xnu_psg_dma",
+        "src_xnu_psg_welcome"
+      ]
+    },
+    {
+      "id": "hw_apple_sep",
+      "name": "Apple Secure Enclave Processor (SEP)",
+      "architecture_family": "apple_silicon",
+      "introduced_year": 2013,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "Dedicated isolated coprocessor on the SoC die with immutable boot ROM, hardware AES/TRNG engines, encrypted memory, and authenticated mailbox IPC; inaccessible to EL1 XNU memory reads.",
+      "registers_and_instructions": [
+        "SEP immutable Boot ROM",
+        "SEP hardware UID/GID AES engine",
+        "SEP AKF mailbox IPC",
+        "LocalPolicy cryptographic attestation"
+      ],
+      "description": "Physically isolated security subsystem introduced in Apple A7 that anchors Data Protection keys, biometric verification, and Apple Silicon LocalPolicy independently of XNU kernel integrity.",
+      "source_ids": [
+        "src_xnu_psg_sep",
+        "src_xnu_psg_boot_kext"
+      ]
+    }
+  ],
+  "exploit_classes": [],
+  "nodes": [
+    {
+      "id": "xnu_nextstep_mach_roots",
+      "name": "NeXTSTEP Mach 2.5 + 4.3BSD Hybrid Foundation",
+      "short_label": "NeXTSTEP Mach+BSD",
+      "scent_tags": [
+        "Mach 2.5",
+        "4.3BSD",
+        "Hybrid Kernel",
+        "Port Rights"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_2_flat_unix_dac",
+      "year": 1989,
+      "end_year": 1999,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "historical_superseded",
+      "maturity_score": 2,
+      "blast_radius_reduction": 1,
+      "summary": "NeXTSTEP fused CMU Mach 2.5 IPC/VM primitives with 4.3BSD POSIX semantics in one supervisor address space, establishing Darwin/XNU's dual Mach-port and UNIX-credential security model.",
+      "divergence_note": "Unlike Linux's pure monolithic UNIX origin or pure microkernels, NeXTSTEP embedded capability-like Mach ports alongside ambient BSD root credentials in one kernel, creating XNU's unique dual-surface hardening challenge.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Run Mach task/thread scheduling, virtual memory objects, and port-right IPC messaging in the same supervisor address space as 4.3BSD syscalls, VFS, and networking, avoiding pure microkernel IPC latency.",
+        "data_structures_and_invariants": "Each process pairs a BSD proc/ucred identity with a Mach task and ipc_space port table; kernel objects are referenced through per-task port name tables holding send/receive rights.",
+        "hardware_isa_contract": "Standard supervisor/user privilege split and paged MMU (Motorola 68k/x86/PowerPC); zero hardware compartmentalization inside kernel mode.",
+        "source_code_anchors": [
+          "osfmk/ipc/ipc_port.c",
+          "bsd/kern/kern_proc.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Co-locating Mach and BSD inside one flat supervisor ring meant any memory bug yielded total kernel compromise.",
+          "Ambient UID 0 root authority overrode port-level isolation across the filesystem and task_for_pid interfaces."
+        ],
+        "verification_criteria": "Verify Mach tasks map 1:1 to BSD procs and unprivileged tasks cannot forge port rights absent in their ipc_space."
+      },
+      "claim_ids": [
+        "clm_xnu_01"
+      ],
+      "source_ids": [
+        "src_xnu_accetta_mach_1986",
+        "src_xnu_repo_root"
+      ]
+    },
+    {
+      "id": "xnu_darwin_kernel",
+      "name": "XNU / Darwin Hybrid Kernel Architecture (OS X 10.0)",
+      "short_label": "XNU / Darwin",
+      "scent_tags": [
+        "OSFMK Mach 3.0",
+        "FreeBSD",
+        "I/O Kit C++",
+        "Monolithic EL1"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_3_first_mitigations",
+      "year": 2001,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "privilege_sandboxing",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 1,
+      "summary": "Apple's XNU kernel merged OSFMK Mach 3.0, FreeBSD subsystems, and C++ I/O Kit drivers into Darwin (Mac OS X 10.0), creating the shared kernel base later hardened across macOS and iOS.",
+      "divergence_note": "Shipping a C++ object-oriented driver framework (I/O Kit) with vtables directly inside EL1/Ring-0 created a rich virtual-dispatch attack surface that later forced Apple to pioneer C++ vtable PAC signing and user-space DriverKit.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Combine osfmk (Mach 3.0 VM, IPC, zalloc), bsd (POSIX syscalls, VFS, network stack), and iokit (embedded C++ runtime with OSObject refcounting and IOUserClient IPC traps) into a single linked kernel image.",
+        "data_structures_and_invariants": "Mach tasks own ipc_space_t tables mediating access to kernel objects (ipc_kobject); I/O Kit drivers expose user clients over Mach ports guarded by entitlement and type checks.",
+        "hardware_isa_contract": "Standard two-ring user/supervisor paged virtual memory across PowerPC, x86-64, and ARM64.",
+        "source_code_anchors": [
+          "osfmk/kern/zalloc.c",
+          "bsd/kern/kern_proc.c",
+          "osfmk/kern/ipc_kobject.c"
+        ],
+        "known_bypasses_and_limits": [
+          "C++ vtables in I/O Kit kexts became primary targets for heap UAF control-flow hijacking.",
+          "Exposed Mach IPC and IOUserClient attack surfaces allowed unprivileged apps to reach deep kernel parsers."
+        ],
+        "verification_criteria": "Verify clean subsystem boundaries between osfmk, bsd, and iokit entry points and enforce entitlement checks on privileged IOUserClient opens."
+      },
+      "claim_ids": [
+        "clm_xnu_02"
+      ],
+      "source_ids": [
+        "src_xnu_repo_root",
+        "src_xnu_accetta_mach_1986"
+      ]
+    },
+    {
+      "id": "xnu_nx_wx",
+      "name": "XNU Hardware NX / W^X Page Enforcement",
+      "short_label": "XNU NX / W^X",
+      "scent_tags": [
+        "No-Execute",
+        "W^X",
+        "OS X 10.4.4",
+        "iPhone OS 2.0"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_3_first_mitigations",
+      "year": 2006,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_code_injection"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_nx_xd"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 3,
+      "summary": "Adopted hardware NX/XD non-executable stack/heap pages on Intel Mac OS X 10.4.4 (2006), extended across 64-bit OS X 10.5 and strict mobile W^X in iPhone OS 2.0 (2008).",
+      "divergence_note": "Whereas OpenBSD enforced W^X early on commodity x86 via segment/page discipline and Linux balanced legacy executable stacks, Apple enforced strict non-writable executable code globally on iOS from App Store day one.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Mark stack, heap, and writable data PTEs with hardware No-Execute/PXN/UXN bits in pmap_enter() and reject simultaneous VM_PROT_WRITE|VM_PROT_EXECUTE mappings unless explicitly exempted (e.g., hardened JIT).",
+        "data_structures_and_invariants": "pmap PTE flags enforce invariant !(writable && executable) across kernel text and non-JIT userspace pages.",
+        "hardware_isa_contract": "x86-64 IA32_EFER.NXE PTE bit 63; ARM64 PXN/UXN page-table attributes.",
+        "source_code_anchors": [
+          "osfmk/arm64/pmap.c",
+          "osfmk/vm/pmap.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Defeated by code-reuse attacks (ROP/JOP) reusing existing executable gadgets.",
+          "Executable JIT regions required later APRR/SPRR fast permission toggling to prevent RWX abuse."
+        ],
+        "verification_criteria": "Attempt instruction fetch from stack, kalloc heap, or writable data page; CPU must deliver synchronous instruction-abort/page-fault trap."
+      },
+      "claim_ids": [
+        "clm_xnu_03"
+      ],
+      "source_ids": [
+        "src_xnu_pmap_c",
+        "src_xnu_psg_kip"
+      ],
+      "formal_theorem_refs": [
+        "hol_wx_mutual_exclusion"
+      ]
+    },
+    {
+      "id": "xnu_macf_seatbelt",
+      "name": "TrustedBSD MAC Framework & Seatbelt (Sandbox.kext)",
+      "short_label": "MACF / Seatbelt",
+      "scent_tags": [
+        "TrustedBSD MAC",
+        "Sandbox.kext",
+        "OS X 10.5",
+        "Mandatory Hooks"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_3_first_mitigations",
+      "year": 2007,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Integrated FreeBSD's TrustedBSD MAC Framework into Mac OS X 10.5 Leopard (2007) as MACF (security/mac_base.c), powering Seatbelt (Sandbox.kext) app containment across macOS and iOS.",
+      "divergence_note": "Unlike Linux's fragmented multi-LSM ecosystem (SELinux, AppArmor, Smack) left to distro maintainers, Apple unified on one mandatory MACF policy plane hosting Sandbox.kext, AMFI, and Quarantine universally.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Register policy kexts via mac_policy_register() into hook dispatch lists invoked on every vnode, socket, Mach IPC, proc, and exec check; Sandbox.kext evaluates compiled Scheme-derived bytecode profiles against process labels.",
+        "data_structures_and_invariants": "struct mac_policy_conf and struct mac_policy_ops tables attach security labels to ucred, vnode, and task objects; denial by any registered policy short-circuits with EPERM/EACCES.",
+        "hardware_isa_contract": "Software-enforced kernel hook plane; policy tables are later hardened in read-only memory under KTRR/CTRR/PPL.",
+        "source_code_anchors": [
+          "security/mac_base.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Sandbox escapes remain possible via overly broad IPC broker daemons or kernel memory corruption.",
+          "Historically, compromised EL1 kernel write could unlink policy hook pointers before KTRR/PPL/SPTM."
+        ],
+        "verification_criteria": "Verify every syscall/Mach operation targeting filesystem, network, or IOKit user clients invokes MACF hooks and fails closed under deny-default profiles."
+      },
+      "claim_ids": [
+        "clm_xnu_04",
+        "clm_xnu_05"
+      ],
+      "source_ids": [
+        "src_xnu_watson_mac_2003",
+        "src_xnu_mac_base_c",
+        "src_xnu_psg_welcome"
+      ]
+    },
+    {
+      "id": "xnu_amfi_codesign",
+      "name": "Code Signing, AMFI & Cryptographic Trust Caches",
+      "short_label": "AMFI & Trust Caches",
+      "scent_tags": [
+        "AMFI",
+        "CDHash",
+        "Trust Cache",
+        "iPhone OS 2.0"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_3_first_mitigations",
+      "year": 2008,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "code_signing_supply_chain",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_code_injection"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Extended OS X 10.5 codesign into kernel-enforced AppleMobileFileIntegrity (AMFI) in iPhone OS 2.0 (2008), validating per-page SHA-256 code-directory hashes and entitlements against boot-signed Trust Caches.",
+      "divergence_note": "Whereas Linux IMA/EVM and NetBSD Veriexec remained opt-in enterprise controls, Apple made mandatory cryptographic page-fault code-signing and signed Trust Caches foundational to the OS execution model.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "On execve() and vm_fault() of executable pages, AMFI MACF hooks verify the Mach-O LC_CODE_SIGNATURE CodeDirectory SHA-256 page hash against trusted certificates or boot-loaded static/loadable Trust Caches, terminating mismatches with CS_KILL.",
+        "data_structures_and_invariants": "struct cs_blob stores CodeDirectory hashes, flags (CS_VALID, CS_HARD, CS_KILL, CS_ENFORCEMENT), and entitlement blobs; unsigned or modified pages cannot fault in executable.",
+        "hardware_isa_contract": "Software cryptographic verification anchored to Secure Boot root keys; later isolated into PPL and GL1/GL2 TXM.",
+        "source_code_anchors": [
+          "security/mac_base.c",
+          "bsd/kern/kern_proc.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Pre-TXM, an attacker with EL1 kernel write could patch AMFI flags or cs_blob structures in memory.",
+          "Relocating signed Apple binaries to writable paths could abuse inherited entitlements prior to Launch Constraints."
+        ],
+        "verification_criteria": "Modify a single byte in a signed executable page or attempt to exec an unsigned binary; kernel must deliver SIGKILL (CS_KILL) before instruction execution."
+      },
+      "claim_ids": [
+        "clm_xnu_06",
+        "clm_xnu_07"
+      ],
+      "source_ids": [
+        "src_xnu_psg_codesign_tc",
+        "src_xnu_mac_base_c"
+      ]
+    },
+    {
+      "id": "xnu_kaslr_slid",
+      "name": "XNU KASLR & Boot-Time Kernel Slide (SLID)",
+      "short_label": "XNU KASLR / SLID",
+      "scent_tags": [
+        "vm_kernel_slide",
+        "OS X 10.8",
+        "iOS 6",
+        "Boot Entropy"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2012,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "info_leak",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 2,
+      "summary": "Introduced in OS X 10.8 Mountain Lion and iOS 6 (2012), relocating the kernel image, kexts, and kernel maps by a random boot-time slide (vm_kernel_slide) to frustrate static ROP chains.",
+      "divergence_note": "Apple adopted KASLR two years before mainline Linux x86-64 KASLR (3.14, 2014) and enforced it unconditionally by default, yet recognized early that single-pointer leaks collapse coarse randomization.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "At boot, iBoot/boot.efi draws hardware entropy to pick a randomized alignment-bounded slide offset (vm_kernel_slide), relocates kernel Mach-O segments and symbol pointers before MMU handoff, and strips raw kernel addresses from unprivileged sysctls.",
+        "data_structures_and_invariants": "vm_kernel_slide shifts __TEXT/__DATA bases uniformly per boot; unslid kernel addresses must never cross to EL0 (enforced via VM_KERNEL_ADDRPERM obfuscation).",
+        "hardware_isa_contract": "Standard paged virtual memory plus hardware TRNG boot entropy.",
+        "source_code_anchors": [
+          "osfmk/vm/pmap.h",
+          "osfmk/kern/zalloc.c"
+        ],
+        "known_bypasses_and_limits": [
+          "A single uninitialized-stack or kernel-pointer disclosure (e.g., Trident CVE-2016-4655) reveals vm_kernel_slide for the entire boot session.",
+          "Coarse uniform slide does not randomize internal function ordering (unlike OpenBSD KARL)."
+        ],
+        "verification_criteria": "Confirm vm_kernel_slide varies across cold reboots and unprivileged kernel info queries return zero raw kernel virtual addresses."
+      },
+      "claim_ids": [
+        "clm_xnu_08",
+        "clm_xnu_09"
+      ],
+      "source_ids": [
+        "src_xnu_nvd_trident_2016",
+        "src_xnu_psg_welcome"
+      ]
+    },
+    {
+      "id": "xnu_sip_rootless",
+      "name": "System Integrity Protection (SIP / CSR Rootless)",
+      "short_label": "SIP (Rootless)",
+      "scent_tags": [
+        "kern_csr.c",
+        "OS X 10.11",
+        "Restricted Root",
+        "csrutil"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2015,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing",
+        "code_signing_supply_chain"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_unsigned_code_driver"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Introduced in OS X 10.11 El Capitan (2015), SIP (Configuration Security Restrictions in bsd/kern/kern_csr.c) stripped UID 0 root of unilateral authority over system paths, runtime attachment, NVRAM, and kext loading.",
+      "divergence_note": "SIP broke the 40-year UNIX dogma that UID 0 equals absolute machine control, requiring physical/RecoveryOS authorization (and later Apple Silicon LocalPolicy) to relax kernel/OS integrity gates\u2014paralleling Linux Lockdown LSM.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Maintain a boot-locked CSR bitmask (csr_config_t) checked in kernel VFS, task_for_pid, dtrace, NVRAM, and kext-load paths via csr_check(); deny writes to SF_RESTRICTED paths (/System, /usr, /bin, /sbin) unless the caller bears Apple-signed com.apple.rootless.* entitlements.",
+        "data_structures_and_invariants": "csr_config bitflags (CSR_ALLOW_UNTRUSTED_KEXTS, CSR_ALLOW_UNRESTRICTED_FS, CSR_ALLOW_TASK_FOR_PID) are immutable after boot and alterable only from authenticated RecoveryOS (1TR) via csrutil.",
+        "hardware_isa_contract": "Software MACF/VFS policy on Intel Macs; bound to cryptographically signed SEP LocalPolicy on Apple Silicon Macs.",
+        "source_code_anchors": [
+          "bsd/kern/kern_csr.c",
+          "security/mac_base.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Userspace bugs in Apple-entitled installers or daemons bearing rootless bypass entitlements can circumvent filesystem restrictions.",
+          "Does not prevent an EL1 kernel exploit from mutating in-memory policy without hardware-enforced CTRR/SPTM."
+        ],
+        "verification_criteria": "Verify root (UID 0) fails with EPERM when writing /System or attaching task_for_pid to a platform binary under default SIP policy."
+      },
+      "claim_ids": [
+        "clm_xnu_10",
+        "clm_xnu_11"
+      ],
+      "source_ids": [
+        "src_xnu_psg_sip",
+        "src_xnu_kern_csr_c"
+      ]
+    },
+    {
+      "id": "xnu_kpp_watchtower",
+      "name": "Kernel Patch Protection (KPP / WatchTower EL3 Monitor)",
+      "short_label": "KPP (EL3 Monitor)",
+      "scent_tags": [
+        "EL3 Monitor",
+        "iOS 9",
+        "Periodic Hash",
+        "Superseded"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2015,
+      "end_year": 2017,
+      "is_leaf": false,
+      "stack_layer": "el3_gl2_hypervisor",
+      "categories": [
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "historical_superseded",
+      "maturity_score": 2,
+      "blast_radius_reduction": 2,
+      "summary": "Apple's first below-kernel integrity monitor (iOS 9, A7-A9), running in ARM EL3 Secure Monitor to asynchronously verify hashes of kernel text and critical translation tables on periodic wakeups.",
+      "divergence_note": "Demonstrated Apple's immediate realization that EL1 self-protection fails under arbitrary kernel R/W\u2014yet its asynchronous software polling proved fundamentally raceable, catalyzing synchronous silicon locks (KTRR).",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Record cryptographic hashes of kernel __TEXT, read-only data, and root page tables during boot inside EL3 SRAM; on randomized timer/idle EL3 entries, re-hash protected physical ranges and panic on mismatch.",
+        "data_structures_and_invariants": "EL3 SRAM stores reference digests and protected physical bounds unreachable from EL1; invariant requires kernel executable memory remain unchanged at check instants.",
+        "hardware_isa_contract": "ARMv8-A EL3 Secure Monitor exception level with isolated SRAM.",
+        "source_code_anchors": [
+          "osfmk/arm64/pmap.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Asynchronous check intervals permitted TOCTOU patching and data-only attacks between checks (e.g., Yalu jailbreak bypasses).",
+          "Could not prevent synchronous DMA or unhashed data-structure manipulation; replaced by hardware KTRR on A10."
+        ],
+        "verification_criteria": "Modify a byte in kernel __TEXT while EL1 runs; verify EL3 check detects mismatch and triggers panic on next monitor entry."
+      },
+      "claim_ids": [
+        "clm_xnu_12"
+      ],
+      "source_ids": [
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "xnu_ktrr",
+      "name": "Kernel Text Read-Only Region (KTRR Silicon Lock)",
+      "short_label": "KTRR (A10 Lock)",
+      "scent_tags": [
+        "Apple A10",
+        "AMCC Lock",
+        "Synchronous RO",
+        "iOS 10"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2016,
+      "end_year": 2020,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_ktrr_ctrr"
+      ],
+      "adoption_status": "historical_superseded",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Introduced in Apple A10 (iOS 10, 2016), KTRR locked kernel text and constant segments into an immutable physical range enforced synchronously by both the CPU MMU and AMCC memory controller.",
+      "divergence_note": "Marked the decisive break from commodity OS hardening: instead of relying on EL1 page-table permissions (which an EL1 exploit can remap), Apple pushed kernel text immutability directly into silicon memory-controller gates.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "During boot, iBoot loads kernel __TEXT/__DATA_CONST contiguously, writes physical bounds into KTRR_LOWER_EL1/KTRR_UPPER_EL1 and AMCC registers, then sets KTRR_LOCK_EL1=1 permanently until chip reset.",
+        "data_structures_and_invariants": "For all physical addresses P in [KTRR_LOWER, KTRR_UPPER], every CPU store or DMA write faults synchronously regardless of EL1 page-table permissions; execution outside the locked kernel region is blocked.",
+        "hardware_isa_contract": "Proprietary A10+ registers KTRR_LOWER_EL1, KTRR_UPPER_EL1, KTRR_LOCK_EL1 mirrored in the AMCC hardware controller.",
+        "source_code_anchors": [
+          "osfmk/arm64/pmap.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Protects code and static constants only; attackers pivoted to data-only attacks mutating dynamic page tables and kernel credentials.",
+          "Static single-region lock lacked flexibility for macOS Auxiliary Kernel Collections, motivating CTRR on M1."
+        ],
+        "verification_criteria": "Attempt an EL1 physical remap and store targeting an address inside [KTRR_LOWER, KTRR_UPPER]; silicon must synchronously trap without altering DRAM."
+      },
+      "claim_ids": [
+        "clm_xnu_13",
+        "clm_xnu_14"
+      ],
+      "source_ids": [
+        "src_xnu_psg_kip",
+        "src_xnu_psg_boot_kext"
+      ],
+      "formal_theorem_refs": [
+        "lean_sptm_locked_page_immutable",
+        "hol_wx_mutual_exclusion"
+      ]
+    },
+    {
+      "id": "xnu_aprr_sprr_gxf",
+      "name": "Apple APRR / SPRR & GXF Guarded Execution Levels (GL0-GL2)",
+      "short_label": "APRR / SPRR / GXF",
+      "scent_tags": [
+        "SPRR",
+        "GXF GL0-GL2",
+        "genter/gexit",
+        "Apple Silicon"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2018,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "kernel_immutability",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_aprr_sprr_gxf"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Custom Apple Silicon permission-indirection registers (APRR on A11-A14, SPRR on M1+) and Guarded Execution Feature (GXF) introducing lateral privilege levels GL0/GL1/GL2 crossed only via genter/gexit.",
+      "divergence_note": "Standard ARMv8-A offers only EL0-EL3; Apple engineered orthogonal Guarded Levels (GL) in silicon so below-kernel security monitors execute with dedicated banked state and hardware permission tables without full hypervisor VM-exit overhead.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Repurpose PTE permission bits as an index into SPRR permission banks configured separately for normal EL and guarded GL execution; transition EL->GL solely via custom instruction genter (0x00201420) jumping to locked SYS_GXF_ENTER_EL1, returning via gexit (0x00201400).",
+        "data_structures_and_invariants": "Banked GL registers (VBAR_GL1, ESR_GL1, ELR_GL1, ASPSR_GL1, TPIDR_GL1) remain inaccessible to normal EL1; pages tagged with guarded SPRR indices are non-writable (or inaccessible) from normal EL1.",
+        "hardware_isa_contract": "Proprietary S3_6_C15_* system registers (SPRR_CONFIG_EL1, GXF_CONFIG_EL1, GXF_ENTER_EL1) and opcodes genter (0x00201420) / gexit (0x00201400).",
+        "source_code_anchors": [
+          "osfmk/arm64/pmap.c",
+          "osfmk/arm64/sptm/sptm.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Proprietary undocumented silicon registers require reverse engineering for independent public audit (documented by Asahi Linux / Sven Peter).",
+          "Security depends on guaranteeing zero unintended write paths (including peripheral MMIO) to SPRR-protected frames."
+        ],
+        "verification_criteria": "Verify EL1 write to an SPRR-guarded page traps synchronously and that genter transfers control exclusively to the locked GL entry vector."
+      },
+      "claim_ids": [
+        "clm_xnu_15",
+        "clm_xnu_16"
+      ],
+      "source_ids": [
+        "src_xnu_svenpeter_sprr_gxf_2021",
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "xnu_ppl",
+      "name": "Page Protection Layer (PPL \u2014 Kernel Inside the Kernel)",
+      "short_label": "PPL (A12-A14)",
+      "scent_tags": [
+        "A12 Bionic",
+        "Page Table TCB",
+        "APRR/SPRR",
+        "Superseded"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2018,
+      "end_year": 2023,
+      "is_leaf": false,
+      "stack_layer": "el3_gl2_hypervisor",
+      "categories": [
+        "kernel_immutability",
+        "code_signing_supply_chain"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper",
+        "ec_unsigned_code_driver"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_aprr_sprr_gxf",
+        "hw_apple_ktrr_ctrr"
+      ],
+      "adoption_status": "historical_superseded",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Shipped on Apple A12 (iOS 12, 2018), PPL used APRR/SPRR to isolate page-table management, code-signing metadata, and zalloc_ro writes inside a privileged sub-kernel so EL1 kernel R/W could not arbitrarily remap physical memory.",
+      "divergence_note": "PPL pioneered sub-kernel page-table isolation on shipping mobile silicon years before mainstream Linux adopted comparable hardware isolation, directly motivating Apple's subsequent separation of SPTM/TXM into GL2.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Keep page tables, pmap ledger metadata, and code-signing structures read-only to normal XNU via APRR/SPRR; XNU invokes fixed PPL trampoline gates (pmap_ppl_dispatch) which switch permission registers, validate physical-frame ownership, perform the update, and drop privileges before return.",
+        "data_structures_and_invariants": "PPL owns pp_attr_table and pmap page-table frames; normal XNU cannot execute PPL-only text directly or write PPL-owned pages outside validated dispatch entry points.",
+        "hardware_isa_contract": "Apple APRR/SPRR fast permission remapping registers + KTRR/CTRR text lock.",
+        "source_code_anchors": [
+          "osfmk/arm64/pmap.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Shared EL1 address space and complex PPL validation logic led to boundary flaws analyzed by Project Zero (2020).",
+          "Bypassed in the wild by Operation Triangulation (CVE-2023-38606) using undocumented SoC hardware MMIO registers; superseded by GL2 SPTM."
+        ],
+        "verification_criteria": "Verify normal EL1 stores to page-table pages fault synchronously and PPL dispatch rejects requests to map kernel text writable or double-assign owned frames."
+      },
+      "claim_ids": [
+        "clm_xnu_17",
+        "clm_xnu_18",
+        "clm_xnu_19"
+      ],
+      "source_ids": [
+        "src_xnu_p0_ppl_2020",
+        "src_xnu_triangulation_2023",
+        "src_xnu_psg_kip"
+      ],
+      "formal_theorem_refs": [
+        "lean_tcb_divergence_separation",
+        "z3_wx_sptm_reachability"
+      ]
+    },
+    {
+      "id": "xnu_ctrr",
+      "name": "Configurable Text Read-Only Region (CTRR on Apple Silicon)",
+      "short_label": "CTRR (M-Series)",
+      "scent_tags": [
+        "Apple M1",
+        "LocalPolicy",
+        "AuxKC",
+        "AMCC Lock"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2020,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "kernel_immutability",
+        "code_signing_supply_chain"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper",
+        "ec_unsigned_code_driver"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_ktrr_ctrr",
+        "hw_apple_sep"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Evolved KTRR for Apple Silicon Macs (M1 / macOS 11, 2020), binding configurable read-only executable kernel bounds (CTRR_A_LWR/UPR_EL1) to SEP-signed LocalPolicy so Full Security locks kernel text while permitting measured AuxKC extensions under Reduced Security.",
+      "divergence_note": "Demonstrates how Apple reconciled mobile-grade hardware immutability with desktop extensibility via cryptographically signed boot-time LocalPolicy rather than weakening runtime enforcement.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "iBoot verifies the SEP-signed LocalPolicy manifest, loads Boot Kernel Collection (and approved Auxiliary Kernel Collection if authorized), configures CTRR_A_LWR_EL1/CTRR_A_UPR_EL1/CTRR_CTL_EL1 across MMU and AMCC, and locks CTRR_LOCK_EL1 prior to XNU entry.",
+        "data_structures_and_invariants": "CTRR range covers all executable kernel collections; under Full Security policy, third-party kexts are disallowed and CTRR prevents all post-boot executable code modification.",
+        "hardware_isa_contract": "Apple Silicon implementation-defined registers CTRR_A_LWR_EL1 (S3_4_C15_C2_3), CTRR_A_UPR_EL1, CTRR_CTL_EL1, CTRR_LOCK_EL1 (S3_4_C15_C2_2) enforced in MMU and AMCC.",
+        "source_code_anchors": [
+          "osfmk/arm64/pmap.c"
+        ],
+        "known_bypasses_and_limits": [
+          "User-authorized Reduced Security / Permissive Security modes in 1TR RecoveryOS intentionally relax policy for custom kernels/kexts.",
+          "Requires pairing with SPTM/TXM to protect dynamic page tables and mutable data outside read-only text bounds."
+        ],
+        "verification_criteria": "Verify CTRR_LOCK_EL1 is latched under Full Security boot and any EL1 write to kernel collection __TEXT faults synchronously."
+      },
+      "claim_ids": [
+        "clm_xnu_20",
+        "clm_xnu_21"
+      ],
+      "source_ids": [
+        "src_xnu_psg_kip",
+        "src_xnu_psg_boot_kext"
+      ],
+      "formal_theorem_refs": [
+        "lean_sptm_locked_page_immutable",
+        "hol_wx_mutual_exclusion"
+      ]
+    },
+    {
+      "id": "xnu_sptm",
+      "name": "Secure Page Table Monitor (SPTM in GL2)",
+      "short_label": "SPTM (GL2)",
+      "scent_tags": [
+        "GL2 Monitor",
+        "Frame Typing",
+        "genter",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "el3_gl2_hypervisor",
+      "categories": [
+        "kernel_immutability",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper",
+        "ec_ambient_priv_esc",
+        "ec_dma_peripheral_escape"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_aprr_sprr_gxf",
+        "hw_apple_ktrr_ctrr"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Introduced on A15/M2+ (iOS 17 / macOS 14, 2023), SPTM replaces PPL as a standalone GL2 below-kernel security monitor governing all physical frame typing, page-table updates, and cross-domain isolation across SPTM, XNU, TXM, and Secure Kernel domains.",
+      "divergence_note": "Demotes the entire monolithic XNU kernel into an untrusted EL1 domain beneath a minimal GL2 silicon-coupled monitor\u2014contrasting sharply with Linux's monolithic Ring-0/EL1 trust model and paralleling Windows VBS/HVCI without full virtualization tax.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Run SPTM in hardware Guarded Level 2 (GL2) above EL1/EL2 guests. Partition every physical page frame into an explicit typed domain (SPTM_DOMAIN, XNU_DOMAIN, TXM_DOMAIN, SK_DOMAIN). Intercept all page-table modifications, frame retypes, and IOMMU/DART mappings through genter (0x00201420) dispatch tables; enforce monotonic state-machine transitions and strict W^X/RO mapping rule sets before returning via gexit.",
+        "data_structures_and_invariants": "Global frame-type table (ftt) tracks every physical frame's owner domain, type (e.g., XNU_DEFAULT, XNU_ROZONE, XNU_PAGE_TABLE, TXM_DEFAULT, SK_DEFAULT), and reference counts. Invariant: no frame owned by SPTM_DOMAIN, TXM_DOMAIN, or SK_DOMAIN can ever be mapped writable into XNU_DOMAIN; no executable frame can simultaneously be writable.",
+        "hardware_isa_contract": "Apple GXF GL2 guarded privilege state, SPRR hardware permission banks, CTRR/KTRR physical lock, and custom genter/gexit boundary instructions.",
+        "source_code_anchors": [
+          "osfmk/arm64/sptm/sptm.h",
+          "osfmk/arm64/pmap.c"
+        ],
+        "known_bypasses_and_limits": [
+          "SPTM itself forms the critical TCB; logic bugs in frame retyping or undocumented SoC MMIO paths reachable from XNU would compromise isolation.",
+          "Proprietary closed-source SPTM binary limits external formal verification compared to open seL4 proofs."
+        ],
+        "verification_criteria": "Verify XNU EL1 cannot write page-table frames directly, cannot retype TXM/SK/SPTM frames, and cannot map any executable page writable even under simulated full EL1 kernel arbitrary read/write."
+      },
+      "claim_ids": [
+        "clm_xnu_22",
+        "clm_xnu_23"
+      ],
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_sptm_h",
+        "src_xnu_psg_kip"
+      ],
+      "formal_theorem_refs": [
+        "lean_sptm_wx_invariant",
+        "lean_sptm_locked_page_immutable",
+        "lean_tcb_divergence_separation",
+        "hol_sptm_gl2_isolation",
+        "z3_wx_sptm_reachability",
+        "tla_xnu_sptm_txm"
+      ]
+    },
+    {
+      "id": "xnu_txm",
+      "name": "Trusted Execution Monitor (TXM \u2014 Isolated Code Signing)",
+      "short_label": "TXM (Code Signing)",
+      "scent_tags": [
+        "TXM_DOMAIN",
+        "Entitlement TCB",
+        "SPTM-Isolated",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "el3_gl2_hypervisor",
+      "categories": [
+        "code_signing_supply_chain",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_aprr_sprr_gxf",
+        "hw_apple_ktrr_ctrr"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Co-launched with SPTM (2023), TXM extracts code-signature verification, Trust Cache management, and entitlement validation out of XNU/AMFI into a dedicated SPTM-enforced TXM_DOMAIN unreachable by a compromised XNU kernel.",
+      "divergence_note": "Moves software-supply-chain and binary-trust enforcement below the OS kernel itself\u2014eliminating the classic post-exploitation step where kernel exploits simply disable AMFI or forge process entitlements in memory.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Execute TXM inside an SPTM-isolated TXM_DOMAIN. When XNU loads a Mach-O binary, provisioning profile, or Trust Cache, XNU submits serialized requests across the SPTM/TXM boundary; TXM verifies cryptographic chains, computes/validates CDHashes, binds immutable code-signature objects in TXM-owned frames, and authorizes SPTM to mark verified code pages executable.",
+        "data_structures_and_invariants": "Trust Cache tables, CodeDirectory validation state, and authorized entitlement records reside strictly in TXM_DOMAIN frames non-writable by XNU_DOMAIN. Invariant: SPTM refuses executable mapping of user/kernel code pages lacking a valid TXM attestation handle.",
+        "hardware_isa_contract": "Apple GXF guarded execution domains and SPRR/SPTM frame-typing enforcement isolating TXM_DOMAIN from XNU_DOMAIN.",
+        "source_code_anchors": [
+          "osfmk/arm64/sptm/sptm.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Bugs in TXM's Mach-O/DER parser or entitlement policy logic could allow code-signing bypass across the XNU->TXM boundary.",
+          "Does not stop abuse of already-signed JIT-entitled or scripting runtimes without Lockdown Mode / Launch Constraints."
+        ],
+        "verification_criteria": "Verify that modifying XNU AMFI state in EL1 cannot authorize unsigned executable pages or forge high-privilege entitlements without a valid TXM-verified signature."
+      },
+      "claim_ids": [
+        "clm_xnu_24",
+        "clm_xnu_25"
+      ],
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_psg_codesign_tc"
+      ],
+      "formal_theorem_refs": [
+        "tla_xnu_sptm_txm",
+        "hol_sptm_gl2_isolation",
+        "lean_tcb_divergence_separation"
+      ]
+    },
+    {
+      "id": "xnu_exclaves_conclaves",
+      "name": "Exclaves, Conclaves & Secure Kernel (cL4 / Tightbeam)",
+      "short_label": "Exclaves / Conclaves",
+      "scent_tags": [
+        "cL4 Microkernel",
+        "Tightbeam IPC",
+        "SK_DOMAIN",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2024,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "el3_gl2_hypervisor",
+      "categories": [
+        "privilege_sandboxing",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_kernel_text_ro_tamper",
+        "ec_dma_peripheral_escape"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_aprr_sprr_gxf",
+        "hw_apple_dart_iommu"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 5,
+      "summary": "Introduced in iOS 17.4/macOS 14.4 and expanded in iOS 18/macOS 15 (2024), Exclaves and Conclaves decompose privacy-critical services (camera/mic indicators, ambient sensing, audio/media, biometrics) into SPTM-isolated compartments scheduled by the L4-derived cL4 Secure Kernel.",
+      "divergence_note": "Achieves hybrid microkernel compartmentalization incrementally: rather than discarding XNU's UNIX/Mach ecosystem, Apple carves out high-value subsystems into cL4-managed Exclaves communicating over capability-typed Tightbeam IPC so even total XNU compromise cannot silently hijack isolated sensors.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Boot-provision static Exclave images grouped into Conclave trust domains inside SPTM's SK_DOMAIN. Run the minimalist L4-derived Secure Kernel (cL4) in GL1 scheduling isolated Exclave services in GL0. Bridge XNU requests via xnuproxy downcalls/upcalls and strictly typed capability-based Tightbeam IPC over explicitly shared bounded buffers.",
+        "data_structures_and_invariants": "SPTM assigns SK_DOMAIN frame ownership to cL4 and Exclave memory; XNU holds zero direct mapping to private Exclave frames or isolated sensor MMIO. Tightbeam endpoints enforce capability handles and typed message schemas across the domain boundary.",
+        "hardware_isa_contract": "Apple Silicon GXF GL2 (SPTM) + GL1 (cL4 Secure Kernel) + GL0 (Exclaves), SPRR permission banks, and DART IOMMU per-domain DMA isolation.",
+        "source_code_anchors": [
+          "osfmk/kern/exclaves.c",
+          "osfmk/kern/exclaves.h",
+          "osfmk/arm64/sptm/sptm.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Tightbeam IPC deserializers and xnuproxy shared-buffer handlers represent a new cross-domain fuzzing attack surface.",
+          "Static boot-time Exclave provisioning limits dynamic third-party compartment deployment compared to general-purpose CHERI."
+        ],
+        "verification_criteria": "Verify compromised XNU EL1 cannot read/write Exclave private memory or suppress Exclave-controlled privacy indicator state, and malformed Tightbeam IPC messages are rejected without SK fault."
+      },
+      "claim_ids": [
+        "clm_xnu_26",
+        "clm_xnu_27"
+      ],
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_exclaves_c"
+      ],
+      "formal_theorem_refs": [
+        "hol_sptm_gl2_isolation",
+        "lean_tcb_divergence_separation"
+      ]
+    },
+    {
+      "id": "xnu_zalloc_kalloc_zme",
+      "name": "Zone Allocator Hardening & Zone Map Exhaustion Mitigations",
+      "short_label": "zalloc / ZME Hardening",
+      "scent_tags": [
+        "zalloc.c",
+        "zone_require",
+        "Metadata Split",
+        "Post-Trident"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2016,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "temporal_uaf",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf",
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 3,
+      "summary": "Hardened XNU's Mach zalloc/kalloc slab engine after Trident (CVE-2016-4656) and early heap-grooming exploits by segregating zone metadata from object pages, scrambling freelists, validating pointers via zone_require(), and curbing zone_map exhaustion.",
+      "divergence_note": "Paralleled Linux SLUB freelist hardening while preserving XNU's single zone_map submap architecture\u2014laying the groundwork for Apple's far more aggressive kheap, kalloc_type, and Zone Sequestering redesigns.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Move per-page zone_page_metadata arrays out of element slabs into a separate metadata region, obfuscate freelist next-pointers with per-boot random cookies, panic on double-free/corrupt freelist, and assert expected zone ownership on critical pointer dereferences via zone_require().",
+        "data_structures_and_invariants": "struct zone and struct zone_page_metadata live outside element pages; zone_require(ptr, expected_zone) verifies VA bounds, element alignment, and page metadata zone index.",
+        "hardware_isa_contract": "Software allocator invariants over standard virtual memory.",
+        "source_code_anchors": [
+          "osfmk/kern/zalloc.c",
+          "osfmk/kern/kalloc.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Size-based generic kalloc.N buckets still permitted cross-type UAF reallocation between arbitrary structs of equal size.",
+          "Garbage collection (zone_gc) could still recycle freed virtual pages across distinct zones before Zone Sequestering."
+        ],
+        "verification_criteria": "Verify freelist corruption or passing a pointer from an unexpected zone into zone_require() triggers an immediate deterministic kernel panic."
+      },
+      "claim_ids": [
+        "clm_xnu_28"
+      ],
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_nvd_trident_2016"
+      ]
+    },
+    {
+      "id": "xnu_kheap_isolation",
+      "name": "Segmented Kernel Heaps (KHEAP_DATA_BUFFERS vs KHEAP_DEFAULT)",
+      "short_label": "kheap Isolation",
+      "scent_tags": [
+        "KHEAP_DATA_BUFFERS",
+        "KHEAP_DEFAULT",
+        "iOS 14",
+        "Data Split"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2020,
+      "end_year": 2022,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "temporal_uaf",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf",
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "historical_superseded",
+      "maturity_score": 4,
+      "blast_radius_reduction": 3,
+      "summary": "Introduced in iOS 14 / macOS 11 (2020), kheap partitioned XNU's general heap to separate attacker-controlled pure byte buffers (KHEAP_DATA_BUFFERS) from pointer-bearing kernel objects (KHEAP_DEFAULT).",
+      "divergence_note": "Represented XNU's decisive first step away from size-only slab allocation toward semantic heap segregation\u2014later generalized into compiler-automated per-type isolation in kalloc_type.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Route pure data-buffer allocations (UNIX pipes, IPC out-of-line data, raw byte arrays) to KHEAP_DATA_BUFFERS while kernel structs allocate from KHEAP_DEFAULT/KHEAP_KEXT, preventing raw byte sprays from reclaiming freed pointer-bearing struct slots.",
+        "data_structures_and_invariants": "struct kalloc_heap maintains independent size-class zone arrays per heap class inside isolated subranges of zone_map.",
+        "hardware_isa_contract": "Software-enforced virtual submap separation.",
+        "source_code_anchors": [
+          "osfmk/kern/kalloc.c",
+          "osfmk/kern/kalloc.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Pointer-bearing structs within KHEAP_DEFAULT still shared size classes, permitting struct-to-struct cross-type UAF.",
+          "Required manual call-site auditing before compiler-driven type signatures arrived in kalloc_type."
+        ],
+        "verification_criteria": "Verify allocations via KHEAP_DATA_BUFFERS never share virtual pages or slab zones with KHEAP_DEFAULT struct allocations."
+      },
+      "claim_ids": [
+        "clm_xnu_29"
+      ],
+      "source_ids": [
+        "src_xnu_kalloc_c",
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "xnu_kalloc_type",
+      "name": "kalloc_type Compile-Time Type-Isolated Kernel Allocator",
+      "short_label": "kalloc_type",
+      "scent_tags": [
+        "Type Signatures",
+        "Isolated Buckets",
+        "iOS 15",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "temporal_uaf",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf",
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Shipped in iOS 15 / macOS 12 (2021; detailed by Apple SEAR in Oct 2022), kalloc_type uses Clang compiler type signatures to partition general XNU heap allocations into boot-randomized type-isolated buckets, neutralizing cross-type UAF exploitation at near-zero CPU cost.",
+      "divergence_note": "Showcases Apple's compiler-plus-kernel co-design: Clang extracts exact pointer-layout signatures across XNU and I/O Kit automatically, achieving far broader type isolation than Linux's later manual CONFIG_SLAB_BUCKETS while keeping C/C++.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "At compile time, Clang evaluates __builtin_xnu_type_signature(T) and xnu_usage_semantics for every kalloc_type(T, flags) call site, encoding a bitmap of pointer vs. data fields in a static kalloc_type_view struct. At boot, XNU separates data-only types from pointer-bearing types and hashes pointer-bearing signatures with a per-boot random seed into fixed-budget isolated kalloc_type zone buckets.",
+        "data_structures_and_invariants": "struct kalloc_type_view (placed in read-only __DATA_CONST) binds each allocation site to its assigned zone_t at boot. Invariant: data-only allocations never co-reside with pointer-bearing types, and arbitrary attacker-chosen types cannot deterministically reclaim a freed slot of an unrelated type.",
+        "hardware_isa_contract": "Software compiler+allocator mechanism hardened by KTRR/CTRR read-only __DATA_CONST views and later paired with EMTE hardware tags in MIE.",
+        "source_code_anchors": [
+          "osfmk/kern/kalloc.c",
+          "osfmk/kern/kalloc.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Does not prevent same-type temporal UAF or intra-bucket overflows between types colliding into the same bucket (addressed later by MIE/EMTE).",
+          "Finite memory budgets on Watch/iPhone cap total buckets, causing controlled multi-type sharing within compatible pointer layouts."
+        ],
+        "verification_criteria": "Verify kalloc_type_view descriptors reside in read-only segments, data-only types route exclusively to data buckets, and bucket assignment randomizes across reboots."
+      },
+      "claim_ids": [
+        "clm_xnu_30",
+        "clm_xnu_31"
+      ],
+      "source_ids": [
+        "src_xnu_apple_kalloc_type_2022",
+        "src_xnu_kalloc_c"
+      ],
+      "formal_theorem_refs": [
+        "lean_kalloc_type_cross_type_uaf"
+      ]
+    },
+    {
+      "id": "xnu_zone_sequestering",
+      "name": "Zone Sequestering (ZC_SEQUESTER Permanent VA Isolation)",
+      "short_label": "Zone Sequestering",
+      "scent_tags": [
+        "ZC_SEQUESTER",
+        "No VA Reuse",
+        "zone_gc",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "temporal_uaf"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Implemented in osfmk/kern/zalloc.c alongside kalloc_type, Zone Sequestering (ZC_SEQUESTER) binds virtual address subranges permanently to a single zone so physical memory reclamation via zone_gc never enables cross-zone VA reuse.",
+      "divergence_note": "Solved the exact cross-cache page-recycling bypass that plagues slab allocators\u2014whereas upstream Linux resisted the analogous SLAB_VIRTUAL proposal due to VA-space and memory-accounting debates across diverse hardware.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "When a zone created with ZC_SEQUESTER frees entire pages under zone_gc, unmap and return the backing physical pages to the VM free pool while placing the virtual address range onto that zone's private sequestered VA list rather than returning VA space to zone_map. Future growth of that zone re-backs its sequestered VA with fresh physical pages.",
+        "data_structures_and_invariants": "Per-zone sequestered page-run queues track unbacked VA ranges inside zone_map. Invariant: a virtual address V ever allocated to zone Z can never be mapped for any other zone Z' != Z during the entire boot lifetime.",
+        "hardware_isa_contract": "64-bit kernel virtual address space sufficient to retain per-zone VA reservations plus TLB invalidation on physical page unmap.",
+        "source_code_anchors": [
+          "osfmk/kern/zalloc.c",
+          "osfmk/kern/zalloc.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Consumes kernel virtual address space monotonically until reboot, requiring careful VA submap sizing on long-uptime systems.",
+          "Does not stop intra-zone (same-type) UAF reuse, which requires MIE/EMTE hardware tagging or CHERI revocation."
+        ],
+        "verification_criteria": "Trigger full zone_gc reclamation on a sequestered zone and verify subsequent allocations from unrelated zones never receive a previously retired virtual address from that zone."
+      },
+      "claim_ids": [
+        "clm_xnu_32",
+        "clm_xnu_33"
+      ],
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_apple_kalloc_type_2022"
+      ],
+      "formal_theorem_refs": [
+        "lean_kalloc_type_cross_type_uaf"
+      ]
+    },
+    {
+      "id": "xnu_zalloc_ro",
+      "name": "zalloc_ro Read-Only Kernel Zones (proc_ro / task_ro / ipc_port)",
+      "short_label": "zalloc_ro (proc_ro)",
+      "scent_tags": [
+        "ZC_READONLY",
+        "proc_ro/task_ro",
+        "zalloc_ro_mut",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "kernel_immutability",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_aprr_sprr_gxf"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Introduced in iOS 15 / macOS 12 (2021), zalloc_ro segregates high-value dynamic kernel state (struct proc_ro, struct task_ro, ucred, cs_blob, thread/port security fields) into PPL/SPTM-protected read-only zones mutable solely through narrow validated shims.",
+      "divergence_note": "Goes far beyond Linux's boot-only __ro_after_init: Apple dynamically allocates and updates security-critical objects inside hardware-enforced read-only zones guarded by PPL/SPTM, defeating classic data-only credential overwrites (setting uid=0).",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Split security-critical structures into mutable husks and read-only counterparts (e.g., proc -> proc_ro, task -> task_ro) allocated via zalloc_ro() from ZC_READONLY zones mapped RO in pmap under PPL/SPTM. Authorize field mutations exclusively via zalloc_ro_mut() / zalloc_ro_update_field(), which enters PPL/SPTM, checks zone_id, bounds, and alignment via zone_require_ro(), writes the field, and exits.",
+        "data_structures_and_invariants": "ZRO zones reside in dedicated read-only submaps (XNU_ROZONE frame type in SPTM). Bidirectional backpointers between proc and proc_ro are cross-verified; zone_require_ro() panics if a spoofed pointer outside the RO zone is supplied.",
+        "hardware_isa_contract": "Apple SPRR / GXF via PPL (A12-A14) and GL2 SPTM XNU_ROZONE frame typing (A15/M2+).",
+        "source_code_anchors": [
+          "osfmk/kern/zalloc.c",
+          "osfmk/kern/zalloc.h",
+          "bsd/kern/kern_proc.c"
+        ],
+        "known_bypasses_and_limits": [
+          "If an attacker can call zalloc_ro_mut() as an arbitrary gadget with controlled arguments (absent PAC CFI), RO zones could be mutated.",
+          "Mutable fields left outside *_ro structs remain exposed to data-only manipulation."
+        ],
+        "verification_criteria": "Verify direct EL1 stores to proc_ro/task_ro trap synchronously, and forged pointers outside ZC_READONLY trigger zone_require_ro() panic."
+      },
+      "claim_ids": [
+        "clm_xnu_34",
+        "clm_xnu_35"
+      ],
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_kern_proc_c",
+        "src_xnu_steffin_classen_2025"
+      ],
+      "formal_theorem_refs": [
+        "lean_sptm_locked_page_immutable",
+        "hol_sptm_gl2_isolation"
+      ]
+    },
+    {
+      "id": "xnu_fbounds_safety",
+      "name": "-fbounds-safety C Spatial Bounds Enforcement in XNU",
+      "short_label": "-fbounds-safety",
+      "scent_tags": [
+        "Clang C Bounds",
+        "__counted_by",
+        "Wide Pointers",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Apple's Clang C extension (RFC 2023) deployed incrementally across millions of lines of XNU (bsd/net, parsers, firmware) via per-file build flags, turning out-of-bounds C pointer accesses into deterministic traps without breaking C ABIs.",
+      "divergence_note": "Highlights Apple's strategic bet on retrofitting spatial bounds safety directly into existing C via Clang/LLVM rather than rewriting XNU subsystems in Rust\u2014while sharing the __counted_by attribute standard upstream with Linux KSPP.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Annotate ABI-visible struct pointers with __counted_by(N), __sized_by(N), __ended_by(P), __single, or __null_terminated; represent local indexable pointers implicitly as wide {ptr, lower, upper} tuples. Clang synthesizes bounds checks before every pointer dereference and invokes LLVM ConstraintElimination to remove provably safe checks, lowering violations to deterministic trap/panic instructions.",
+        "data_structures_and_invariants": "Every pointer in a -fbounds-safety translation unit (enabled per file in bsd/conf/files) carries either compile-time single-object proof, ABI-bound sidecar field count, or local wide-pointer bounds; raw unchecked arithmetic requires explicit __unsafe_indexable opt-out.",
+        "hardware_isa_contract": "Compiler-synthesized compare-and-trap instructions on commodity ARM64/x86-64; zero hardware extensions required.",
+        "source_code_anchors": [
+          "bsd/conf/files",
+          "bsd/net/"
+        ],
+        "known_bypasses_and_limits": [
+          "Enforces spatial bounds only; does not prevent temporal use-after-free or unannotated __unsafe_indexable escape hatches.",
+          "Incremental file-by-file adoption leaves unannotated legacy C files reliant on allocator and EMTE defenses."
+        ],
+        "verification_criteria": "Compile annotated XNU networking/parser unit with -fbounds-safety and verify any out-of-bounds index triggers an immediate deterministic trap rather than silent memory corruption."
+      },
+      "claim_ids": [
+        "clm_xnu_36",
+        "clm_xnu_37"
+      ],
+      "source_ids": [
+        "src_xnu_llvm_fbounds_rfc_2023",
+        "src_xnu_repo_root"
+      ]
+    },
+    {
+      "id": "xnu_mie_emte",
+      "name": "Apple Memory Integrity Enforcement (MIE / Synchronous EMTE)",
+      "short_label": "MIE / EMTE (A19)",
+      "scent_tags": [
+        "Synchronous EMTE",
+        "Tag Confidentiality",
+        "A19 / M5",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2025,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf",
+        "side_channel_speculative"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_speculative_side_channel"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_mie_emte",
+        "hw_arm64_mte"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Unveiled September 2025 on Apple A19/A19 Pro (and M5+), MIE unifies always-on synchronous Enhanced Memory Tagging Extension (EMTE), type-isolated allocators (kalloc_type / xzone malloc / libpas), and silicon Tag Confidentiality Enforcement to crush mercenary-spyware memory corruption.",
+      "divergence_note": "The culmination of Apple's silicon-first philosophy: where commodity ARMv8.5-A MTE suffered performance overhead and TikTag speculative tag-leakage attacks, Apple co-designed synchronous EMTE + Tag Confidentiality in A19 silicon and paired it with kalloc_type across the kernel and critical daemons by default.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Assign a 4-bit hardware allocation tag to every tagged memory granule and embed the matching tag in the pointer's upper bits on kalloc_type / xzone malloc / libpas allocation; re-tag deterministically on free. Configure CPU in synchronous EMTE mode so every load/store checks pointer_tag == memory_tag in hardware and faults immediately on mismatch. Enforce microarchitectural Tag Confidentiality Enforcement and Spectre-v1 mitigations so speculative execution never reveals secret memory tags via timing/cache side channels.",
+        "data_structures_and_invariants": "Tag RAM stores 4-bit tags per 16-byte granule alongside DRAM. Combined with kalloc_type bucket segregation and Zone Sequestering, adjacent allocations and reallocated same-type slots hold distinct tags; synchronous trap guarantees zero silent corruption or post-mismatch side effects.",
+        "hardware_isa_contract": "Apple A19/M5 synchronous EMTE (co-developed with Arm) plus custom silicon Tag Confidentiality Enforcement preventing speculative tag-oracle probing.",
+        "source_code_anchors": [
+          "osfmk/kern/kalloc.c",
+          "osfmk/kern/zalloc.c"
+        ],
+        "known_bypasses_and_limits": [
+          "4-bit tag space is probabilistic (1/16 chance of accidental match per unguarded probe), though synchronous trapping crashes processes/kernel on first miss rather than allowing brute-force retries.",
+          "Intra-object sub-field overflows within the same tagged granule remain out of MTE scope and rely on -fbounds-safety."
+        ],
+        "verification_criteria": "Trigger a 1-granule heap overflow or same-type UAF dereference under MIE; verify hardware raises an immediate synchronous tag-check fault and speculative tag-probe gadgets yield no distinguishable timing signal."
+      },
+      "claim_ids": [
+        "clm_xnu_38",
+        "clm_xnu_39",
+        "clm_xnu_40"
+      ],
+      "source_ids": [
+        "src_xnu_apple_mie_2025",
+        "src_xnu_arm_ddi0487",
+        "src_xnu_apple_kalloc_type_2022"
+      ],
+      "formal_theorem_refs": [
+        "z3_cheri_vs_pac_mte",
+        "lean_kalloc_type_cross_type_uaf"
+      ]
+    },
+    {
+      "id": "xnu_pac_arm64e",
+      "name": "ARMv8.3-A Pointer Authentication Initial Deployment (arm64e)",
+      "short_label": "PAC Initial (A12)",
+      "scent_tags": [
+        "ARMv8.3-A PAC",
+        "A12 arm64e",
+        "C++ Vtables",
+        "iOS 12"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2018,
+      "end_year": 2022,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_pointer_forging",
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_pac",
+        "hw_arm64_pac"
+      ],
+      "adoption_status": "historical_superseded",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "First production deployment of ARMv8.3-A Pointer Authentication (Apple A12 / iOS 12, 2018), cryptographically signing return addresses, function pointers, and I/O Kit C++ vtables under the arm64e ABI.",
+      "divergence_note": "Apple shipped production hardware PAC years before commodity ARM64 servers or Linux distributions, turning control-flow integrity into a mandatory silicon-backed kernel invariant while exposing early signing-gadget lessons.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Compile XNU with arm64e ABI so function prologues sign LR with SP (pacibsp/autibsp), indirect call sites authenticate function pointers (paciza/autiza/blraa), and C++ virtual tables store PAC-signed method pointers verified before dispatch.",
+        "data_structures_and_invariants": "Hardware registers APIAKey/APIBKey/APDAKey/APDBKey/APGAKey hold boot-random keys; upper unused VA bits carry truncated QARMA cryptographic MACs.",
+        "hardware_isa_contract": "ARMv8.3-A Pointer Authentication instructions (pacia/autia/pacib/autib/pacda/autda/pacga) on Apple A12 silicon.",
+        "source_code_anchors": [
+          "osfmk/arm64/pac_asm.h",
+          "EXTERNAL_HEADERS/ptrauth.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Brandon Azad (Project Zero, Feb 2019) demonstrated signing-gadget abuse and missing-context signing oracles under arbitrary kernel R/W.",
+          "Early ARMv8.3-A aut* poisoned high bits rather than faulting immediately, creating strip-and-resign windows later closed by FPAC."
+        ],
+        "verification_criteria": "Corrupt a signed return address or I/O Kit vtable pointer by 1 bit; verify authentication invalidates the pointer and traps on branch."
+      },
+      "claim_ids": [
+        "clm_xnu_41",
+        "clm_xnu_42"
+      ],
+      "source_ids": [
+        "src_xnu_p0_pac_2019",
+        "src_xnu_arm_ddi0487",
+        "src_xnu_pac_asm_h"
+      ]
+    },
+    {
+      "id": "xnu_pac_hardened_cfi",
+      "name": "Hardened Kernel PAC (Diversifiers, Kobject Signing & Gadget Elimination)",
+      "short_label": "Hardened Kernel PAC",
+      "scent_tags": [
+        "pac_asm.h",
+        "Blended Diversifiers",
+        "FPAC",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_pointer_forging",
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_pac",
+        "hw_arm64_pac"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Hardened arm64e kernel PAC (osfmk/arm64/pac_asm.h, EXTERNAL_HEADERS/ptrauth.h) combining address- and type-blended diversifiers, EL0/EL1 key separation, kobject/vtable signing, FPAC fault-on-auth, and signing-oracle elimination.",
+      "divergence_note": "Extends ARMv8.3-A PAC far beyond Linux's return-address-only PAC by cryptographically binding C++ vtables, Mach ipc_kobject pointers, and saved thread states (ptrauth_sign_generic_data) with unique per-type/per-address discriminators.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Isolate EL1 kernel PAC keys from EL0 via APCTL_EL1; sign indirect code and sensitive data pointers using ptrauth_blend_discriminator(address, type_salt) so a signed pointer cannot be transplanted across addresses or types; integrity-protect saved register states with ptrauth_sign_generic_data (APGAKey); audit assembly in pac_asm.h to eliminate raw-register signing gadgets and enforce synchronous FPAC trapping on failed aut* instructions.",
+        "data_structures_and_invariants": "Every C++ vtable pointer, ipc_port ip_kobject pointer, and kernel thread state carries a context-bound PAC signature; no kernel code path exposes an unchecked sign(user_controlled_ptr) gadget.",
+        "hardware_isa_contract": "ARMv8.3-A PAC + ARMv8.6-A FPAC synchronous fault-on-authentication-failure + Apple APCTL_EL1 kernel/user key separation.",
+        "source_code_anchors": [
+          "osfmk/arm64/pac_asm.h",
+          "EXTERNAL_HEADERS/ptrauth.h",
+          "osfmk/kern/ipc_kobject.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Does not prevent pure data-only attacks against unsigned scalar fields (mitigated instead by zalloc_ro and SPTM).",
+          "Hardware MMIO bypasses outside CPU execution (such as Operation Triangulation CVE-2023-38606) required silicon/SPTM fixes."
+        ],
+        "verification_criteria": "Verify transplanting a valid PAC-signed function or kobject pointer to a different storage address or kobject type triggers an immediate synchronous FPAC exception."
+      },
+      "claim_ids": [
+        "clm_xnu_43",
+        "clm_xnu_44"
+      ],
+      "source_ids": [
+        "src_xnu_pac_asm_h",
+        "src_xnu_ipc_port_kobj",
+        "src_xnu_p0_pac_2019"
+      ],
+      "formal_theorem_refs": [
+        "lean_pac_unauthenticated_branch",
+        "z3_cheri_vs_pac_mte"
+      ]
+    },
+    {
+      "id": "xnu_sep_dart_isolation",
+      "name": "Secure Enclave (SEP) & Per-Agent DART IOMMU DMA Isolation",
+      "short_label": "SEP & DART IOMMU",
+      "scent_tags": [
+        "Secure Enclave",
+        "DART IOMMU",
+        "Default-Deny DMA",
+        "Apple A7+"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2013,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "privilege_sandboxing",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_dma_peripheral_escape",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_sep",
+        "hw_apple_dart_iommu"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Introduced on Apple A7 (S5L8960, 2013) and universal across Apple Silicon, pairing an isolated Secure Enclave coprocessor (SEP) with per-agent default-deny DART IOMMUs governing every DMA master including PCIe and Thunderbolt.",
+      "divergence_note": "Whereas x86 PCs historically struggled with opt-in VT-d/IOMMU coverage and vulnerable pre-boot Thunderbolt DMA, Apple made default-deny per-peripheral DART IOMMUs and an isolated cryptographic coprocessor non-optional silicon invariants.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Initialize every peripheral's dedicated DART IOMMU in default-deny mode at boot so DMA transactions can reach only explicitly mapped scatter-gather buffers; panic on unmapped DMA faults. Isolate Data Protection keys, biometric matching, and LocalPolicy attestation inside SEP's separate processor, encrypted RAM, and authenticated AKF mailbox.",
+        "data_structures_and_invariants": "DART translation tables (later governed by PPL/SPTM) forbid peripheral mappings to kernel text, page tables, or ungranted physical frames; SEP UID keys never exit SEP silicon.",
+        "hardware_isa_contract": "Apple DART per-stream IOMMU hardware + Secure Enclave Processor isolated SoC subsystem.",
+        "source_code_anchors": [
+          "osfmk/arm64/pmap.c",
+          "osfmk/arm64/sptm/sptm.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Driver bugs that map excessive or stale DMA buffers into a device's DART domain still expose those mapped pages to a compromised peripheral.",
+          "SEP mailbox protocol logic bugs remain high-value targets, though isolated from raw XNU memory reads."
+        ],
+        "verification_criteria": "Verify an unmapped peripheral DMA read/write faults at the DART IOMMU before DRAM access and EL1 XNU cannot directly map or read SEP private memory."
+      },
+      "claim_ids": [
+        "clm_xnu_45",
+        "clm_xnu_46"
+      ],
+      "source_ids": [
+        "src_xnu_psg_sep",
+        "src_xnu_psg_dma"
+      ]
+    },
+    {
+      "id": "xnu_mach_ipc_hardening",
+      "name": "Mach IPC Hardening (Port Guards, Immovable Rights, Kobject PAC & Vouchers)",
+      "short_label": "Mach IPC Hardening",
+      "scent_tags": [
+        "mach_port_guard",
+        "MPO_IMMOVABLE",
+        "ipc_kobject PAC",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2019,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "temporal_uaf",
+        "control_flow",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf",
+        "ec_pointer_forging",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_pac"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Comprehensive hardening of XNU's Mach IPC layer\u2014evolving OS X 10.9 mach_port_guard through post-voucher_swap (CVE-2019-6225) and SockPuppet (CVE-2019-8605) redesigns\u2014with immovable control ports (MPO_IMMOVABLE_RECEIVE), PAC-signed ipc_kobject pointers, os_refcnt overflow panics, and legacy voucher deprecation.",
+      "divergence_note": "Directly closes the classic iOS tfp0 fake-task-port exploitation pipeline unique to Mach-based kernels by turning soft port-capability handles into guarded, immovable, PAC-signed, zone-sequestered kernel objects.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Bind 64-bit guard contexts via mach_port_guard()/mach_port_construct() raising EXC_GUARD on illegal right manipulation; pin critical receive/control ports using MPO_IMMOVABLE_RECEIVE (0x80) so task control ports cannot be transferred or swapped; sign ip_kobject pointers with kobject-type-diversified PAC in ipc_kobject.c; replace unchecked MIG/voucher refcounts with saturating/panicking os_refcnt; deprecate legacy voucher attribute managers outside importance/bank accounting.",
+        "data_structures_and_invariants": "struct ipc_port allocates in a dedicated sequestered zone with read-only security metadata and PAC-signed ip_kobject; forged in-heap fake ports fail zone_require(), PAC authentication, and immovable-port ownership checks.",
+        "hardware_isa_contract": "Apple arm64e PAC key/diversifier signing on ip_kobject plus PPL/SPTM read-only zone protection.",
+        "source_code_anchors": [
+          "osfmk/ipc/ipc_port.c",
+          "osfmk/kern/ipc_kobject.c",
+          "osfmk/ipc/ipc_voucher.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Complex MIG-generated reference-counting ownership transfers remain a subtle bug class requiring continuous static auditing.",
+          "Does not eliminate logic/authorization vulnerabilities in privileged userspace XPC/Mach service daemons."
+        ],
+        "verification_criteria": "Verify illegal deallocation/movement of an MPO_IMMOVABLE_RECEIVE guarded port triggers EXC_GUARD, refcount underflow panics via os_refcnt, and synthetic fake kobject ports fail PAC + zone_require validation."
+      },
+      "claim_ids": [
+        "clm_xnu_47",
+        "clm_xnu_48"
+      ],
+      "source_ids": [
+        "src_xnu_ipc_port_kobj",
+        "src_xnu_p0_voucherswap_2019",
+        "src_xnu_nvd_sockpuppet_mdc"
+      ]
+    },
+    {
+      "id": "xnu_driverkit",
+      "name": "DriverKit & System Extensions (User-Space Driver Migration)",
+      "short_label": "DriverKit (Userland)",
+      "scent_tags": [
+        "System Extensions",
+        "dext Userland",
+        "macOS 10.15",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2019,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "userspace_abi",
+      "categories": [
+        "privilege_sandboxing",
+        "code_signing_supply_chain"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_dart_iommu"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Introduced in macOS 10.15 Catalina (WWDC19 Session 702), DriverKit and System Extensions deprecate third-party EL1 I/O Kit kexts by relocating device drivers (USB, HID, Serial, Audio, Network) into sandboxed user-space dext processes.",
+      "divergence_note": "Directly shrinks XNU's EL1 TCB by evicting third-party driver code into user space\u2014contrasting sharply with Linux's continued expansion of in-kernel drivers (mitigated instead via Rust-for-Linux) and mirroring microkernel driver-isolation ideals.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Package third-party drivers as signed System Extensions (dext) inside app bundles approved by user/MDM policy. Launch each dext as a sandboxed, least-privilege EL0 process communicating with narrow kernel family stubs (USBDriverKit, HIDDriverKit, SerialDriverKit) via Mach IPC and DART-isolated memory descriptors.",
+        "data_structures_and_invariants": "dext processes hold zero EL1 execution privileges and access only explicitly entitled hardware descriptors bounded by DART IOMMU mappings; a dext memory corruption or crash terminates only the user process without kernel panic.",
+        "hardware_isa_contract": "EL0/EL1 hardware privilege separation plus Apple DART per-device IOMMU containment.",
+        "source_code_anchors": [
+          "iokit/DriverKit/"
+        ],
+        "known_bypasses_and_limits": [
+          "Kernel-side DriverKit family stubs and IIG-generated IPC marshallers remain an EL1 attack surface requiring strict bounds validation.",
+          "Legacy macOS Reduced Security configurations still permit signed third-party kexts for specialized enterprise workflows."
+        ],
+        "verification_criteria": "Verify a DriverKit dext runs at EL0 under Seatbelt sandboxing, crashes without panicking XNU, and cannot perform arbitrary DMA outside DART-granted buffers."
+      },
+      "claim_ids": [
+        "clm_xnu_49",
+        "clm_xnu_50"
+      ],
+      "source_ids": [
+        "src_xnu_driverkit_docs",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "xnu_ssv_merkle",
+      "name": "Signed System Volume (SSV \u2014 APFS Cryptographic Seal Tree)",
+      "short_label": "Signed System Volume",
+      "scent_tags": [
+        "APFS Snapshot",
+        "SHA-256 Merkle",
+        "macOS 11",
+        "Read-Path Verify"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2020,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "code_signing_supply_chain",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_apple_sep"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Introduced in macOS 11 Big Sur (2020), SSV seals the entire read-only OS APFS snapshot under an Apple-signed SHA-256 Merkle hash tree verified by XNU on every read path, defeating persistent offline or runtime OS modification.",
+      "divergence_note": "Extends cryptographic immutability from individual binaries and kernel text to every file and metadata block of the root filesystem by default\u2014paralleling dm-verity/Linux IPE while natively enabling atomic OS update rollbacks.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "During OS build/update, hash every file data block and APFS metadata node into a SHA-256 Merkle tree culminating in a single root seal signed by Apple (and anchored in LocalPolicy on Apple Silicon). Mount the sealed APFS snapshot read-only; XNU verifies block hashes up to the seal on read, rejecting tampered storage blocks.",
+        "data_structures_and_invariants": "APFS integrity metadata tree binds every OS volume block to the Apple-signed root seal; writable user/system data lives on a separate Data volume mounted via firmlinks.",
+        "hardware_isa_contract": "Anchored to Secure Boot and Apple Silicon SEP LocalPolicy attestation.",
+        "source_code_anchors": [
+          "bsd/kern/kern_csr.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Protects the immutable OS volume only; persistence mechanisms on the writable Data volume (LaunchAgents, user profiles) rely on SIP/AMFI/Launch Constraints.",
+          "Explicitly disabling authenticated-root via csrutil in RecoveryOS breaks the seal intentionally for kernel/OS developers."
+        ],
+        "verification_criteria": "Flip a single bit offline on the sealed APFS System volume image; verify boot or runtime read rejects the tampered block due to Merkle seal mismatch."
+      },
+      "claim_ids": [
+        "clm_xnu_51"
+      ],
+      "source_ids": [
+        "src_xnu_psg_ssv",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "xnu_blastdoor_lockdown",
+      "name": "BlastDoor & Lockdown Mode (OS-to-Kernel Attack Surface Compression)",
+      "short_label": "BlastDoor & Lockdown",
+      "scent_tags": [
+        "Zero-Click Defense",
+        "iOS 14 / 16",
+        "JIT Disabled",
+        "Surface Reduction"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2022,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "userspace_abi",
+      "categories": [
+        "privilege_sandboxing",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "BlastDoor (iOS 14 / macOS 11) quarantined untrusted iMessage/IDS attachment parsing; following FORCEDENTRY (CVE-2021-30860), Apple hardened BlastDoor and shipped Lockdown Mode (iOS 16 / macOS 13, 2022) to aggressively strip high-risk parsing, JIT, and I/O surfaces reaching the kernel.",
+      "divergence_note": "Demonstrates defense-in-depth attack-surface compression tailored to mercenary spyware threat models: pairing mandatory parser sandboxing (BlastDoor) with an opt-in high-assurance threat profile (Lockdown Mode) that amputates JIT and complex parsers before bugs can even reach XNU.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Route all untrusted Messages/IDS payloads into the heavily restricted BlastDoor sandbox process (no network/disk access, hardened memory-safe decoding) before passing sanitized outputs to SpringBoard/Messages. When Lockdown Mode is enabled, enforce system-wide policy disabling Safari JIT/WebAssembly, blocking most message attachments/link previews, unknown FaceTime invites, configuration profiles, and locked USB/wired data links.",
+        "data_structures_and_invariants": "BlastDoor executes under a minimal Seatbelt profile denying direct kernel/IOKit/IPC broker reachability; Lockdown Mode toggles persistent policy flags respected across WebKit, Messages, CoreGraphics, and XNU USB/accessory guards.",
+        "hardware_isa_contract": "Software sandboxing and policy gating layered atop PAC, SPTM, and MIE.",
+        "source_code_anchors": [
+          "security/mac_base.c"
+        ],
+        "known_bypasses_and_limits": [
+          "FORCEDENTRY (CVE-2021-30860) bypassed early iOS 14 BlastDoor via CoreGraphics JBIG2/PDF parsing before Apple narrowed image-decoding paths.",
+          "Lockdown Mode is opt-in because disabling JIT, web fonts, and attachments trades consumer convenience for extreme assurance."
+        ],
+        "verification_criteria": "Verify incoming Messages attachments parse strictly inside the BlastDoor sandbox and Lockdown Mode disables Safari JIT compilation and locked accessory data connections."
+      },
+      "claim_ids": [
+        "clm_xnu_52",
+        "clm_xnu_53"
+      ],
+      "source_ids": [
+        "src_xnu_psg_blastdoor",
+        "src_xnu_psg_lockdown",
+        "src_xnu_p0_forcedentry_2021"
+      ]
+    },
+    {
+      "id": "xnu_launch_constraints",
+      "name": "AMFI Launch Environment & Library Constraints (LWCR)",
+      "short_label": "Launch Constraints",
+      "scent_tags": [
+        "LWCR DER",
+        "Trust Cache v2",
+        "macOS 13 / iOS 16",
+        "2026 Leaf"
+      ],
+      "os_lineage": "xnu_darwin",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2022,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "code_signing_supply_chain",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Introduced in macOS 13 Ventura / iOS 16 (2022) and opened to third-party apps at WWDC23 (Session 10266), Launch Constraints enforce kernel-evaluated Lightweight Code Requirements (LWCR) governing self, parent, responsible process, and dynamic library loading inside AMFI.",
+      "divergence_note": "Closes the persistent living-off-the-land and TCC-bypass gap where attackers relocated legitimate Apple-signed binaries or injected dylibs to inherit entitlements\u2014binding execution provenance cryptographically at kernel spawn time.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Encode declarative boolean policies (Lightweight Code Requirements, LWCR) as DER dictionaries inside binary code signatures (.coderequirement) or Trust Cache v2 constraint categories. On posix_spawn()/execve() and dyld library mapping, AMFI evaluates Self, Parent, Responsible, and Library constraints against kernel process/signature facts (e.g., on-authorized-authapfs-volume, signing-identifier, team-identifier) and immediately terminates violations with SIGKILL (Launch Constraint Violation).",
+        "data_structures_and_invariants": "Trust Cache v2 maps platform binary CDHashes to mandatory Constraint Categories; LWCR evaluator runs purely in kernel/AMFI (and TXM on SPTM devices) without trusting userspace environment variables or paths.",
+        "hardware_isa_contract": "Kernel/AMFI policy enforcement anchored to SSV, Trust Caches, and TXM on SPTM-capable Apple Silicon.",
+        "source_code_anchors": [
+          "security/mac_base.c",
+          "bsd/kern/kern_proc.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Third-party apps must explicitly opt in and author accurate .coderequirement plists for helpers and XPC services.",
+          "Does not defend against vulnerabilities inside an authorized parent/responsible process already permitted to launch the target."
+        ],
+        "verification_criteria": "Copy a Trust-Cache-constrained Apple system binary to a writable user directory and attempt execution; kernel AMFI must terminate it with SIGKILL (Launch Constraint Violation)."
+      },
+      "claim_ids": [
+        "clm_xnu_54",
+        "clm_xnu_55"
+      ],
+      "source_ids": [
+        "src_xnu_launch_constraints_docs",
+        "src_xnu_psg_codesign_tc"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edg_xnu_01",
+      "from_node": "anc_cmu_mach_caps",
+      "to_node": "xnu_nextstep_mach_roots",
+      "relation": "forked_from",
+      "rationale": "NeXTSTEP adopted CMU Mach 2.5 task, VM, and port-capability IPC foundations directly.",
+      "source_ids": [
+        "src_xnu_accetta_mach_1986"
+      ]
+    },
+    {
+      "id": "edg_xnu_02",
+      "from_node": "anc_4xbsd",
+      "to_node": "xnu_nextstep_mach_roots",
+      "relation": "forked_from",
+      "rationale": "NeXTSTEP integrated 4.3BSD POSIX semantics and networking alongside Mach 2.5 in supervisor mode.",
+      "source_ids": [
+        "src_xnu_accetta_mach_1986"
+      ]
+    },
+    {
+      "id": "edg_xnu_03",
+      "from_node": "xnu_nextstep_mach_roots",
+      "to_node": "xnu_darwin_kernel",
+      "relation": "evolved_into",
+      "rationale": "Apple evolved NeXTSTEP's Mach 2.5+4.3BSD core into Darwin/XNU combining OSFMK Mach 3.0, FreeBSD, and C++ I/O Kit.",
+      "source_ids": [
+        "src_xnu_repo_root"
+      ]
+    },
+    {
+      "id": "edg_xnu_04",
+      "from_node": "xnu_darwin_kernel",
+      "to_node": "xnu_nx_wx",
+      "relation": "hardened_by",
+      "rationale": "Hardware NX/W^X hardened XNU memory mappings against direct stack and heap code injection.",
+      "source_ids": [
+        "src_xnu_pmap_c"
+      ]
+    },
+    {
+      "id": "edg_xnu_05",
+      "from_node": "xnu_darwin_kernel",
+      "to_node": "xnu_macf_seatbelt",
+      "relation": "hardened_by",
+      "rationale": "MACF and Seatbelt added a mandatory kernel access-control policy layer over XNU syscalls and IPC.",
+      "source_ids": [
+        "src_xnu_mac_base_c"
+      ]
+    },
+    {
+      "id": "edg_xnu_06",
+      "from_node": "xnu_macf_seatbelt",
+      "to_node": "xnu_amfi_codesign",
+      "relation": "evolved_into",
+      "rationale": "AMFI leveraged MACF hooks to enforce mandatory cryptographic code signing and Trust Caches.",
+      "source_ids": [
+        "src_xnu_psg_codesign_tc"
+      ]
+    },
+    {
+      "id": "edg_xnu_07",
+      "from_node": "xnu_nx_wx",
+      "to_node": "xnu_kaslr_slid",
+      "relation": "hardened_by",
+      "rationale": "KASLR added boot-time kernel address randomization to raise the cost of ROP bypasses of NX/W^X.",
+      "source_ids": [
+        "src_xnu_psg_welcome"
+      ]
+    },
+    {
+      "id": "edg_xnu_08",
+      "from_node": "xnu_macf_seatbelt",
+      "to_node": "xnu_sip_rootless",
+      "relation": "evolved_into",
+      "rationale": "SIP built atop MACF and CSR flags to restrict root modification of critical macOS system paths and kexts.",
+      "source_ids": [
+        "src_xnu_psg_sip",
+        "src_xnu_kern_csr_c"
+      ]
+    },
+    {
+      "id": "edg_xnu_09",
+      "from_node": "xnu_kaslr_slid",
+      "to_node": "xnu_kpp_watchtower",
+      "relation": "hardened_by",
+      "rationale": "KPP added an EL3 monitor to detect runtime kernel text patching after KASLR leaks enabled EL1 exploits.",
+      "source_ids": [
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "edg_xnu_10",
+      "from_node": "xnu_kpp_watchtower",
+      "to_node": "xnu_ktrr",
+      "relation": "replaced_by",
+      "rationale": "KTRR replaced asynchronous software EL3 hashing with synchronous MMU/AMCC physical read-only silicon locks on A10.",
+      "source_ids": [
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "edg_xnu_11",
+      "from_node": "xnu_ktrr",
+      "to_node": "xnu_ctrr",
+      "relation": "evolved_into",
+      "rationale": "CTRR generalized KTRR for Apple Silicon Macs with LocalPolicy-governed configurable read-only regions for AuxKC.",
+      "source_ids": [
+        "src_xnu_psg_kip",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "edg_xnu_12",
+      "from_node": "xnu_ktrr",
+      "to_node": "xnu_ppl",
+      "relation": "hardened_by",
+      "rationale": "Because KTRR only locked code/constants, PPL added APRR/SPRR isolation for dynamic page tables and code-signing data.",
+      "source_ids": [
+        "src_xnu_p0_ppl_2020",
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "edg_xnu_13",
+      "from_node": "xnu_aprr_sprr_gxf",
+      "to_node": "xnu_ppl",
+      "relation": "hardware_enabled_by",
+      "rationale": "APRR and SPRR fast permission-remapping registers provided the hardware mechanism isolating PPL inside XNU.",
+      "source_ids": [
+        "src_xnu_svenpeter_sprr_gxf_2021"
+      ]
+    },
+    {
+      "id": "edg_xnu_14",
+      "from_node": "xnu_ppl",
+      "to_node": "xnu_sptm",
+      "relation": "replaced_by",
+      "rationale": "SPTM replaced in-kernel PPL with an independent GL2 security monitor enforcing strict physical frame-type domains.",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_sptm_h"
+      ]
+    },
+    {
+      "id": "edg_xnu_15",
+      "from_node": "xnu_aprr_sprr_gxf",
+      "to_node": "xnu_sptm",
+      "relation": "hardware_enabled_by",
+      "rationale": "Apple Silicon GXF GL2 guarded mode and genter/gexit instructions hardware-enabled SPTM isolation below XNU.",
+      "source_ids": [
+        "src_xnu_svenpeter_sprr_gxf_2021",
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "edg_xnu_16",
+      "from_node": "xnu_ctrr",
+      "to_node": "xnu_sptm",
+      "relation": "hardened_by",
+      "rationale": "SPTM complements CTRR read-only kernel text locking with dynamic GL2 frame-type governance across domains.",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "edg_xnu_17",
+      "from_node": "xnu_amfi_codesign",
+      "to_node": "xnu_txm",
+      "relation": "evolved_into",
+      "rationale": "TXM extracted AMFI's Trust Cache and code-signing validation out of XNU into an SPTM-isolated domain.",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "edg_xnu_18",
+      "from_node": "xnu_sptm",
+      "to_node": "xnu_txm",
+      "relation": "hardware_enabled_by",
+      "rationale": "SPTM enforces TXM_DOMAIN frame ownership so a compromised XNU kernel cannot tamper with TXM verification state.",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "edg_xnu_19",
+      "from_node": "xnu_sptm",
+      "to_node": "xnu_exclaves_conclaves",
+      "relation": "hardware_enabled_by",
+      "rationale": "SPTM isolates SK_DOMAIN frames for the cL4 Secure Kernel and Exclave/Conclave compartments from EL1 XNU.",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_exclaves_c"
+      ]
+    },
+    {
+      "id": "edg_xnu_20",
+      "from_node": "xnu_darwin_kernel",
+      "to_node": "xnu_zalloc_kalloc_zme",
+      "relation": "hardened_by",
+      "rationale": "XNU hardened Mach zalloc/kalloc with split metadata, freelist scrambling, and zone_require after early heap exploits.",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_nvd_trident_2016"
+      ]
+    },
+    {
+      "id": "edg_xnu_21",
+      "from_node": "xnu_zalloc_kalloc_zme",
+      "to_node": "xnu_kheap_isolation",
+      "relation": "evolved_into",
+      "rationale": "kheap segregated attacker-controlled data buffers (KHEAP_DATA_BUFFERS) away from pointer-bearing kernel structs.",
+      "source_ids": [
+        "src_xnu_kalloc_c",
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "edg_xnu_22",
+      "from_node": "xnu_kheap_isolation",
+      "to_node": "xnu_kalloc_type",
+      "relation": "replaced_by",
+      "rationale": "kalloc_type replaced manual kheap splits with compiler-automated type-signature bucket isolation.",
+      "source_ids": [
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "edg_xnu_23",
+      "from_node": "xnu_zalloc_kalloc_zme",
+      "to_node": "xnu_zone_sequestering",
+      "relation": "hardened_by",
+      "rationale": "Zone Sequestering closed cross-zone virtual-address reuse across zone_gc page reclamation.",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "edg_xnu_24",
+      "from_node": "xnu_kalloc_type",
+      "to_node": "xnu_zone_sequestering",
+      "relation": "hardened_by",
+      "rationale": "Zone Sequestering preserves kalloc_type isolation invariants permanently across virtual memory reclamation.",
+      "source_ids": [
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "edg_xnu_25",
+      "from_node": "xnu_ppl",
+      "to_node": "xnu_zalloc_ro",
+      "relation": "hardware_enabled_by",
+      "rationale": "PPL (and later SPTM) enforced hardware read-only page permissions backing zalloc_ro kernel zones.",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_kern_proc_c"
+      ]
+    },
+    {
+      "id": "edg_xnu_26",
+      "from_node": "xnu_zalloc_kalloc_zme",
+      "to_node": "xnu_zalloc_ro",
+      "relation": "evolved_into",
+      "rationale": "zalloc_ro extended XNU's zone allocator with ZC_READONLY submaps for proc_ro, task_ro, and credentials.",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_kern_proc_c"
+      ]
+    },
+    {
+      "id": "edg_xnu_27",
+      "from_node": "xnu_kalloc_type",
+      "to_node": "xnu_fbounds_safety",
+      "relation": "hardened_by",
+      "rationale": "-fbounds-safety added compile-time C spatial bounds trapping inside XNU alongside heap type isolation.",
+      "source_ids": [
+        "src_xnu_llvm_fbounds_rfc_2023"
+      ]
+    },
+    {
+      "id": "edg_xnu_28",
+      "from_node": "xnu_kalloc_type",
+      "to_node": "xnu_mie_emte",
+      "relation": "evolved_into",
+      "rationale": "MIE layered synchronous hardware EMTE tags and Tag Confidentiality directly onto kalloc_type's isolated buckets.",
+      "source_ids": [
+        "src_xnu_apple_mie_2025"
+      ]
+    },
+    {
+      "id": "edg_xnu_29",
+      "from_node": "xnu_zone_sequestering",
+      "to_node": "xnu_mie_emte",
+      "relation": "hardened_by",
+      "rationale": "MIE closes residual same-type temporal UAF gaps inside sequestered zones via per-allocation 4-bit hardware tags.",
+      "source_ids": [
+        "src_xnu_apple_mie_2025"
+      ]
+    },
+    {
+      "id": "edg_xnu_30",
+      "from_node": "xnu_kaslr_slid",
+      "to_node": "xnu_pac_arm64e",
+      "relation": "hardened_by",
+      "rationale": "ARMv8.3-A PAC added cryptographic pointer signing to defeat ROP/vtable hijacking even after KASLR leaks.",
+      "source_ids": [
+        "src_xnu_p0_pac_2019",
+        "src_xnu_arm_ddi0487"
+      ]
+    },
+    {
+      "id": "edg_xnu_31",
+      "from_node": "xnu_pac_arm64e",
+      "to_node": "xnu_pac_hardened_cfi",
+      "relation": "evolved_into",
+      "rationale": "Hardened kernel PAC added blended address/type diversifiers, FPAC trapping, EL0/EL1 key separation, and gadget removal.",
+      "source_ids": [
+        "src_xnu_pac_asm_h",
+        "src_xnu_p0_pac_2019"
+      ]
+    },
+    {
+      "id": "edg_xnu_32",
+      "from_node": "xnu_darwin_kernel",
+      "to_node": "xnu_sep_dart_isolation",
+      "relation": "hardened_by",
+      "rationale": "Apple A7+ paired an isolated Secure Enclave with default-deny per-agent DART IOMMUs to contain DMA and key compromise.",
+      "source_ids": [
+        "src_xnu_psg_sep",
+        "src_xnu_psg_dma"
+      ]
+    },
+    {
+      "id": "edg_xnu_33",
+      "from_node": "xnu_darwin_kernel",
+      "to_node": "xnu_mach_ipc_hardening",
+      "relation": "hardened_by",
+      "rationale": "Mach IPC hardening added port guards, immovable receive rights, kobject PAC, and os_refcnt to defeat tfp0 exploits.",
+      "source_ids": [
+        "src_xnu_ipc_port_kobj",
+        "src_xnu_p0_voucherswap_2019"
+      ]
+    },
+    {
+      "id": "edg_xnu_34",
+      "from_node": "xnu_pac_arm64e",
+      "to_node": "xnu_mach_ipc_hardening",
+      "relation": "hardware_enabled_by",
+      "rationale": "Kernel PAC enabled cryptographic signing of ipc_kobject pointers to stop synthetic task-port forgery.",
+      "source_ids": [
+        "src_xnu_ipc_port_kobj"
+      ]
+    },
+    {
+      "id": "edg_xnu_35",
+      "from_node": "xnu_sep_dart_isolation",
+      "to_node": "xnu_driverkit",
+      "relation": "hardware_enabled_by",
+      "rationale": "Per-agent DART IOMMUs enabled safe user-space DriverKit dext execution without granting EL1 kernel privileges.",
+      "source_ids": [
+        "src_xnu_driverkit_docs",
+        "src_xnu_psg_dma"
+      ]
+    },
+    {
+      "id": "edg_xnu_36",
+      "from_node": "xnu_sip_rootless",
+      "to_node": "xnu_ssv_merkle",
+      "relation": "evolved_into",
+      "rationale": "SSV upgraded SIP's runtime filesystem restrictions into an APFS SHA-256 Merkle seal verified on every read.",
+      "source_ids": [
+        "src_xnu_psg_ssv"
+      ]
+    },
+    {
+      "id": "edg_xnu_37",
+      "from_node": "xnu_macf_seatbelt",
+      "to_node": "xnu_blastdoor_lockdown",
+      "relation": "evolved_into",
+      "rationale": "BlastDoor and Lockdown Mode applied hardened Seatbelt sandboxing and feature amputation against zero-click spyware.",
+      "source_ids": [
+        "src_xnu_psg_blastdoor",
+        "src_xnu_psg_lockdown"
+      ]
+    },
+    {
+      "id": "edg_xnu_38",
+      "from_node": "xnu_amfi_codesign",
+      "to_node": "xnu_launch_constraints",
+      "relation": "evolved_into",
+      "rationale": "Launch Constraints extended AMFI code signing with kernel-evaluated LWCR execution-origin and library rules.",
+      "source_ids": [
+        "src_xnu_launch_constraints_docs",
+        "src_xnu_psg_codesign_tc"
+      ]
+    }
+  ],
+  "cross_links": [
+    {
+      "id": "xlk_xnu_01",
+      "from_node": "fbsd_mac_framework",
+      "to_node": "xnu_macf_seatbelt",
+      "relation": "ported_from",
+      "year": 2007,
+      "rationale": "Apple ported Robert Watson's FreeBSD TrustedBSD MAC Framework into OS X 10.5 Leopard to power MACF and Seatbelt.",
+      "source_ids": [
+        "src_xnu_watson_mac_2003",
+        "src_xnu_mac_base_c"
+      ]
+    },
+    {
+      "id": "xlk_xnu_02",
+      "from_node": "xnu_macf_seatbelt",
+      "to_node": "lin_lsm_framework",
+      "relation": "architectural_parallel",
+      "year": 2007,
+      "rationale": "Both MACF and Linux LSM provide modular kernel access-control hooks, though Apple unified on one mandatory sandbox plane.",
+      "source_ids": [
+        "src_xnu_watson_mac_2003",
+        "src_xnu_mac_base_c"
+      ]
+    },
+    {
+      "id": "xlk_xnu_03",
+      "from_node": "obsd_wx",
+      "to_node": "xnu_nx_wx",
+      "relation": "architectural_parallel",
+      "year": 2006,
+      "rationale": "XNU adopted hardware NX/W^X parallel to OpenBSD's pioneering W^X policy, making it mandatory across iOS.",
+      "source_ids": [
+        "src_xnu_pmap_c"
+      ]
+    },
+    {
+      "id": "xlk_xnu_04",
+      "from_node": "nbsd_veriexec",
+      "to_node": "xnu_amfi_codesign",
+      "relation": "architectural_parallel",
+      "year": 2008,
+      "rationale": "AMFI and Trust Caches parallel NetBSD Veriexec's kernel-enforced executable hash verification but deploy universally by default.",
+      "source_ids": [
+        "src_xnu_psg_codesign_tc"
+      ]
+    },
+    {
+      "id": "xlk_xnu_05",
+      "from_node": "xnu_kalloc_type",
+      "to_node": "lin_slab_buckets_random_kmalloc",
+      "relation": "inspired",
+      "year": 2024,
+      "rationale": "XNU's kalloc_type architecture directly motivated Linux KSPP's CONFIG_SLAB_BUCKETS and CONFIG_RANDOM_KMALLOC_CACHES mitigations.",
+      "source_ids": [
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "xlk_xnu_06",
+      "from_node": "pax_rap_autoslab",
+      "to_node": "xnu_kalloc_type",
+      "relation": "architectural_parallel",
+      "year": 2021,
+      "rationale": "Both grsecurity AUTOSLAB and XNU kalloc_type isolate kernel heap allocations by compile-time object type rather than raw size.",
+      "source_ids": [
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "xlk_xnu_07",
+      "from_node": "xnu_zone_sequestering",
+      "to_node": "lin_slab_buckets_random_kmalloc",
+      "relation": "contrasts_with",
+      "year": 2024,
+      "rationale": "XNU enforces permanent VA sequestration (ZC_SEQUESTER) unconditionally, whereas upstream Linux resisted SLAB_VIRTUAL.",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "xlk_xnu_08",
+      "from_node": "xnu_fbounds_safety",
+      "to_node": "lin_fortify_counted_by",
+      "relation": "inspired",
+      "year": 2023,
+      "rationale": "Apple's Clang -fbounds-safety RFC collaborated with Linux KSPP to standardize the __counted_by pointer bounds attribute.",
+      "source_ids": [
+        "src_xnu_llvm_fbounds_rfc_2023"
+      ]
+    },
+    {
+      "id": "xlk_xnu_09",
+      "from_node": "xnu_zalloc_ro",
+      "to_node": "lin_strict_rwx_ro_after_init",
+      "relation": "contrasts_with",
+      "year": 2021,
+      "rationale": "XNU zalloc_ro protects dynamically allocated credentials via PPL/SPTM, surpassing Linux's static boot-time __ro_after_init.",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_kern_proc_c"
+      ]
+    },
+    {
+      "id": "xlk_xnu_10",
+      "from_node": "cf_windows_vbs_hvci",
+      "to_node": "xnu_sptm",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Both Windows VBS/HVCI and Apple GL2 SPTM isolate page-table and code-integrity enforcement beneath the OS kernel.",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "xlk_xnu_11",
+      "from_node": "cf_sel4_verified",
+      "to_node": "xnu_exclaves_conclaves",
+      "relation": "inspired",
+      "year": 2024,
+      "rationale": "Apple's Exclaves cL4 Secure Kernel draws on L4 microkernel isolation principles while remaining proprietary rather than formally proved.",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_exclaves_c"
+      ]
+    },
+    {
+      "id": "xlk_xnu_12",
+      "from_node": "xnu_exclaves_conclaves",
+      "to_node": "cheri_c18n_compartment",
+      "relation": "contrasts_with",
+      "year": 2024,
+      "rationale": "Exclaves enforce coarse boot-time GL2/cL4 compartments, whereas CHERI c18n enables dynamic fine-grained ISA capability compartmentalization.",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "xlk_xnu_13",
+      "from_node": "anc_sparc_adi",
+      "to_node": "xnu_mie_emte",
+      "relation": "inspired",
+      "year": 2025,
+      "rationale": "Apple synchronous EMTE descends from the hardware memory-tagging lineage pioneered by SPARC ADI and ARMv8.5-A MTE.",
+      "source_ids": [
+        "src_xnu_apple_mie_2025",
+        "src_xnu_arm_ddi0487"
+      ]
+    },
+    {
+      "id": "xlk_xnu_14",
+      "from_node": "xnu_mie_emte",
+      "to_node": "lin_rust_for_linux",
+      "relation": "contrasts_with",
+      "year": 2025,
+      "rationale": "XNU addresses memory corruption via co-designed EMTE silicon + C allocators, while Linux invests in language-level Rust-for-Linux.",
+      "source_ids": [
+        "src_xnu_apple_mie_2025"
+      ]
+    },
+    {
+      "id": "xlk_xnu_15",
+      "from_node": "xnu_mie_emte",
+      "to_node": "cheri_cornucopia_reloaded",
+      "relation": "contrasts_with",
+      "year": 2025,
+      "rationale": "MIE uses probabilistic 4-bit granule tags with Tag Confidentiality, contrasting with CHERI's deterministic 128-bit capabilities and revocation.",
+      "source_ids": [
+        "src_xnu_apple_mie_2025"
+      ]
+    },
+    {
+      "id": "xlk_xnu_16",
+      "from_node": "xnu_pac_hardened_cfi",
+      "to_node": "lin_fineibt_bhi",
+      "relation": "contrasts_with",
+      "year": 2023,
+      "rationale": "XNU relies on custom ARMv8.3-A PAC pointer diversifiers across code and data, while Linux x86 relies on CET FineIBT/KCFI.",
+      "source_ids": [
+        "src_xnu_pac_asm_h",
+        "src_xnu_arm_ddi0487"
+      ]
+    },
+    {
+      "id": "xlk_xnu_17",
+      "from_node": "xnu_pac_hardened_cfi",
+      "to_node": "cheri_morello_silicon",
+      "relation": "contrasts_with",
+      "year": 2023,
+      "rationale": "PAC cryptographically authenticates pointers inside 64-bit addresses, whereas CHERI Morello enforces unforgeable 128-bit hardware capability provenance.",
+      "source_ids": [
+        "src_xnu_p0_pac_2019",
+        "src_xnu_pac_asm_h"
+      ]
+    },
+    {
+      "id": "xlk_xnu_18",
+      "from_node": "xnu_mach_ipc_hardening",
+      "to_node": "cf_fuchsia_zircon",
+      "relation": "architectural_parallel",
+      "year": 2019,
+      "rationale": "Hardened Mach ports with guards and immovable rights converge toward clean-slate capability-handle IPC designs like Zircon.",
+      "source_ids": [
+        "src_xnu_ipc_port_kobj"
+      ]
+    },
+    {
+      "id": "xlk_xnu_19",
+      "from_node": "xnu_ssv_merkle",
+      "to_node": "lin_ipe_lsm",
+      "relation": "architectural_parallel",
+      "year": 2024,
+      "rationale": "Both Apple SSV and Linux IPE anchor runtime integrity policies to cryptographically authenticated read-only block trees.",
+      "source_ids": [
+        "src_xnu_psg_ssv"
+      ]
+    },
+    {
+      "id": "xlk_xnu_20",
+      "from_node": "xnu_launch_constraints",
+      "to_node": "obsd_pinsyscalls",
+      "relation": "architectural_parallel",
+      "year": 2022,
+      "rationale": "Launch Constraints restrict binary/library execution provenance in AMFI, paralleling OpenBSD's kernel-enforced ABI provenance tightening.",
+      "source_ids": [
+        "src_xnu_launch_constraints_docs"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "clm_xnu_01",
+      "node_id": "xnu_nextstep_mach_roots",
+      "statement": "NeXTSTEP (1989) combined CMU Mach 2.5 task/VM/IPC abstractions with 4.3BSD POSIX semantics in one supervisor address space.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_accetta_mach_1986",
+        "src_xnu_repo_root"
+      ]
+    },
+    {
+      "id": "clm_xnu_02",
+      "node_id": "xnu_darwin_kernel",
+      "statement": "Mac OS X 10.0 (2001) shipped XNU fusing OSFMK Mach 3.0, FreeBSD subsystems, and C++ I/O Kit drivers inside a single kernel address space.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_repo_root",
+        "src_xnu_accetta_mach_1986"
+      ]
+    },
+    {
+      "id": "clm_xnu_03",
+      "node_id": "xnu_nx_wx",
+      "statement": "XNU enforces hardware non-executable stack and heap mappings via pmap PTE flags (NX/XD on Intel 10.4.4+, PXN/UXN on ARM64).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_pmap_c",
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "clm_xnu_04",
+      "node_id": "xnu_macf_seatbelt",
+      "statement": "Apple integrated FreeBSD's TrustedBSD MAC Framework into Mac OS X 10.5 Leopard (2007) as MACF in security/mac_base.c.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_watson_mac_2003",
+        "src_xnu_mac_base_c"
+      ]
+    },
+    {
+      "id": "clm_xnu_05",
+      "node_id": "xnu_macf_seatbelt",
+      "statement": "Seatbelt (Sandbox.kext) operates as a MACF policy module enforcing mandatory application sandboxing across macOS and iOS.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_mac_base_c",
+        "src_xnu_psg_welcome"
+      ]
+    },
+    {
+      "id": "clm_xnu_06",
+      "node_id": "xnu_amfi_codesign",
+      "statement": "AppleMobileFileIntegrity (AMFI, introduced in iPhone OS 2.0 in 2008) enforces mandatory kernel-level cryptographic code signing on executable pages.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_psg_codesign_tc",
+        "src_xnu_mac_base_c"
+      ]
+    },
+    {
+      "id": "clm_xnu_07",
+      "node_id": "xnu_amfi_codesign",
+      "statement": "Boot-authenticated Trust Caches store SHA-256 CDHashes for platform executables to validate system binaries without per-file certificate chains.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_psg_codesign_tc"
+      ]
+    },
+    {
+      "id": "clm_xnu_08",
+      "node_id": "xnu_kaslr_slid",
+      "statement": "OS X 10.8 Mountain Lion and iOS 6 (2012) introduced KASLR via a randomized boot-time kernel slide (vm_kernel_slide).",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_psg_welcome"
+      ]
+    },
+    {
+      "id": "clm_xnu_09",
+      "node_id": "xnu_kaslr_slid",
+      "statement": "Trident (CVE-2016-4655) demonstrated that a single kernel information leak defeats coarse boot-time KASLR.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_nvd_trident_2016"
+      ]
+    },
+    {
+      "id": "clm_xnu_10",
+      "node_id": "xnu_sip_rootless",
+      "statement": "OS X 10.11 El Capitan (2015) introduced System Integrity Protection restricting even UID 0 root from modifying /System, /usr, /bin, and /sbin.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_psg_sip",
+        "src_xnu_kern_csr_c"
+      ]
+    },
+    {
+      "id": "clm_xnu_11",
+      "node_id": "xnu_sip_rootless",
+      "statement": "XNU enforces SIP Configuration Security Restrictions in bsd/kern/kern_csr.c using boot-locked csr_config bitmasks modifiable only via RecoveryOS.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_kern_csr_c",
+        "src_xnu_psg_sip"
+      ]
+    },
+    {
+      "id": "clm_xnu_12",
+      "node_id": "xnu_kpp_watchtower",
+      "statement": "KPP (iOS 9, 2015) monitored kernel text integrity asynchronously from EL3 before being superseded by synchronous hardware locks.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "clm_xnu_13",
+      "node_id": "xnu_ktrr",
+      "statement": "KTRR (Apple A10, 2016) locks kernel text and constant regions into hardware-enforced read-only physical bounds via MMU and AMCC registers.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_psg_kip",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "clm_xnu_14",
+      "node_id": "xnu_ktrr",
+      "statement": "Once iBoot latches KTRR_LOCK_EL1, all EL1 and DMA writes to kernel text fault synchronously until hardware reset.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "clm_xnu_15",
+      "node_id": "xnu_aprr_sprr_gxf",
+      "statement": "Apple Silicon SPRR maps PTE permission bits through S3_6_C15_C1_0 permission banks for rapid hardware permission enforcement without TLB flushes.",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_svenpeter_sprr_gxf_2021",
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "clm_xnu_16",
+      "node_id": "xnu_aprr_sprr_gxf",
+      "statement": "Apple GXF introduces orthogonal Guarded Exception Levels (GL0/GL1/GL2) entered via custom opcode genter (0x00201420) and exited via gexit (0x00201400).",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_svenpeter_sprr_gxf_2021",
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "clm_xnu_17",
+      "node_id": "xnu_ppl",
+      "statement": "Page Protection Layer (A12 / iOS 12, 2018) used APRR/SPRR to make page tables read-only to normal XNU execution outside validated PPL routines.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_p0_ppl_2020",
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "clm_xnu_18",
+      "node_id": "xnu_ppl",
+      "statement": "Project Zero (2020) documented PPL's internal architecture and boundary vulnerabilities where XNU and PPL shared an EL1 address space.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_p0_ppl_2020"
+      ]
+    },
+    {
+      "id": "clm_xnu_19",
+      "node_id": "xnu_ppl",
+      "statement": "Operation Triangulation (CVE-2023-38606) bypassed PPL/PAC memory protection by abusing undocumented SoC hardware MMIO registers.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_triangulation_2023"
+      ]
+    },
+    {
+      "id": "clm_xnu_20",
+      "node_id": "xnu_ctrr",
+      "statement": "Apple Silicon Macs (M1 / macOS 11, 2020) use CTRR registers (CTRR_A_LWR_EL1, CTRR_A_UPR_EL1, CTRR_LOCK_EL1) bound to LocalPolicy.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_psg_kip",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "clm_xnu_21",
+      "node_id": "xnu_ctrr",
+      "statement": "CTRR locks approved Boot and Auxiliary Kernel Collections read-only once iBoot finishes loading collections authorized by SEP LocalPolicy.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "clm_xnu_22",
+      "node_id": "xnu_sptm",
+      "statement": "Secure Page Table Monitor (SPTM, 2023) runs in GL2 beneath XNU and governs all physical page typing and mappings via genter dispatch.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_sptm_h"
+      ]
+    },
+    {
+      "id": "clm_xnu_23",
+      "node_id": "xnu_sptm",
+      "statement": "SPTM isolates physical memory across SPTM_DOMAIN, XNU_DOMAIN, TXM_DOMAIN, and SK_DOMAIN so EL1 XNU compromise cannot remap protected domains.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_psg_kip"
+      ]
+    },
+    {
+      "id": "clm_xnu_24",
+      "node_id": "xnu_txm",
+      "statement": "Trusted Execution Monitor (TXM) executes inside an SPTM-isolated domain dedicated to code-signature and entitlement enforcement.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_psg_codesign_tc"
+      ]
+    },
+    {
+      "id": "clm_xnu_25",
+      "node_id": "xnu_txm",
+      "statement": "Separating TXM from XNU prevents a compromised EL1 kernel from unilaterally disabling code-signing checks or forging binary entitlements.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "clm_xnu_26",
+      "node_id": "xnu_exclaves_conclaves",
+      "statement": "Exclaves and Conclaves (expanded in iOS 18 / macOS 15, 2024) isolate sensitive subsystems under the L4-derived cL4 Secure Kernel in SK_DOMAIN.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_steffin_classen_2025",
+        "src_xnu_exclaves_c"
+      ]
+    },
+    {
+      "id": "clm_xnu_27",
+      "node_id": "xnu_exclaves_conclaves",
+      "statement": "XNU communicates with isolated Exclave services exclusively through xnuproxy handlers and capability-typed Tightbeam IPC (osfmk/kern/exclaves.c).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_exclaves_c",
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "clm_xnu_28",
+      "node_id": "xnu_zalloc_kalloc_zme",
+      "statement": "XNU hardened zalloc in osfmk/kern/zalloc.c with out-of-band page metadata, freelist obfuscation, and zone_require checks after Trident (CVE-2016-4656).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_nvd_trident_2016"
+      ]
+    },
+    {
+      "id": "clm_xnu_29",
+      "node_id": "xnu_kheap_isolation",
+      "statement": "iOS 14 (2020) partitioned kalloc into isolated kheap domains separating attacker-controlled KHEAP_DATA_BUFFERS from KHEAP_DEFAULT.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_kalloc_c",
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "clm_xnu_30",
+      "node_id": "xnu_kalloc_type",
+      "statement": "kalloc_type (shipped iOS 15, 2021; published Oct 2022) uses __builtin_xnu_type_signature to segregate general kernel allocations into randomized per-type buckets.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_apple_kalloc_type_2022",
+        "src_xnu_kalloc_c"
+      ]
+    },
+    {
+      "id": "clm_xnu_31",
+      "node_id": "xnu_kalloc_type",
+      "statement": "By preventing data-only buffers and unrelated pointer-bearing structs from sharing slabs, kalloc_type defeats cross-type UAF reallocation at near-zero CPU overhead.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "clm_xnu_32",
+      "node_id": "xnu_zone_sequestering",
+      "statement": "Zone Sequestering (ZC_SEQUESTER in osfmk/kern/zalloc.c) retains retired virtual address ranges per zone even after zone_gc reclaims physical pages.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "clm_xnu_33",
+      "node_id": "xnu_zone_sequestering",
+      "statement": "Preventing cross-zone virtual address reuse closes garbage-collection page-recycling attacks against type-isolated zones.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_apple_kalloc_type_2022",
+        "src_xnu_zalloc_c"
+      ]
+    },
+    {
+      "id": "clm_xnu_34",
+      "node_id": "xnu_zalloc_ro",
+      "statement": "zalloc_ro (ZC_READONLY) places split process/task security structures (struct proc_ro, struct task_ro, cs_blob) into hardware read-only zones.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_kern_proc_c"
+      ]
+    },
+    {
+      "id": "clm_xnu_35",
+      "node_id": "xnu_zalloc_ro",
+      "statement": "Writes to zalloc_ro elements must pass through validated PPL/SPTM shims (zalloc_ro_mut) verified by zone_require_ro() assertions.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_zalloc_c",
+        "src_xnu_steffin_classen_2025"
+      ]
+    },
+    {
+      "id": "clm_xnu_36",
+      "node_id": "xnu_fbounds_safety",
+      "statement": "Apple proposed and deployed Clang -fbounds-safety (2023 RFC) using __counted_by, __sized_by, __ended_by, and __single annotations to trap C spatial OOB accesses.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_llvm_fbounds_rfc_2023",
+        "src_xnu_repo_root"
+      ]
+    },
+    {
+      "id": "clm_xnu_37",
+      "node_id": "xnu_fbounds_safety",
+      "statement": "XNU enables -fbounds-safety incrementally per source file (e.g., networking stack via bsd/conf/files) using local wide pointers and LLVM ConstraintElimination.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_llvm_fbounds_rfc_2023",
+        "src_xnu_repo_root"
+      ]
+    },
+    {
+      "id": "clm_xnu_38",
+      "node_id": "xnu_mie_emte",
+      "statement": "Apple unveiled Memory Integrity Enforcement (MIE) on September 9, 2025 for A19/M5 silicon combining always-on synchronous EMTE with typed allocators.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_apple_mie_2025",
+        "src_xnu_arm_ddi0487"
+      ]
+    },
+    {
+      "id": "clm_xnu_39",
+      "node_id": "xnu_mie_emte",
+      "statement": "MIE incorporates silicon and OS Tag Confidentiality Enforcement plus Spectre-v1 mitigations to defeat speculative tag-leakage attacks like TikTag.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_apple_mie_2025"
+      ]
+    },
+    {
+      "id": "clm_xnu_40",
+      "node_id": "xnu_mie_emte",
+      "statement": "MIE pairs EMTE hardware tagging selectively atop kalloc_type, xzone malloc, and libpas to achieve always-on kernel and userland spatial/temporal safety.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_apple_mie_2025",
+        "src_xnu_apple_kalloc_type_2022"
+      ]
+    },
+    {
+      "id": "clm_xnu_41",
+      "node_id": "xnu_pac_arm64e",
+      "statement": "Apple A12 (iOS 12, 2018) debuted production ARMv8.3-A Pointer Authentication (arm64e) signing return addresses, function pointers, and C++ vtables.",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_arm_ddi0487",
+        "src_xnu_p0_pac_2019"
+      ]
+    },
+    {
+      "id": "clm_xnu_42",
+      "node_id": "xnu_pac_arm64e",
+      "statement": "Brandon Azad (Project Zero, Feb 2019) demonstrated early A12 kernel PAC bypasses exploiting reusable signing gadgets and unblended context modifiers.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_p0_pac_2019"
+      ]
+    },
+    {
+      "id": "clm_xnu_43",
+      "node_id": "xnu_pac_hardened_cfi",
+      "statement": "Hardened XNU PAC (osfmk/arm64/pac_asm.h, EXTERNAL_HEADERS/ptrauth.h) uses paciza/autiza, ptrauth_sign_generic_data, and APCTL_EL1 kernel/user key isolation.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_pac_asm_h",
+        "src_xnu_p0_pac_2019"
+      ]
+    },
+    {
+      "id": "clm_xnu_44",
+      "node_id": "xnu_pac_hardened_cfi",
+      "statement": "XNU signs Mach ipc_kobject pointers and C++ vtables with type- and address-blended PAC discriminators to prevent pointer substitution.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_ipc_port_kobj",
+        "src_xnu_pac_asm_h"
+      ]
+    },
+    {
+      "id": "clm_xnu_45",
+      "node_id": "xnu_sep_dart_isolation",
+      "statement": "Apple A7 (S5L8960, 2013) introduced both the isolated Secure Enclave Processor (SEP) and per-agent DART IOMMU controllers.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_psg_sep",
+        "src_xnu_psg_dma"
+      ]
+    },
+    {
+      "id": "clm_xnu_46",
+      "node_id": "xnu_sep_dart_isolation",
+      "statement": "Apple Silicon DART IOMMUs enforce a default-deny DMA policy for every peripheral, PCIe, and Thunderbolt master, trapping unmapped accesses.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_psg_dma"
+      ]
+    },
+    {
+      "id": "clm_xnu_47",
+      "node_id": "xnu_mach_ipc_hardening",
+      "statement": "XNU hardened Mach ports with mach_port_guard (OS X 10.9), MPO_IMMOVABLE_RECEIVE (0x80), and PAC-signed ip_kobject pointers in osfmk/ipc/ipc_port.c.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_ipc_port_kobj",
+        "src_xnu_p0_voucherswap_2019"
+      ]
+    },
+    {
+      "id": "clm_xnu_48",
+      "node_id": "xnu_mach_ipc_hardening",
+      "statement": "Post-voucher_swap (CVE-2019-6225) and SockPuppet (CVE-2019-8605) refactoring replaced vulnerable MIG/voucher refcounting with panicking os_refcnt and deprecated legacy voucher managers.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_p0_voucherswap_2019",
+        "src_xnu_nvd_sockpuppet_mdc",
+        "src_xnu_ipc_port_kobj"
+      ]
+    },
+    {
+      "id": "clm_xnu_49",
+      "node_id": "xnu_driverkit",
+      "statement": "macOS 10.15 Catalina (2019, WWDC19 Session 702) introduced DriverKit and System Extensions to migrate third-party I/O Kit drivers out of the kernel.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_driverkit_docs",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "clm_xnu_50",
+      "node_id": "xnu_driverkit",
+      "statement": "Running DriverKit drivers as sandboxed user-space dext processes prevents third-party driver crashes or exploits from directly compromising EL1.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_driverkit_docs",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "clm_xnu_51",
+      "node_id": "xnu_ssv_merkle",
+      "statement": "macOS 11 Big Sur (2020) introduced Signed System Volume (SSV), sealing the read-only OS APFS snapshot under an Apple-signed SHA-256 Merkle tree checked on read.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_psg_ssv",
+        "src_xnu_psg_boot_kext"
+      ]
+    },
+    {
+      "id": "clm_xnu_52",
+      "node_id": "xnu_blastdoor_lockdown",
+      "statement": "BlastDoor (iOS 14 / macOS 11) isolates untrusted Messages/IDS parsing, though FORCEDENTRY (CVE-2021-30860) escaped via CoreGraphics image decoding.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_psg_blastdoor",
+        "src_xnu_p0_forcedentry_2021"
+      ]
+    },
+    {
+      "id": "clm_xnu_53",
+      "node_id": "xnu_blastdoor_lockdown",
+      "statement": "Lockdown Mode (iOS 16 / macOS 13, 2022) shrinks mercenary-spyware attack surface by disabling Safari JIT, complex message attachments, and locked wired accessories.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_psg_lockdown"
+      ]
+    },
+    {
+      "id": "clm_xnu_54",
+      "node_id": "xnu_launch_constraints",
+      "statement": "macOS 13 Ventura and iOS 16 (2022) introduced AMFI Launch Constraints using DER-encoded Lightweight Code Requirements (LWCR) and Trust Cache v2.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xnu_launch_constraints_docs",
+        "src_xnu_psg_codesign_tc"
+      ]
+    },
+    {
+      "id": "clm_xnu_55",
+      "node_id": "xnu_launch_constraints",
+      "statement": "Launch and Library Constraints enforce Self, Parent, Responsible, and Library provenance rules in the kernel, killing relocated or unauthorized launches with SIGKILL.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_xnu_launch_constraints_docs"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_xnu_accetta_mach_1986",
+      "title": "Mach: A New Kernel Foundation for UNIX Development",
+      "authors_or_org": "Mike Accetta, Robert Baron, William Bolosky, David Golub, Richard Rashid, Avadis Tevanian, Michael Young (CMU)",
+      "year": 1986,
+      "source_type": "academic_paper",
+      "url": "https://www.usenix.org/conference/summer-1986-usenix-conference/mach-new-kernel-foundation-unix-development",
+      "locator": "Proceedings of the Summer 1986 USENIX Conference, pp. 93-112",
+      "accessed_note": "Verified bibliographic metadata and USENIX entry"
+    },
+    {
+      "id": "src_xnu_watson_mac_2003",
+      "title": "The TrustedBSD MAC Framework: Extensible Kernel Access Control for FreeBSD 5.0",
+      "authors_or_org": "Robert Watson, Wayne Morrison, Chris Vance, Brian Feldman",
+      "year": 2003,
+      "source_type": "academic_paper",
+      "url": "https://www.usenix.org/conference/2003-usenix-annual-technical-conference/trustedbsd-mac-framework-extensible-kernel-access",
+      "locator": "2003 USENIX ATC FREENIX Track",
+      "accessed_note": "Verified USENIX ATC proceedings record"
+    },
+    {
+      "id": "src_xnu_repo_root",
+      "title": "Apple Open Source XNU Kernel Repository",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "apple-oss-distributions/xnu (osfmk/, bsd/, iokit/, security/)",
+      "accessed_note": "Verified open-source XNU mirror tree"
+    },
+    {
+      "id": "src_xnu_kalloc_c",
+      "title": "XNU General Kernel Heap & kalloc_type Allocator",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "osfmk/kern/kalloc.c and osfmk/kern/kalloc.h",
+      "accessed_note": "Verified XNU source path for kalloc_type and kheap"
+    },
+    {
+      "id": "src_xnu_zalloc_c",
+      "title": "XNU Zone Allocator, Zone Sequestering & zalloc_ro",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "osfmk/kern/zalloc.c and osfmk/kern/zalloc.h (ZC_SEQUESTER, ZC_READONLY, zalloc_ro_mut, zone_require_ro)",
+      "accessed_note": "Verified XNU zone allocator symbols"
+    },
+    {
+      "id": "src_xnu_kern_proc_c",
+      "title": "XNU BSD Process Management and Split Read-Only Structures",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "bsd/kern/kern_proc.c (struct proc_ro, proc_ro_alloc)",
+      "accessed_note": "Verified XNU proc_ro source path"
+    },
+    {
+      "id": "src_xnu_mac_base_c",
+      "title": "XNU Mandatory Access Control Framework (MACF)",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "security/mac_base.c",
+      "accessed_note": "Verified XNU MACF core file"
+    },
+    {
+      "id": "src_xnu_kern_csr_c",
+      "title": "XNU Configuration Security Restrictions (SIP / CSR)",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "bsd/kern/kern_csr.c",
+      "accessed_note": "Verified XNU CSR/SIP source path"
+    },
+    {
+      "id": "src_xnu_pmap_c",
+      "title": "XNU ARM64 Physical Map Layer & Page Protection Layer",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "osfmk/arm64/pmap.c and osfmk/vm/pmap.h",
+      "accessed_note": "Verified XNU ARM64 pmap source path"
+    },
+    {
+      "id": "src_xnu_pac_asm_h",
+      "title": "XNU ARM64 Pointer Authentication Assembly Definitions",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "osfmk/arm64/pac_asm.h and EXTERNAL_HEADERS/ptrauth.h",
+      "accessed_note": "Verified XNU PAC headers"
+    },
+    {
+      "id": "src_xnu_sptm_h",
+      "title": "XNU Secure Page Table Monitor Interface Headers",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "osfmk/arm64/sptm/sptm.h",
+      "accessed_note": "Verified XNU SPTM header path"
+    },
+    {
+      "id": "src_xnu_exclaves_c",
+      "title": "XNU Exclaves and Conclaves Kernel Bridge",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "osfmk/kern/exclaves.c and osfmk/kern/exclaves.h",
+      "accessed_note": "Verified XNU exclaves source path"
+    },
+    {
+      "id": "src_xnu_ipc_port_kobj",
+      "title": "XNU Mach IPC Port, Kobject & Voucher Implementation",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/apple-oss-distributions/xnu",
+      "locator": "osfmk/ipc/ipc_port.c, osfmk/kern/ipc_kobject.c, osfmk/ipc/ipc_voucher.c",
+      "accessed_note": "Verified XNU Mach IPC paths"
+    },
+    {
+      "id": "src_xnu_apple_kalloc_type_2022",
+      "title": "Towards the next generation of XNU memory safety: kalloc_type",
+      "authors_or_org": "Apple Security Engineering and Architecture (SEAR)",
+      "year": 2022,
+      "source_type": "vendor_doc",
+      "url": "https://security.apple.com/blog/towards-the-next-generation-of-xnu-memory-safety/",
+      "locator": "Apple Security Research Blog, Oct 2022",
+      "accessed_note": "Verified official Apple Security Research URL"
+    },
+    {
+      "id": "src_xnu_apple_mie_2025",
+      "title": "Memory Integrity Enforcement: A complete vision for memory safety in Apple devices",
+      "authors_or_org": "Apple Security Engineering and Architecture (SEAR)",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://security.apple.com/blog/memory-integrity-enforcement/",
+      "locator": "Apple Security Research Blog, Sep 9, 2025",
+      "accessed_note": "Verified official Apple Security Research URL"
+    },
+    {
+      "id": "src_xnu_steffin_classen_2025",
+      "title": "Modern iOS Security Features \u2014 A Deep Dive into SPTM, TXM, and Exclaves",
+      "authors_or_org": "Moritz Steffin, Jiska Classen (Hasso Plattner Institute)",
+      "year": 2025,
+      "source_type": "academic_paper",
+      "url": "https://arxiv.org/abs/2510.09272",
+      "locator": "arXiv:2510.09272 (Oct 2025)",
+      "accessed_note": "Verified arXiv preprint identifier"
+    },
+    {
+      "id": "src_xnu_psg_welcome",
+      "title": "Apple Platform Security Guide",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/welcome/web",
+      "locator": "Hardware Security Overview (secIosSecOverview) & Operating System Integrity (sec0612444df)",
+      "accessed_note": "Verified live Apple Platform Security Guide entry"
+    },
+    {
+      "id": "src_xnu_psg_kip",
+      "title": "Apple Platform Security: Operating System & Kernel Integrity Protection",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/operating-system-integrity-sec0612444df/web",
+      "locator": "Section sec0612444df (Operating system integrity: KTRR/CTRR/PPL/SPTM)",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_psg_sip",
+      "title": "Apple Platform Security: System Integrity Protection",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/system-integrity-protection-sec634bec9af/web",
+      "locator": "Section sec634bec9af",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_psg_ssv",
+      "title": "Apple Platform Security: Signed System Volume Security",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/signed-system-volume-security-sec6f9f1b953/web",
+      "locator": "Section sec6f9f1b953",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_psg_dma",
+      "title": "Apple Platform Security: Direct Memory Access Protections for Mac Computers",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/direct-memory-access-protections-for-mac-computers-sec7c444dc92/web",
+      "locator": "Section sec7c444dc92 (DART IOMMU default-deny)",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_psg_sep",
+      "title": "Apple Platform Security: The Secure Enclave",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/the-secure-enclave-sec59b027bde/web",
+      "locator": "Section sec59b027bde",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_psg_codesign_tc",
+      "title": "Apple Platform Security: Trust Caches & Code Signing",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/trust-caches-secde4bbf9cb/web",
+      "locator": "Section secde4bbf9cb (Trust Caches)",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_psg_boot_kext",
+      "title": "Apple Platform Security: Securely Extending the Kernel",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/securely-extending-the-kernel-secb7484df41/web",
+      "locator": "Section secb7484df41 (Securely extending the kernel, LocalPolicy, AuxKC, CTRR)",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_psg_blastdoor",
+      "title": "Apple Platform Security: BlastDoor for Messages and IDS",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/blastdoor-for-messages-and-ids-secbb75f928f/web",
+      "locator": "Section secbb75f928f",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_psg_lockdown",
+      "title": "Apple Platform Security: Lockdown Mode Security",
+      "authors_or_org": "Apple Inc.",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://support.apple.com/guide/security/lockdown-mode-security-sec2384aeecc/web",
+      "locator": "Section sec2384aeecc",
+      "accessed_note": "Verified live Apple Platform Security URL"
+    },
+    {
+      "id": "src_xnu_driverkit_docs",
+      "title": "Apple Developer Documentation: DriverKit & WWDC19 Session 702",
+      "authors_or_org": "Apple Inc.",
+      "year": 2019,
+      "source_type": "vendor_doc",
+      "url": "https://developer.apple.com/documentation/driverkit",
+      "locator": "DriverKit Framework Reference & WWDC 2019 Session 702",
+      "accessed_note": "Verified Apple Developer portal URL"
+    },
+    {
+      "id": "src_xnu_launch_constraints_docs",
+      "title": "Defining Launch Environment and Library Constraints & WWDC23 Session 10266",
+      "authors_or_org": "Apple Inc.",
+      "year": 2023,
+      "source_type": "vendor_doc",
+      "url": "https://developer.apple.com/documentation/security/defining-launch-environment-and-library-constraints",
+      "locator": "Apple Security Docs & WWDC23 Session 10266",
+      "accessed_note": "Verified Apple Developer portal URL"
+    },
+    {
+      "id": "src_xnu_llvm_fbounds_rfc_2023",
+      "title": "[RFC] Enforcing Bounds Safety in C (-fbounds-safety)",
+      "authors_or_org": "Yeoul Na, Devin Coughlin, et al. (Apple / LLVM Community)",
+      "year": 2023,
+      "source_type": "rfc_spec",
+      "url": "https://discourse.llvm.org/t/rfc-enforcing-bounds-safety-in-c-fbounds-safety/70882",
+      "locator": "LLVM Discourse RFC #70882 & Clang BoundsSafety.html",
+      "accessed_note": "Verified LLVM Discourse RFC URL"
+    },
+    {
+      "id": "src_xnu_arm_ddi0487",
+      "title": "Arm Architecture Reference Manual for A-profile architecture (DDI 0487)",
+      "authors_or_org": "Arm Limited",
+      "year": 2025,
+      "source_type": "isa_manual",
+      "url": "https://developer.arm.com/documentation/ddi0487/latest/",
+      "locator": "ARMv8.3-A Pointer Authentication & ARMv8.5-A Memory Tagging Extension",
+      "accessed_note": "Verified Arm Developer ISA manual URL"
+    },
+    {
+      "id": "src_xnu_svenpeter_sprr_gxf_2021",
+      "title": "Apple Silicon Hardware Secrets: SPRR and Guarded Exception Levels (GXF)",
+      "authors_or_org": "Sven Peter & Asahi Linux Project",
+      "year": 2021,
+      "source_type": "vendor_doc",
+      "url": "https://blog.svenpeter.dev/posts/m1_sprr_gxf/",
+      "locator": "Also documented at https://asahilinux.org/docs/hw/cpu/sprr-gxf/",
+      "accessed_note": "Verified Sven Peter and Asahi Linux docs URLs"
+    },
+    {
+      "id": "src_xnu_p0_voucherswap_2019",
+      "title": "voucher_swap: Exploiting MIG reference counting in iOS 12",
+      "authors_or_org": "Brandon Azad (Google Project Zero)",
+      "year": 2019,
+      "source_type": "cve_advisory",
+      "url": "https://googleprojectzero.blogspot.com/2019/01/voucher-swap-exploiting-mig-reference.html",
+      "locator": "CVE-2019-6225 analysis",
+      "accessed_note": "Verified Project Zero blog URL"
+    },
+    {
+      "id": "src_xnu_p0_pac_2019",
+      "title": "Examining Pointer Authentication on the iPhone XS",
+      "authors_or_org": "Brandon Azad (Google Project Zero)",
+      "year": 2019,
+      "source_type": "cve_advisory",
+      "url": "https://googleprojectzero.blogspot.com/2019/02/examining-pointer-authentication-on.html",
+      "locator": "A12 arm64e PAC signing-gadget & key analysis",
+      "accessed_note": "Verified Project Zero blog URL"
+    },
+    {
+      "id": "src_xnu_p0_ppl_2020",
+      "title": "The core of Apple is PPL: Breaking the XNU kernel's kernel",
+      "authors_or_org": "Brandon Azad (Google Project Zero)",
+      "year": 2020,
+      "source_type": "cve_advisory",
+      "url": "https://googleprojectzero.blogspot.com/2020/07/the-core-of-apple-is-ppl-breaking-xnu.html",
+      "locator": "PPL architectural audit and boundary vulnerabilities",
+      "accessed_note": "Verified Project Zero blog URL"
+    },
+    {
+      "id": "src_xnu_p0_forcedentry_2021",
+      "title": "A deep dive into an NSO zero-click iMessage exploit: Remote Code Execution",
+      "authors_or_org": "Ian Beer, Samuel Gro\u00df (Google Project Zero)",
+      "year": 2021,
+      "source_type": "cve_advisory",
+      "url": "https://googleprojectzero.blogspot.com/2021/12/a-deep-dive-into-nso-zero-click-imessage.html",
+      "locator": "CVE-2021-30860 (FORCEDENTRY) & BlastDoor scope analysis",
+      "accessed_note": "Verified Project Zero blog URL"
+    },
+    {
+      "id": "src_xnu_triangulation_2023",
+      "title": "Operation Triangulation: The last (hardware) mystery",
+      "authors_or_org": "Boris Larin et al. (Kaspersky GReAT)",
+      "year": 2023,
+      "source_type": "cve_advisory",
+      "url": "https://securelist.com/operation-triangulation-the-last-hardware-mystery/111669/",
+      "locator": "CVE-2023-38606 hardware MMIO PPL/PAC bypass & CVE-2023-32434",
+      "accessed_note": "Verified Securelist technical report URL"
+    },
+    {
+      "id": "src_xnu_nvd_trident_2016",
+      "title": "NVD Advisories for Trident/Pegasus Kernel Vulnerabilities",
+      "authors_or_org": "NIST National Vulnerability Database",
+      "year": 2016,
+      "source_type": "cve_advisory",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-4656",
+      "locator": "CVE-2016-4655 (KASLR info leak) & CVE-2016-4656 (XNU memory corruption)",
+      "accessed_note": "Verified NVD canonical CVE URL"
+    },
+    {
+      "id": "src_xnu_nvd_sockpuppet_mdc",
+      "title": "NVD Advisories for SockPuppet (CVE-2019-8605) & MacDirtyCow (CVE-2022-46689)",
+      "authors_or_org": "NIST National Vulnerability Database",
+      "year": 2022,
+      "source_type": "cve_advisory",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-46689",
+      "locator": "CVE-2019-8605 (in6_pcbdetach UAF) & CVE-2022-46689 (XNU VM COW race)",
+      "accessed_note": "Verified NVD canonical CVE URL"
+    }
+  ]
+}
