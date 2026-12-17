@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Lean 4 / Lake build artifacts
+formal/lean/.lake/
+formal/lean/build/
+formal/lean/lake-manifest.json
+
+# OCaml build artifacts
+formal/hol/*.cmi
+formal/hol/*.cmo
+formal/hol/*.cmx
+formal/hol/*.o
+formal/hol/verify_corpus_bin
+formal/hol/security_theorems_bin
+
+# TLA+ TLC runtime state directories
+formal/tla/states/
+*.tla.old
+
+# Node / Web build artifacts (web/dist is built deterministically)
+web/node_modules/
+web/dist/
+.DS_Store
+*.swp
+*.swo
+*.tmp
+.env
+.env.*

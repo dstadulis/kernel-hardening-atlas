@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Default human TPM gate across all repository files.
+* @kernel-hardening-atlas-maintainers
+/.agents/** @kernel-hardening-atlas-maintainers
+/.github/** @kernel-hardening-atlas-maintainers
+/schemas/** @kernel-hardening-atlas-maintainers
+/formal/** @kernel-hardening-atlas-maintainers
+/Makefile @kernel-hardening-atlas-maintainers

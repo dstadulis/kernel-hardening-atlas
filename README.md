@@ -1,0 +1,74 @@
+# Kernel Hardening Atlas (1965–2026)
+
+An alien-reconstruction-grade historical knowledge graph, 5-layer formal
+verification suite, and museum-grade interactive exhibition charting the
+structural divergence of operating system kernel hardening across
+**XNU/Darwin/Apple Silicon**, **Linux (PaX/grsecurity/KSPP/Rust)**, **BSD
+(OpenBSD/FreeBSD/NetBSD)**, **CHERI (Morello/CHERI-RISC-V/CheriBSD/CHERIoT)**,
+and comparative counterfactuals (**seL4**, **Windows NT VBS/HVCI**,
+**Fuchsia/Zircon**).
+
+## Architecture Overview
+
+- **Knowledge Graph Schema**: [schemas/knowledge_graph.schema.json](schemas/knowledge_graph.schema.json)
+  (Draft 2020-12 strict schema enforcing primary-source provenance, multi-source
+  corroboration, evolutionary DAG lineage, Manuel Lima cross-links, and complete
+  6-part Alien Reconstruction Specifications on every 2026 leaf).
+- **Historical Corpus & Pipeline**: `data/shards/*.json` merged deterministically
+  into `data/corpus.json` by [pipeline/build_corpus.py](pipeline/build_corpus.py),
+  audited by [pipeline/audit_corpus.py](pipeline/audit_corpus.py), and exported to
+  formal proof engines by [pipeline/export_formal.py](pipeline/export_formal.py).
+- **Five-Layer Formal & Journalistic Verification**:
+  1. **Python Journalistic & OPSEC CI** (`make verify-python`)
+  2. **Lean 4 Mechanized Proofs** (`make verify-lean`) — zero `sorry`/`axiom`
+  3. **OCaml LCF HOL Kernel** (`make verify-hol`) — opaque `thm` encapsulation
+  4. **Z3 SMT Proofs & 1024-State Exploit Matrix** (`make verify-z3`)
+  5. **TLA+ TLC Concurrent State Machines** (`make verify-tla`)
+- **Museum-Grade Interactive Exhibition**: Offline-capable static web interface
+  under `web/` implementing all 12 masters of information design (Tufte, Bertin,
+  Wurman LATCH, Otto & Marie Neurath ISOTYPE, Shneiderman, Lima, Alexander, Bret
+  Victor Z3 lab, Card, Mackinlay, and Cooper).
+- **XDG-Compliant CLI**: [bin/kha-atlas](bin/kha-atlas) strictly implements XDG
+  Base Directory Specification v0.8 (validating non-empty absolute `XDG_*` paths,
+  strict `0700` `XDG_RUNTIME_DIR` checks without `$HOME` fallback, and zero
+  home-directory dotfiles).
+
+## Quickstart
+
+```sh
+# Build the merged corpus and export formal proof data modules
+make build-corpus
+make export-formal
+
+# Run individual or full 5-layer + web verification gates
+make verify-python
+make verify-lean
+make verify-hol
+make verify-z3
+make verify-tla
+make verify-web
+make verify-all
+```
+
+### CLI & User-Space Installation
+
+```sh
+# Install to $HOME/.local (supports custom PREFIX and DESTDIR staging)
+make install
+
+# Inspect corpus summary, filter mechanisms, inspect dossiers, or launch exhibition
+kha-atlas stats
+kha-atlas query --lineage cheri --leaf-only
+kha-atlas show xnu_sptm
+kha-atlas audit
+kha-atlas serve --port 8080
+
+# Safely uninstall exact installed files
+make uninstall
+```
+
+## Governance & Licensing
+
+Licensed under the [Apache License 2.0](LICENSE) (`SPDX-License-Identifier: Apache-2.0`).
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [CHANGELOG.md](CHANGELOG.md).

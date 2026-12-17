@@ -1,0 +1,529 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Kernel Hardening Atlas CLI (XDG Base Directory Specification v0.8 compliant).
+
+Subcommands:
+  paths   Show resolved XDG directories and active atlas asset locations.
+  stats   Summarize corpus counts, OS lineages, hardware tiers, and eras.
+  query   Filter hardening mechanisms by lineage, tier, category, era, or text.
+  show    Print the full Alien Reconstruction Dossier for a single node.
+  audit   Run schema, referential, DAG, journalistic, and OPSEC verification.
+  serve   Serve the museum web exhibition locally over HTTP.
+"""
+
+from __future__ import annotations
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import argparse
+import functools
+import http.server
+import json
+import os
+import signal
+import socketserver
+import stat
+import tempfile
+from pathlib import Path
+from typing import Any
+
+APP_NAME = "kha-atlas"
+
+
+def _valid_abs_env(env: dict[str, str], key: str) -> Path | None:
+    """Return Path(env[key]) iff non-empty and absolute (starts with '/'), else None."""
+    raw = env.get(key, "")
+    if not raw or not os.path.isabs(raw):
+        return None
+    return Path(raw)
+
+
+def _require_home(env: dict[str, str]) -> Path:
+    """Return validated absolute $HOME or raise ValueError."""
+    raw = env.get("HOME", "")
+    if not raw or not os.path.isabs(raw):
+        raise ValueError(
+            "HOME must be set to a non-empty absolute path when an XDG_* variable falls back to default"
+        )
+    return Path(raw)
+
+
+def resolve_xdg_dirs(env: dict[str, str] | None = None) -> dict[str, Any]:
+    """Resolve XDG Base Directory Specification v0.8 paths strictly.
+
+    Ignores unset, empty, or relative XDG_* values and falls back to spec defaults.
+    """
+    e = dict(os.environ) if env is None else env
+
+    cfg_base = _valid_abs_env(e, "XDG_CONFIG_HOME")
+    data_base = _valid_abs_env(e, "XDG_DATA_HOME")
+    state_base = _valid_abs_env(e, "XDG_STATE_HOME")
+    cache_base = _valid_abs_env(e, "XDG_CACHE_HOME")
+
+    needs_home = any(p is None for p in (cfg_base, data_base, state_base, cache_base))
+    home = _require_home(e) if needs_home else None
+
+    config_dir = (cfg_base if cfg_base is not None else home / ".config") / APP_NAME  # type: ignore[operator]
+    data_dir = (data_base if data_base is not None else home / ".local" / "share") / APP_NAME  # type: ignore[operator]
+    state_dir = (state_base if state_base is not None else home / ".local" / "state") / APP_NAME  # type: ignore[operator]
+    cache_dir = (cache_base if cache_base is not None else home / ".cache") / APP_NAME  # type: ignore[operator]
+
+    def parse_search_dirs(key: str, default: list[str]) -> list[str]:
+        raw = e.get(key, "")
+        valid = [entry for entry in raw.split(":") if entry and os.path.isabs(entry)]
+        return valid if valid else list(default)
+
+    return {
+        "config_dir": str(config_dir),
+        "data_dir": str(data_dir),
+        "state_dir": str(state_dir),
+        "cache_dir": str(cache_dir),
+        "config_dirs": parse_search_dirs("XDG_CONFIG_DIRS", ["/etc/xdg"]),
+        "data_dirs": parse_search_dirs("XDG_DATA_DIRS", ["/usr/local/share", "/usr/share"]),
+    }
+
+
+def validate_xdg_runtime_dir(
+    env: dict[str, str] | None = None,
+    *,
+    create_fallback: bool = False,
+) -> tuple[Path | None, str | None, bool]:
+    """Validate XDG_RUNTIME_DIR strictly per XDG v0.8 (no $HOME fallback).
+
+    Returns (runtime_app_dir_or_fallback, warning_message, used_fallback).
+    Requirements on XDG_RUNTIME_DIR:
+      - non-empty and absolute path
+      - exists and is NOT a symlink
+      - is a directory
+      - owned by effective UID
+      - mode strictly 0700
+    """
+    e = dict(os.environ) if env is None else env
+    raw = e.get("XDG_RUNTIME_DIR", "")
+    reason: str | None = None
+
+    if not raw:
+        reason = "XDG_RUNTIME_DIR is unset or empty"
+    elif not os.path.isabs(raw):
+        reason = f"XDG_RUNTIME_DIR is relative ({raw!r}); XDG spec requires an absolute path"
+    else:
+        try:
+            st = os.lstat(raw)
+        except OSError as exc:
+            reason = f"XDG_RUNTIME_DIR ({raw!r}) does not exist or is inaccessible: {exc}"
+        else:
+            if stat.S_ISLNK(st.st_mode):
+                reason = f"XDG_RUNTIME_DIR ({raw!r}) must not be a symlink"
+            elif not stat.S_ISDIR(st.st_mode):
+                reason = f"XDG_RUNTIME_DIR ({raw!r}) is not a directory"
+            elif st.st_uid != os.geteuid():
+                reason = (
+                    f"XDG_RUNTIME_DIR ({raw!r}) owner uid={st.st_uid} != effective uid={os.geteuid()}"
+                )
+            elif stat.S_IMODE(st.st_mode) != 0o700:
+                reason = (
+                    f"XDG_RUNTIME_DIR ({raw!r}) mode {oct(stat.S_IMODE(st.st_mode))} != 0o700"
+                )
+            else:
+                app_rt = Path(raw) / APP_NAME
+                if create_fallback:
+                    ensure_private_dir(app_rt)
+                return app_rt, None, False
+
+    if not create_fallback:
+        return None, reason, True
+
+    tmpdir_raw = e.get("TMPDIR", "")
+    base_tmp = tmpdir_raw if (tmpdir_raw and os.path.isabs(tmpdir_raw) and os.path.isdir(tmpdir_raw)) else "/tmp"
+    fallback = Path(tempfile.mkdtemp(prefix=f"{APP_NAME}-runtime-", dir=base_tmp))
+    os.chmod(fallback, 0o700)
+    warn = f"WARNING: {reason}; created secure 0700 temporary runtime dir at {fallback}"
+    return fallback, warn, True
+
+
+def ensure_private_dir(target: Path) -> None:
+    """Create missing directories with mode 0700 without modifying pre-existing directories."""
+    if target.exists():
+        if not target.is_dir():
+            raise RuntimeError(f"Expected directory at {target}, found non-directory")
+        return
+
+    missing: list[Path] = []
+    cur = target
+    while not cur.exists():
+        missing.append(cur)
+        parent = cur.parent
+        if parent == cur:
+            break
+        cur = parent
+
+    for directory in reversed(missing):
+        os.mkdir(directory, 0o700)
+        os.chmod(directory, 0o700)
+
+
+def locate_asset_root(
+    explicit_dir: Path | None = None,
+    env: dict[str, str] | None = None,
+) -> Path:
+    """Locate the directory containing data/, schemas/, pipeline/, and web/ assets."""
+    e = dict(os.environ) if env is None else env
+    candidates: list[Path] = []
+
+    if explicit_dir is not None:
+        candidates.append(explicit_dir)
+
+    env_dir = e.get("KHA_ATLAS_DATA_DIR", "")
+    if env_dir:
+        candidates.append(Path(env_dir))
+
+    script_parent = Path(__file__).resolve().parent.parent
+    candidates.append(script_parent / "share" / APP_NAME)
+    candidates.append(script_parent)
+
+    xdg = resolve_xdg_dirs(e)
+    candidates.append(Path(xdg["data_dir"]))
+    for d in xdg["data_dirs"]:
+        candidates.append(Path(d) / APP_NAME)
+
+    for cand in candidates:
+        if (cand / "data" / "corpus.json").is_file() or (
+            cand / "schemas" / "knowledge_graph.schema.json"
+        ).is_file():
+            return cand
+
+    return script_parent
+
+
+def _load_corpus(asset_root: Path, explicit_corpus: Path | None = None) -> dict[str, Any]:
+    corpus_path = explicit_corpus if explicit_corpus is not None else asset_root / "data" / "corpus.json"
+    if not corpus_path.is_file():
+        raise FileNotFoundError(
+            f"Corpus file not found at {corpus_path}. Run `make build-corpus` first."
+        )
+    return json.loads(corpus_path.read_text(encoding="utf-8"))
+
+
+def cmd_paths(args: argparse.Namespace) -> int:
+    xdg = resolve_xdg_dirs()
+    rt_dir, rt_warn, rt_fallback = validate_xdg_runtime_dir(
+        create_fallback=args.ensure_runtime
+    )
+    asset_root = locate_asset_root(args.data_dir)
+    if args.ensure_dirs:
+        for key in ("config_dir", "data_dir", "state_dir", "cache_dir"):
+            ensure_private_dir(Path(xdg[key]))
+    if rt_warn:
+        print(rt_warn, file=sys.stderr)
+
+    payload = {
+        **xdg,
+        "runtime_dir": str(rt_dir) if rt_dir is not None else None,
+        "runtime_fallback": rt_fallback,
+        "runtime_warning": rt_warn,
+        "asset_root": str(asset_root),
+    }
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        for k, v in payload.items():
+            print(f"{k}: {v}")
+    return 0
+
+
+def cmd_stats(args: argparse.Namespace) -> int:
+    asset_root = locate_asset_root(args.data_dir)
+    corpus = _load_corpus(asset_root, args.corpus)
+
+    by_lineage: dict[str, int] = {}
+    by_tier: dict[str, int] = {}
+    leaves_by_lineage: dict[str, int] = {}
+    for node in corpus["nodes"]:
+        lin = node["os_lineage"]
+        tier = node["hardware_coupling_tier"]
+        by_lineage[lin] = by_lineage.get(lin, 0) + 1
+        by_tier[tier] = by_tier.get(tier, 0) + 1
+        if node["is_leaf"]:
+            leaves_by_lineage[lin] = leaves_by_lineage.get(lin, 0) + 1
+
+    summary = {
+        "schema_version": corpus["schema_version"],
+        "counts": {
+            "eras": len(corpus["eras"]),
+            "hardware_primitives": len(corpus["hardware_primitives"]),
+            "exploit_classes": len(corpus["exploit_classes"]),
+            "nodes": len(corpus["nodes"]),
+            "leaf_nodes": sum(1 for n in corpus["nodes"] if n["is_leaf"]),
+            "edges": len(corpus["edges"]),
+            "cross_links": len(corpus["cross_links"]),
+            "claims": len(corpus["claims"]),
+            "sources": len(corpus["sources"]),
+        },
+        "nodes_by_lineage": dict(sorted(by_lineage.items())),
+        "leaves_by_lineage": dict(sorted(leaves_by_lineage.items())),
+        "nodes_by_coupling_tier": dict(sorted(by_tier.items())),
+    }
+    if args.json:
+        print(json.dumps(summary, indent=2))
+    else:
+        c = summary["counts"]
+        print(
+            f"Kernel Hardening Atlas v{summary['schema_version']}: "
+            f"{c['nodes']} nodes ({c['leaf_nodes']} leaves), "
+            f"{c['edges']} edges, {c['cross_links']} cross-links, "
+            f"{c['claims']} claims, {c['sources']} sources, "
+            f"{c['hardware_primitives']} hw primitives"
+        )
+        print("Lineages:")
+        for lin, count in summary["nodes_by_lineage"].items():
+            lcnt = summary["leaves_by_lineage"].get(lin, 0)
+            print(f"  {lin:20s} {count:3d} nodes ({lcnt} leaves)")
+        print("Hardware Coupling Tiers:")
+        for tier, count in summary["nodes_by_coupling_tier"].items():
+            print(f"  {tier:22s} {count:3d}")
+    return 0
+
+
+def cmd_query(args: argparse.Namespace) -> int:
+    asset_root = locate_asset_root(args.data_dir)
+    corpus = _load_corpus(asset_root, args.corpus)
+
+    results = []
+    needle = (args.search or "").lower()
+    for node in corpus["nodes"]:
+        if args.lineage and node["os_lineage"] != args.lineage:
+            continue
+        if args.tier and node["hardware_coupling_tier"] != args.tier:
+            continue
+        if args.category and args.category not in node["categories"]:
+            continue
+        if args.era and node["era_id"] != args.era:
+            continue
+        if args.leaf_only and not node["is_leaf"]:
+            continue
+        if needle:
+            haystack = " ".join(
+                [
+                    node["id"],
+                    node["name"],
+                    node["short_label"],
+                    node["summary"],
+                    node["divergence_note"],
+                    " ".join(node["scent_tags"]),
+                ]
+            ).lower()
+            if needle not in haystack:
+                continue
+        results.append(node)
+
+    if args.json:
+        print(json.dumps(results, indent=2))
+    else:
+        for n in results:
+            leaf_mark = " [LEAF]" if n["is_leaf"] else ""
+            tags = " ".join(f"[{t}]" for t in n["scent_tags"])
+            print(
+                f"{n['year']}  {n['id']:32s}  {n['os_lineage']:18s}  "
+                f"{n['hardware_coupling_tier']:20s}{leaf_mark}  {tags}"
+            )
+        print(f"Total: {len(results)} node(s)")
+    return 0
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    asset_root = locate_asset_root(args.data_dir)
+    corpus = _load_corpus(asset_root, args.corpus)
+
+    node = next((n for n in corpus["nodes"] if n["id"] == args.node_id), None)
+    if node is None:
+        print(f"ERROR: node {args.node_id!r} not found", file=sys.stderr)
+        return 1
+
+    sources_by_id = {s["id"]: s for s in corpus["sources"]}
+    claims_by_id = {c["id"]: c for c in corpus["claims"]}
+    hw_by_id = {h["id"]: h for h in corpus["hardware_primitives"]}
+
+    dossier = {
+        "node": node,
+        "hardware_primitives": [hw_by_id[h] for h in node["hardware_deps"] if h in hw_by_id],
+        "claims": [claims_by_id[c] for c in node["claim_ids"] if c in claims_by_id],
+        "sources": [sources_by_id[s] for s in node["source_ids"] if s in sources_by_id],
+    }
+
+    if args.json:
+        print(json.dumps(dossier, indent=2))
+        return 0
+
+    print(f"{node['name']} ({node['id']})")
+    print(
+        f"Lineage: {node['os_lineage']} | Year: {node['year']} | Layer: {node['stack_layer']} | "
+        f"Tier: {node['hardware_coupling_tier']} | Leaf: {node['is_leaf']}"
+    )
+    print(f"Scent tags: {', '.join(node['scent_tags'])}")
+    print(f"Categories: {', '.join(node['categories'])}")
+    print(f"\nSummary:\n  {node['summary']}")
+    print(f"\nArchitectural Divergence:\n  {node['divergence_note']}")
+    spec = node["reconstruction_spec"]
+    if spec is not None:
+        print("\nAlien Reconstruction Specification:")
+        print(f"  Algorithm: {spec['mechanism_algorithm']}")
+        print(f"  Data Structures & Invariants: {spec['data_structures_and_invariants']}")
+        print(f"  Hardware ISA Contract: {spec['hardware_isa_contract']}")
+        print(f"  Source Anchors: {', '.join(spec['source_code_anchors'])}")
+        print(f"  Known Bypasses/Limits: {'; '.join(spec['known_bypasses_and_limits'])}")
+        print(f"  Verification Criteria: {spec['verification_criteria']}")
+    print(f"\nClaims ({len(dossier['claims'])}):")
+    for cl in dossier["claims"]:
+        print(f"  - [{cl['provenance_tier']} / {cl['verification_status']}] {cl['statement']}")
+    print(f"\nSources ({len(dossier['sources'])}):")
+    for src in dossier["sources"]:
+        print(f"  - {src['id']}: {src['title']} ({src['year']}) [{src['locator']}] {src['url']}")
+    return 0
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    asset_root = locate_asset_root(args.data_dir)
+    if str(asset_root) not in sys.path:
+        sys.path.insert(0, str(asset_root))
+    from pipeline.audit_corpus import audit_file
+
+    corpus_path = args.corpus if args.corpus is not None else asset_root / "data" / "corpus.json"
+    schema_path = (
+        args.schema
+        if args.schema is not None
+        else asset_root / "schemas" / "knowledge_graph.schema.json"
+    )
+    report = audit_file(corpus_path, schema_path=schema_path, allow_external_refs=False)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        status = "PASS" if report["ok"] else "FAIL"
+        print(f"[{status}] {corpus_path}")
+        if report["stats"]:
+            s = report["stats"]
+            print(
+                f"  nodes={s['nodes']} leaves={s['leaf_nodes']} edges={s['edges']} "
+                f"cross_links={s['cross_links']} claims={s['claims']} sources={s['sources']}"
+            )
+        for err in report["errors"]:
+            print(f"  ERROR: {err}", file=sys.stderr)
+    return 0 if report["ok"] else 1
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    asset_root = locate_asset_root(args.data_dir)
+    if args.web_dir is not None:
+        web_root = args.web_dir
+    elif (asset_root / "web" / "dist" / "index.html").is_file():
+        web_root = asset_root / "web" / "dist"
+    elif (asset_root / "web" / "index.html").is_file():
+        web_root = asset_root / "web"
+    else:
+        print(f"ERROR: built web directory not found under {asset_root / 'web'}", file=sys.stderr)
+        return 1
+
+    xdg = resolve_xdg_dirs()
+    state_dir = Path(xdg["state_dir"])
+    ensure_private_dir(state_dir)
+
+    rt_dir, rt_warn, _ = validate_xdg_runtime_dir(create_fallback=True)
+    if rt_warn:
+        print(rt_warn, file=sys.stderr)
+    assert rt_dir is not None
+    pid_file = rt_dir / "serve.pid"
+    pid_file.write_text(f"{os.getpid()}\n", encoding="utf-8")
+
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(web_root))
+
+    class ReusableTCPServer(socketserver.TCPServer):
+        allow_reuse_address = True
+
+    with ReusableTCPServer((args.host, args.port), handler) as httpd:
+        actual_port = httpd.server_address[1]
+        log_line = f"Serving Kernel Hardening Atlas ({web_root}) on http://{args.host}:{actual_port}/\n"
+        with (state_dir / "serve.log").open("a", encoding="utf-8") as logf:
+            logf.write(log_line)
+        print(log_line.strip(), flush=True)
+
+        def _handle_sig(_signum: int, _frame: Any) -> None:
+            raise KeyboardInterrupt
+
+        signal.signal(signal.SIGTERM, _handle_sig)
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            if pid_file.exists():
+                pid_file.unlink()
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=APP_NAME,
+        description="Kernel Hardening Atlas CLI (XDG Base Directory Spec v0.8).",
+    )
+    parser.add_argument("--data-dir", type=Path, default=None, help="Override atlas asset directory")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_paths = sub.add_parser("paths", help="Print resolved XDG paths and asset root")
+    p_paths.add_argument("--ensure-dirs", action="store_true", help="Create missing XDG app dirs (0700)")
+    p_paths.add_argument("--ensure-runtime", action="store_true", help="Validate or create 0700 runtime dir")
+    p_paths.add_argument("--json", action="store_true", help="Output JSON")
+    p_paths.set_defaults(func=cmd_paths)
+
+    p_stats = sub.add_parser("stats", help="Summarize corpus metrics")
+    p_stats.add_argument("--corpus", type=Path, default=None)
+    p_stats.add_argument("--json", action="store_true")
+    p_stats.set_defaults(func=cmd_stats)
+
+    p_query = sub.add_parser("query", help="Filter hardening mechanisms")
+    p_query.add_argument("--corpus", type=Path, default=None)
+    p_query.add_argument("--lineage", default=None)
+    p_query.add_argument("--tier", default=None)
+    p_query.add_argument("--category", default=None)
+    p_query.add_argument("--era", default=None)
+    p_query.add_argument("--leaf-only", action="store_true")
+    p_query.add_argument("--search", default=None)
+    p_query.add_argument("--json", action="store_true")
+    p_query.set_defaults(func=cmd_query)
+
+    p_show = sub.add_parser("show", help="Show full Alien Reconstruction Dossier for a node")
+    p_show.add_argument("node_id", help="Node identifier")
+    p_show.add_argument("--corpus", type=Path, default=None)
+    p_show.add_argument("--json", action="store_true")
+    p_show.set_defaults(func=cmd_show)
+
+    p_audit = sub.add_parser("audit", help="Audit merged corpus integrity")
+    p_audit.add_argument("--corpus", type=Path, default=None)
+    p_audit.add_argument("--schema", type=Path, default=None)
+    p_audit.add_argument("--json", action="store_true")
+    p_audit.set_defaults(func=cmd_audit)
+
+    p_serve = sub.add_parser("serve", help="Serve the museum interactive exhibition locally")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8080)
+    p_serve.add_argument("--web-dir", type=Path, default=None)
+    p_serve.set_defaults(func=cmd_serve)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args))
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    except FileNotFoundError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "command": "python3 -B .agents/hooks/tcb_guard.py --phase pre"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "command": "python3 -B .agents/hooks/tcb_guard.py --phase post"
+      }
+    ]
+  }
+}
