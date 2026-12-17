@@ -1,0 +1,3965 @@
+{
+  "shard_id": "linux_kspp",
+  "schema_version": "1.0.0",
+  "eras": [],
+  "hardware_primitives": [
+    {
+      "id": "hw_x86_nx_xd",
+      "name": "x86-64 NX / XD (No-Execute Page Bit)",
+      "architecture_family": "x86_64",
+      "introduced_year": 2003,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "PTE bit 63 (XD/NX) faults instruction fetches from non-executable pages when IA32_EFER.NXE=1.",
+      "registers_and_instructions": [
+        "IA32_EFER.NXE",
+        "PTE[63] NX/XD",
+        "#PF (fetch)"
+      ],
+      "description": "Hardware page-table non-execute enforcement on AMD64/Intel64 and PAE x86, replacing software paging/segmentation W^X emulation.",
+      "source_ids": [
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "hw_x86_smep_smap",
+      "name": "x86 SMEP / SMAP (Supervisor Mode Execution & Access Prevention)",
+      "architecture_family": "x86_64",
+      "introduced_year": 2011,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "CR4.SMEP faults ring-0 fetch from user-mapped pages; CR4.SMAP faults ring-0 data access unless RFLAGS.AC=1 via STAC/CLAC.",
+      "registers_and_instructions": [
+        "CR4.SMEP",
+        "CR4.SMAP",
+        "RFLAGS.AC",
+        "STAC",
+        "CLAC"
+      ],
+      "description": "Hardware ring-0 isolation against user-page instruction fetch and implicit user-pointer dereference.",
+      "source_ids": [
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "hw_x86_cet_ibt_shstk",
+      "name": "Intel CET (IBT Landing Pads & Hardware Shadow Stack)",
+      "architecture_family": "x86_64",
+      "introduced_year": 2020,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "IBT requires indirect branches to land on ENDBR64; SHSTK mirrors CALL/RET return addresses on a page-protected shadow stack (SSP) raising #CP on mismatch.",
+      "registers_and_instructions": [
+        "CR4.CET",
+        "IA32_S_CET",
+        "IA32_U_CET",
+        "ENDBR64",
+        "SSP",
+        "WRUSS",
+        "#CP"
+      ],
+      "description": "Commodity x86-64 hardware forward-edge landing pads (kernel/user) and backward-edge shadow stack (user-space in Linux 6.6+).",
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_doc_x86_shstk"
+      ]
+    },
+    {
+      "id": "hw_x86_pku_pks",
+      "name": "x86 Memory Protection Keys (PKU / PKS)",
+      "architecture_family": "x86_64",
+      "introduced_year": 2016,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "4-bit PTE protection key selects 2-bit access/write-disable masks in PKRU (user, WRPKRU) or IA32_PKRS MSR (supervisor) without TLB flushes.",
+      "registers_and_instructions": [
+        "CR4.PKE",
+        "CR4.PKS",
+        "PKRU",
+        "RDPKRU",
+        "WRPKRU",
+        "IA32_PKRS"
+      ],
+      "description": "Per-thread hardware memory domain permissions; PKU is mainline in Linux (4.9), whereas PKS stalled upstream in 2022 over kernel API complexity.",
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_doc_pkeys"
+      ]
+    },
+    {
+      "id": "hw_x86_lass",
+      "name": "Intel LASS (Linear Address Space Separation)",
+      "architecture_family": "x86_64",
+      "introduced_year": 2024,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "CR4.LASS enforces LA[63]=0 (user) vs LA[63]=1 (supervisor) prior to page-table walks, blocking cross-half speculative and timing probes.",
+      "registers_and_instructions": [
+        "CR4.LASS",
+        "LA[63]",
+        "STAC",
+        "CLAC",
+        "#GP"
+      ],
+      "description": "Pre-page-walk hardware half-space isolation preventing user-initiated kernel address translation timing side channels.",
+      "source_ids": [
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "hw_x86_fred",
+      "name": "Intel FRED (Flexible Return and Event Delivery)",
+      "architecture_family": "x86_64",
+      "introduced_year": 2024,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "Replaces legacy IDT/IRET/SWAPGS transitions with unified ring-0/ring-3 entrypoints and ERETU/ERETS/LKGS, removing fragile GS-swap and NMI nesting hazards.",
+      "registers_and_instructions": [
+        "CR4.FRED",
+        "IA32_FRED_CONFIG",
+        "ERETU",
+        "ERETS",
+        "LKGS"
+      ],
+      "description": "Modernized x86-64 privilege transition architecture simplifying kernel entry hardening and eliminating legacy IRET/SWAPGS edge-case bugs.",
+      "source_ids": [
+        "src_lin_intel_fred",
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "hw_x86_spec_ctrl_bhi",
+      "name": "x86 Speculative Execution Controls (IBRS/eIBRS/IBPB/STIBP/VERW/BHI_DIS_S)",
+      "architecture_family": "x86_64",
+      "introduced_year": 2018,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "IA32_SPEC_CTRL and IA32_PRED_CMD constrain cross-mode/cross-SMT branch prediction, disable supervisor BHB influence (BHI_DIS_S), and scrub CPU buffers via microcode-extended VERW.",
+      "registers_and_instructions": [
+        "IA32_SPEC_CTRL",
+        "IA32_PRED_CMD",
+        "BHI_DIS_S",
+        "VERW",
+        "LFENCE"
+      ],
+      "description": "Microcode and ISA mitigation controls addressing Spectre v2, MDS/TAA, BHI, SRSO, RFDS, and Indirect Target Selection (ITS).",
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_doc_spectre",
+        "src_lin_doc_its"
+      ]
+    },
+    {
+      "id": "hw_arm64_pxn_pan",
+      "name": "ARM64 PXN / PAN (Privileged Execute-Never & Privileged Access Never)",
+      "architecture_family": "arm64",
+      "introduced_year": 2013,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "Stage-1 PTE PXN bit blocks EL1 execution of EL0 pages; ARMv8.1 PSTATE.PAN faults EL1 data access to EL0 mappings outside explicit uaccess regions.",
+      "registers_and_instructions": [
+        "PTE.PXN",
+        "PSTATE.PAN",
+        "SCTLR_EL1.SPAN",
+        "LDTR/STTR"
+      ],
+      "description": "Standard AArch64 hardware supervisor execution and data isolation primitives used by Linux ARM64.",
+      "source_ids": [
+        "src_lin_arm_arm"
+      ]
+    },
+    {
+      "id": "hw_arm64_pac",
+      "name": "ARMv8.3-A Pointer Authentication (PAC)",
+      "architecture_family": "arm64",
+      "introduced_year": 2017,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "Cryptographic QARMA/implementation-defined MAC inserted in upper pointer bits using per-context EL1/EL0 secret keys; authentication failure corrupts pointer or traps (FPAC).",
+      "registers_and_instructions": [
+        "PACIASP",
+        "AUTIASP",
+        "XPACI",
+        "APIAKey_EL1",
+        "SCTLR_EL1.EnIA"
+      ],
+      "description": "Commodity ARM64 pointer authentication used in Linux primarily for return-address signing (kernel and userspace) with opt-in Kconfig control.",
+      "source_ids": [
+        "src_lin_arm_arm",
+        "src_lin_doc_arm64_pac"
+      ]
+    },
+    {
+      "id": "hw_arm64_bti",
+      "name": "ARMv8.5-A Branch Target Identification (BTI)",
+      "architecture_family": "arm64",
+      "introduced_year": 2019,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "PTE Guarded Page (GP) bit enforces that indirect BR/BLR instructions land only on matching BTI landing-pad instructions, else raising a Branch Target Exception.",
+      "registers_and_instructions": [
+        "BTI c/j/jc",
+        "PTE.GP",
+        "PSTATE.BTYPE"
+      ],
+      "description": "Standard AArch64 hardware coarse forward-edge CFI landing pads deployed in Linux via CONFIG_ARM64_BTI_KERNEL.",
+      "source_ids": [
+        "src_lin_arm_arm"
+      ]
+    },
+    {
+      "id": "hw_arm64_mte",
+      "name": "ARMv8.5-A Memory Tagging Extension (MTE)",
+      "architecture_family": "arm64",
+      "introduced_year": 2019,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "4-bit logical pointer tags (bits 59:56) checked by hardware against 4-bit per-16-byte allocation tags in sync, async, or asymmetric fault modes.",
+      "registers_and_instructions": [
+        "IRG",
+        "STG",
+        "LDG",
+        "SCTLR_EL1.TCF",
+        "GCR_EL1"
+      ],
+      "description": "Probabilistic hardware lock-and-key memory tagging consumed by Linux CONFIG_KASAN_HW_TAGS and Android userspace.",
+      "source_ids": [
+        "src_lin_arm_arm",
+        "src_lin_doc_arm64_mte"
+      ]
+    },
+    {
+      "id": "hw_arm64_gcs",
+      "name": "ARMv9.4-A Guarded Control Stack (FEAT_GCS)",
+      "architecture_family": "arm64",
+      "introduced_year": 2023,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "Hardware-managed shadow return stack using GCS-tagged pages; BL pushes LR to GCSPR_EL0 and RET validates against popped entry, faulting on mismatch.",
+      "registers_and_instructions": [
+        "GCSPR_EL0",
+        "GCSCR_EL0",
+        "GCSPUSHM",
+        "GCSPOPM",
+        "CHKFEAT"
+      ],
+      "description": "AArch64 hardware backward-edge shadow stack integrated into mainline Linux 6.13 via CONFIG_ARM64_GCS.",
+      "source_ids": [
+        "src_lin_arm_arm",
+        "src_lin_doc_arm64_gcs"
+      ]
+    },
+    {
+      "id": "hw_riscv_zicfilp_zicfiss",
+      "name": "RISC-V Control-Flow Integrity (Zicfilp & Zicfiss)",
+      "architecture_family": "riscv",
+      "introduced_year": 2024,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "Zicfilp requires non-return JALR to land on lpad with optional 20-bit label check; Zicfiss enforces hardware shadow stack via sspush/sspopchk and PTE shadow-stack encoding.",
+      "registers_and_instructions": [
+        "lpad",
+        "sspush",
+        "sspopchk",
+        "ssp",
+        "menvcfg.LPE",
+        "senvcfg.SSE"
+      ],
+      "description": "Ratified RISC-V forward-edge landing-pad and backward-edge shadow-stack ISA extensions supported in Linux 7.0.",
+      "source_ids": [
+        "src_lin_riscv_cfi_spec",
+        "src_lin_doc_riscv_cfi"
+      ]
+    }
+  ],
+  "exploit_classes": [],
+  "nodes": [
+    {
+      "id": "lin_monolithic_dac_root",
+      "name": "Linux Monolithic C Kernel & UNIX DAC Baseline",
+      "short_label": "Linux Monolithic DAC",
+      "scent_tags": [
+        "1991 Baseline",
+        "Monolithic C",
+        "Flat Ring-0"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_2_flat_unix_dac",
+      "year": 1991,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "privilege_sandboxing",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 1,
+      "summary": "Linux 0.01 adopted a monolithic C ring-0 kernel with flat virtual memory and POSIX UID/GID discretionary access control, establishing the architectural baseline all later hardening constrains.",
+      "divergence_note": "Unlike microkernels (Mach/seL4) or capability hardware (CHERI), Linux prioritized hardware portability and monolithic C throughput, making later hardening incremental and layered.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_01"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ],
+      "formal_theorem_refs": [
+        "lean_tcb_divergence_separation",
+        "lean_live_corpus_invariants"
+      ]
+    },
+    {
+      "id": "lin_posix_capabilities",
+      "name": "POSIX.1e Capabilities & Granular Privilege Splitting",
+      "short_label": "POSIX Capabilities",
+      "scent_tags": [
+        "Linux 2.2/5.8",
+        "CAP_BPF",
+        "Root Splitting"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_3_first_mitigations",
+      "year": 1999,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 3,
+      "summary": "Merged in Linux 2.2 (1999), extended with filesystem capabilities in 2.6.24 and CAP_BPF/CAP_PERFMON in 5.8, decomposing binary UID 0 into per-thread bitmasks.",
+      "divergence_note": "Linux retained ambient POSIX capability bitmasks rather than unforgeable object handles (Capsicum/Fuchsia) or pledge-style syscall promises, leaving CAP_SYS_ADMIN overloaded.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_02",
+        "clm_lin_03"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_doc_bpf_verifier"
+      ]
+    },
+    {
+      "id": "pax_pageexec_segmexec",
+      "name": "PaX PAGEEXEC, SEGMEXEC & MPROTECT",
+      "short_label": "PaX PAGEEXEC/SEGMEXEC",
+      "scent_tags": [
+        "2000 Catalyst",
+        "Software W^X",
+        "IA-32 NX"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_3_first_mitigations",
+      "year": 2000,
+      "end_year": 2017,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_code_injection"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "out_of_tree",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "PaX pioneered software non-executable pages on IA-32 via ITLB/DTLB desynchronization (PAGEEXEC, 2000) and mirrored code/data CS/DS segmentation (SEGMEXEC, 2002), paired with MPROTECT W^X invariants.",
+      "divergence_note": "PaX invented Linux exploit mitigation out-of-tree years before hardware NX or upstream consensus, establishing the adversarial threat model KSPP later adopted.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "PAGEEXEC marks data PTEs Supervisor-only so instruction fetch triggers a page fault that distinguishes execute vs data access using split TLBs; SEGMEXEC splits the 3GB IA-32 user space into mirrored 1.5GB data/code halves bounded by CS limit; MPROTECT blocks writable-to-executable mprotect/mmap transitions.",
+        "data_structures_and_invariants": "Per-VMA VM_MAYWRITE/VM_MAYEXEC flags enforce strict W^X monotonicity: once a mapping is writable or executable, the complementary permission cannot be acquired.",
+        "hardware_isa_contract": "Exploits IA-32 split I-TLB/D-TLB behavior (PAGEEXEC) or x86 CS/DS segment descriptor limits (SEGMEXEC) without requiring hardware NX.",
+        "source_code_anchors": [
+          "PaX arch/x86/mm/fault.c (pax_handle_fetch_fault)",
+          "PaX mm/mprotect.c (MPROTECT)"
+        ],
+        "known_bypasses_and_limits": [
+          "Does not prevent code-reuse (ret2libc/ROP) using existing executable mappings.",
+          "PAGEEXEC incurs page-fault overhead on non-NX IA-32; SEGMEXEC halves user address space."
+        ],
+        "verification_criteria": "Verify jumping to stack/heap data faults with SIGSEGV and mprotect(PROT_WRITE|PROT_EXEC) returns EACCES under MPROTECT."
+      },
+      "claim_ids": [
+        "clm_lin_04",
+        "clm_lin_05"
+      ],
+      "source_ids": [
+        "src_lin_pax_pageexec",
+        "src_lin_pax_segmexec"
+      ],
+      "formal_theorem_refs": [
+        "hol_wx_mutual_exclusion"
+      ]
+    },
+    {
+      "id": "pax_aslr",
+      "name": "PaX ASLR (Address Space Layout Randomization Coinage)",
+      "short_label": "PaX ASLR (2001)",
+      "scent_tags": [
+        "2001 Coinage",
+        "Code-Reuse Defense",
+        "Entropy"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_3_first_mitigations",
+      "year": 2001,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "userspace_abi",
+      "categories": [
+        "control_flow",
+        "info_leak"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "out_of_tree",
+      "maturity_score": 5,
+      "blast_radius_reduction": 3,
+      "summary": "Coined and implemented by the PaX Team in July 2001 to counter ret2libc code reuse after PAGEEXEC blocked code injection, randomizing PIE executable, mmap, brk, and stack bases.",
+      "divergence_note": "PaX conceived ASLR as a probabilistic stopgap across commodity CPUs; mainline Linux adopted partial ASLR in 2.6.12 (2005), while every major OS subsequently copied the pattern.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "At execve(), sample independent per-segment random deltas (RANDUSTACK, RANDMMAP, RANDEXEC/ET_DYN) from kernel CSPRNG and offset stack pointer, mmap base, brk heap, and PIE image load address within page-aligned entropy windows.",
+        "data_structures_and_invariants": "Per-mm_struct randomized base addresses (mmap_base, start_brk, start_stack); invariant requires independent entropy across code, library, heap, and stack regions.",
+        "hardware_isa_contract": "Software-only virtual memory placement over standard paged MMUs; zero custom silicon requirements.",
+        "source_code_anchors": [
+          "PaX fs/binfmt_elf.c (ET_DYN randomization)",
+          "arch/x86/mm/mmap.c (arch_mmap_rnd)"
+        ],
+        "known_bypasses_and_limits": [
+          "A single pointer disclosure leaks base offsets for the affected mapping.",
+          "32-bit entropy windows remain susceptible to brute-force attempts against forking daemons."
+        ],
+        "verification_criteria": "Verify across repeated execve() runs that PIE text, libc mmap, brk heap, and stack addresses vary across full configured bit-entropy ranges."
+      },
+      "claim_ids": [
+        "clm_lin_06"
+      ],
+      "source_ids": [
+        "src_lin_pax_aslr"
+      ]
+    },
+    {
+      "id": "lin_lsm_framework",
+      "name": "LSM Framework, MAC Modules & LSM Stacking",
+      "short_label": "LSM & Stacking",
+      "scent_tags": [
+        "Linux 2.6/5.1",
+        "SELinux/AppArmor",
+        "Pluggable Hooks"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_3_first_mitigations",
+      "year": 2002,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Linux Security Modules (USENIX 2002, merged 2.6.0) provided a neutral hook interface enabling SELinux (2.6.0), Smack (2.6.25), AppArmor (2.6.36), Yama (3.4), and ordered LSM stacking via CONFIG_LSM (5.1) and BPF LSM (5.7).",
+      "divergence_note": "Reflects Linux's federated distro model: instead of mandating one MAC policy like XNU Seatbelt, upstream exposes pluggable hooks so RHEL ships SELinux, Ubuntu ships AppArmor, and Android stacks SELinux with Landlock.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Core kernel subsystems invoke restrictive security_*() hooks before sensitive operations; LSM stacking iterates registered security_hook_heads in CONFIG_LSM order and denies the action if any active module returns a non-zero errno.",
+        "data_structures_and_invariants": "struct security_hook_list arrays stored in __ro_after_init memory (post-init immutable); per-object opaque security blobs managed via blob-size allocation offsets.",
+        "hardware_isa_contract": "Software-only mediation; relies on __ro_after_init page write-protection to stop runtime hook-table tampering.",
+        "source_code_anchors": [
+          "security/security.c",
+          "include/linux/lsm_hooks.h",
+          "security/selinux/",
+          "security/apparmor/",
+          "security/yama/yama_lsm.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Restrictive-only hook design cannot grant access bypassed by DAC, and kernel memory corruption bypasses LSM checks unless combined with memory/CFI defenses.",
+          "Distro policy fragmentation creates uneven security posture across Linux deployments."
+        ],
+        "verification_criteria": "Verify /sys/kernel/security/lsm lists stacked modules in boot order and that denying hooks short-circuit operations with EACCES/EPERM."
+      },
+      "claim_ids": [
+        "clm_lin_07",
+        "clm_lin_08",
+        "clm_lin_09"
+      ],
+      "source_ids": [
+        "src_lin_usenix_lsm",
+        "src_lin_doc_lsm",
+        "src_lin_doc_selinux",
+        "src_lin_doc_apparmor",
+        "src_lin_doc_yama"
+      ],
+      "formal_theorem_refs": [
+        "lean_confinement_monotonic",
+        "hol_capability_lattice_monotonicity"
+      ]
+    },
+    {
+      "id": "pax_kernexec_uderef",
+      "name": "PaX KERNEXEC & UDEREF (Software Supervisor Isolation)",
+      "short_label": "PaX KERNEXEC/UDEREF",
+      "scent_tags": [
+        "2003/2006",
+        "Pre-SMEP/SMAP",
+        "Ring-0 Isolation"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_3_first_mitigations",
+      "year": 2003,
+      "end_year": 2017,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "control_flow",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_code_injection",
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "out_of_tree",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "PaX KERNEXEC (2003) enforced kernel W^X and blocked ret2usr code execution; UDEREF (2006) isolated userland memory from direct kernel dereference years before Intel SMEP/SMAP or ARM PXN/PAN.",
+      "divergence_note": "Demonstrated that software segmentation and per-CPU shadow page-table switching could isolate ring-0 on commodity CPUs a full decade before x86/ARM hardware caught up.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "KERNEXEC restricts kernel CS segment limits (IA-32) or PTE NX/read-only mappings with explicit pax_open_kernel()/pax_close_kernel() write windows; UDEREF isolates user addresses via dedicated segment/PGD views so kernel accesses outside copy_*_user() fault.",
+        "data_structures_and_invariants": "Kernel text and read-only structures remain permanently non-writable except inside interrupt-disabled pax_open_kernel() brackets; user-space virtual addresses are unreachable through standard kernel data segments.",
+        "hardware_isa_contract": "Uses x86 segmentation (IA-32), PCID/PGD switching (x86-64), or ARM domain access control (DACR) to emulate hardware SMEP/SMAP.",
+        "source_code_anchors": [
+          "PaX arch/x86/include/asm/pgtable.h (pax_open_kernel)",
+          "PaX UDEREF user-access macros"
+        ],
+        "known_bypasses_and_limits": [
+          "Software UDEREF on x86-64 carries TLB/PGD transition overhead compared to native SMAP.",
+          "Remained out-of-tree in grsecurity rather than entering mainline Linux."
+        ],
+        "verification_criteria": "Verify direct kernel dereference of a user pointer or jump to user-mapped code faults immediately outside approved uaccess helpers."
+      },
+      "claim_ids": [
+        "clm_lin_10",
+        "clm_lin_11"
+      ],
+      "source_ids": [
+        "src_lin_pax_kernexec",
+        "src_lin_pax_uderef"
+      ],
+      "formal_theorem_refs": [
+        "hol_wx_mutual_exclusion",
+        "z3_wx_sptm_reachability"
+      ]
+    },
+    {
+      "id": "lin_nx_xd",
+      "name": "Mainline Hardware NX / XD Enforcement",
+      "short_label": "Linux NX / XD",
+      "scent_tags": [
+        "Linux 2.6.8",
+        "PTE[63] NX",
+        "Non-Exec Data"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_3_first_mitigations",
+      "year": 2004,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_code_injection"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_nx_xd"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Linux 2.6.8 enabled hardware No-Execute (NX/XD) PTE bit 63 on x86-64 and PAE kernels, enforcing non-executable stacks and heaps in silicon without PaX's software TLB overhead.",
+      "divergence_note": "Mainline Linux waited for commodity AMD/Intel NX silicon before enabling broad non-exec enforcement, contrasting with PaX/OpenBSD software W^X emulation on legacy IA-32.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_12"
+      ],
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_kspp_doc"
+      ],
+      "formal_theorem_refs": [
+        "hol_wx_mutual_exclusion"
+      ]
+    },
+    {
+      "id": "lin_seccomp_strict",
+      "name": "Strict seccomp Mode (4-Syscall Sandbox)",
+      "short_label": "seccomp Strict",
+      "scent_tags": [
+        "Linux 2.6.12",
+        "4 Syscalls",
+        "PR_SET_SECCOMP"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_3_first_mitigations",
+      "year": 2005,
+      "end_year": 2012,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "historical_superseded",
+      "maturity_score": 4,
+      "blast_radius_reduction": 3,
+      "summary": "Authored by Andrea Arcangeli in Linux 2.6.12, strict seccomp irreversibly restricted a thread to read, write, _exit, and sigreturn\u2014proving unprivileged syscall-surface reduction but proving too rigid for general apps.",
+      "divergence_note": "Established Linux's process-initiated syscall boundary model later generalized by seccomp-bpf, contrasting with FreeBSD's capability-descriptor Capsicum.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_13"
+      ],
+      "source_ids": [
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "lin_smep_smap_pan_pxn",
+      "name": "Hardware Supervisor Isolation: SMEP/SMAP & PXN/PAN",
+      "short_label": "SMEP/SMAP & PXN/PAN",
+      "scent_tags": [
+        "Linux 3.0-4.3",
+        "Kill ret2usr",
+        "uaccess Brackets"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2011,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "control_flow",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_code_injection",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_smep_smap",
+        "hw_arm64_pxn_pan"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Mainline Linux integrated x86 SMEP (3.0) and SMAP (3.7) alongside ARM PXN (3.7) and PAN (4.3), eliminating classic ret2usr and implicit user-pointer dereference bugs in hardware.",
+      "divergence_note": "Mirroring Linux's commodity-ISA convergence, mainline adopted hardware SMEP/SMAP/PXN/PAN across x86 and ARM rather than maintaining architecture-specific software UDEREF.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_14",
+        "clm_lin_15"
+      ],
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_arm_arm",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "lin_seccomp_bpf",
+      "name": "seccomp-bpf Programmable Syscall Filtering",
+      "short_label": "seccomp-bpf",
+      "scent_tags": [
+        "Linux 3.5 Leaf",
+        "NO_NEW_PRIVS",
+        "Syscall Filter"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2012,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Merged in Linux 3.5 (Will Drewry), seccomp-bpf lets unprivileged tasks (with PR_SET_NO_NEW_PRIVS) attach immutable cBPF syscall filters, forming the foundational attack-surface gate for browsers, systemd, and containers.",
+      "divergence_note": "Unlike OpenBSD pledge(2) semantic promises or FreeBSD Capsicum object capabilities, seccomp-bpf filters raw ABI syscall numbers and scalar arguments, forcing userspace runtimes to track architecture-specific syscall tables.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Process enables PR_SET_NO_NEW_PRIVS (or holds CAP_SYS_ADMIN) and installs a validated classic BPF program via seccomp(SECCOMP_SET_MODE_FILTER). On each syscall entry, kernel populates struct seccomp_data (nr, arch, instruction_pointer, args[6]) and evaluates stacked filter layers, enforcing the strictest returned verdict (KILL_PROCESS, KILL_THREAD, TRAP, ERRNO, USER_NOTIF, LOG, ALLOW).",
+        "data_structures_and_invariants": "struct seccomp_filter reference-counted singly linked list inherited across fork/exec; monotonic invariant guarantees child filters can only tighten, never relax, parent verdicts; cBPF cannot dereference user memory pointers (preventing TOCTOU inside filters).",
+        "hardware_isa_contract": "Software-only syscall-entry hook optionally JIT-compiled on x86-64/ARM64/RISC-V; no special CPU extension required.",
+        "source_code_anchors": [
+          "kernel/seccomp.c (seccomp_run_filters, __secure_computing)",
+          "include/uapi/linux/seccomp.h"
+        ],
+        "known_bypasses_and_limits": [
+          "Cannot safely inspect pointer-referenced user structs/paths due to multi-threaded TOCTOU; semantic object confinement requires pairing with Landlock LSM.",
+          "Filters that omit architecture (AUDIT_ARCH_*) checks risk compat-ABI syscall number confusion."
+        ],
+        "verification_criteria": "Verify seccomp(SECCOMP_SET_MODE_FILTER) rejects unprivileged installation without NO_NEW_PRIVS, blocks disallowed syscalls with SIGSYS/EPERM, and preserves filter stacks across execve()."
+      },
+      "claim_ids": [
+        "clm_lin_16",
+        "clm_lin_17"
+      ],
+      "source_ids": [
+        "src_lin_doc_seccomp",
+        "src_lin_kspp_doc"
+      ],
+      "formal_theorem_refs": [
+        "lean_confinement_monotonic",
+        "hol_capability_lattice_monotonicity",
+        "tla_linux_kspp_boundaries"
+      ]
+    },
+    {
+      "id": "lin_userns_paradox",
+      "name": "User Namespaces & The Attack-Surface Paradox (nf_tables / io_uring)",
+      "short_label": "userns & io_uring Paradox",
+      "scent_tags": [
+        "Linux 3.8/6.6",
+        "Rootless vs LPE",
+        "io_uring_disabled"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2013,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing",
+        "temporal_uaf"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 4,
+      "blast_radius_reduction": 2,
+      "summary": "Unprivileged user namespaces (Linux 3.8) enabled rootless containers while exposing privileged ring-0 subsystems (nf_tables, netfilter, mount) to local users; paired with io_uring's large async surface, this drove Linux 6.6 kernel.io_uring_disabled and distro AppArmor userns restrictions.",
+      "divergence_note": "Highlights Linux's core architectural tension: namespaces partition kernel state globally inside one ring-0 address space, so isolating userspace simultaneously amplifies reachable ring-0 bug surface\u2014unlike XNU's restricted entitlements or FreeBSD's admin-created Jails.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "clone(CLONE_NEWUSER)/unshare() allocates a struct user_namespace mapping unprivileged outer UIDs to inner UID 0 with namespace-scoped capabilities (ns_capable()). Hardening countermeasures gate namespace creation or capability acquisition via AppArmor mediation (kernel.apparmor_restrict_unprivileged_userns) and disable io_uring ring creation via sysctl kernel.io_uring_disabled (0/1/2).",
+        "data_structures_and_invariants": "struct user_namespace hierarchy anchored at init_user_ns; invariant is that ns_capable() checks should never authorize host-global mutations, yet memory-safety flaws in ns-reachable subsystems (e.g., nf_tables) still compromise the single shared kernel.",
+        "hardware_isa_contract": "Software-only namespace and credential scoping inside a shared monolithic supervisor address space.",
+        "source_code_anchors": [
+          "kernel/user_namespace.c",
+          "io_uring/io_uring.c (sysctl_io_uring_disabled)",
+          "net/netfilter/nf_tables_api.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Namespace-scoped CAP_NET_ADMIN/CAP_SYS_ADMIN unlocks complex netfilter/filesystem code paths that historically dominate Linux LPE disclosures.",
+          "Distro-level AppArmor userns restrictions have faced policy bypasses via pre-approved system binaries."
+        ],
+        "verification_criteria": "Verify kernel.io_uring_disabled=2 causes io_uring_setup() to fail with EPERM and verify unprivileged userns capability restrictions deny netfilter socket setup outside permitted profiles."
+      },
+      "claim_ids": [
+        "clm_lin_18",
+        "clm_lin_19"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_doc_apparmor"
+      ],
+      "formal_theorem_refs": [
+        "lean_userns_surface_expansion",
+        "tla_linux_kspp_boundaries"
+      ]
+    },
+    {
+      "id": "lin_kaslr",
+      "name": "Linux KASLR & Unmerged FG-KASLR Debate",
+      "short_label": "Linux KASLR / FG-KASLR",
+      "scent_tags": [
+        "Linux 3.14/4.7",
+        "Boot Entropy",
+        "FG-KASLR Stalled"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2014,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "info_leak",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_info_leak",
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 4,
+      "blast_radius_reduction": 2,
+      "summary": "KASLR (CONFIG_RANDOMIZE_BASE, Linux 3.14; CONFIG_RANDOMIZE_MEMORY, 4.7) randomizes kernel image and memory-region bases at boot; Function-Granular KASLR (FG-KASLR, 2020) stalled upstream due to i-cache loss, livepatch/measured-boot friction, and microarchitectural side-channel bypasses.",
+      "divergence_note": "Unlike OpenBSD KARL (which relinks the kernel every boot), Linux rejected per-function boot shuffling because enterprise livepatching and Secure Boot measurements require deterministic binary layouts.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Early x86 decompressor harvests entropy (RDRAND/RDTSC/bootloader RNG), selects a 2MB-aligned physical and virtual base within the kernel text window, applies relocs_64 relocations, and randomizes physmap/vmalloc/vmemmap bases.",
+        "data_structures_and_invariants": "Kernel text shifts by a single coarse slide (kaslr_offset()); internal symbol offsets remain fixed relative to _text.",
+        "hardware_isa_contract": "Optional RDRAND/RDSEED entropy; vulnerable on legacy CPUs to prefetch/TLB timing side channels (EntryBleed) absent LASS/KPTI.",
+        "source_code_anchors": [
+          "arch/x86/boot/compressed/kaslr.c",
+          "arch/x86/mm/kaslr.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Any single kernel text pointer disclosure defeats the entire coarse slide.",
+          "Microarchitectural timing channels (e.g., prefetch side channels) can locate kernel mappings on affected hardware."
+        ],
+        "verification_criteria": "Verify /proc/kallsyms _stext virtual address changes across reboots when CONFIG_RANDOMIZE_BASE=y and nokaslr is absent."
+      },
+      "claim_ids": [
+        "clm_lin_20",
+        "clm_lin_21"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_kaiser_paper"
+      ]
+    },
+    {
+      "id": "lin_kspp_founding",
+      "name": "Kernel Self Protection Project (KSPP) Founding",
+      "short_label": "KSPP Founding (2015)",
+      "scent_tags": [
+        "Kees Cook 2015",
+        "Upstream PaX",
+        "Bug-Class Removal"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2015,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory",
+        "control_flow",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Launched by Kees Cook in November 2015 under the Linux Foundation CII / Openwall kernel-hardening list, KSPP institutionalized proactive bug-class elimination and systematic upstreaming of PaX/grsecurity concepts into mainline Linux.",
+      "divergence_note": "Created Linux's unique multi-vendor hardening coalition across Google, Intel, Red Hat, ARM, and compiler teams\u2014achieving hardening through public mailing-list consensus rather than a single vendor's silicon roadmap.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_22"
+      ],
+      "source_ids": [
+        "src_lin_kernsec_kspp",
+        "src_lin_kspp_doc"
+      ],
+      "formal_theorem_refs": [
+        "lean_live_corpus_invariants",
+        "hol_journalistic_substantiation",
+        "tla_linux_kspp_boundaries"
+      ]
+    },
+    {
+      "id": "pax_rap_autoslab",
+      "name": "PaX RAP, CONSTIFY & grsecurity AUTOSLAB (Out-of-Tree Leaf)",
+      "short_label": "PaX RAP & AUTOSLAB",
+      "scent_tags": [
+        "Out-of-Tree Leaf",
+        "RAP CFI",
+        "AUTOSLAB Typing"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2015,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "control_flow",
+        "temporal_uaf",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop",
+        "ec_temporal_uaf",
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "out_of_tree",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Following grsecurity's April 2017 halt of public patches, its commercial out-of-tree branch maintained GCC-plugin defenses ahead of mainline: RAP (2015) forward/backward CFI, CONSTIFY automatic read-only ops structs, and AUTOSLAB (2020) compiler-typed slab isolation.",
+      "divergence_note": "Shows what aggressive compiler-assisted C kernel hardening achieves when freed from upstream ABI/distro consensus\u2014anticipating both Clang KCFI (RAP) and XNU kalloc_type / Linux SLAB_BUCKETS (AUTOSLAB).",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "RAP encodes deterministic function-type hashes before indirect targets and checks them at call sites, plus XOR-encrypts return addresses on the stack with a per-CPU register cookie; CONSTIFY marks structs containing only function pointers implicitly const via GCC plugin; AUTOSLAB uses compiler type inference at allocation sites to assign objects to type-segregated slab caches.",
+        "data_structures_and_invariants": "Type-hash equivalence classes partition indirect call targets; constified ops tables live in read-only kernel memory; AUTOSLAB prevents distinct kernel C types from sharing slab pages.",
+        "hardware_isa_contract": "Software compiler-plugin enforcement (GCC plugins) requiring no specialized hardware CFI or tagging ISA.",
+        "source_code_anchors": [
+          "PaX/grsecurity GCC plugins (rap_plugin, constify_plugin, autoslab)"
+        ],
+        "known_bypasses_and_limits": [
+          "Commercial out-of-tree licensing restricts broad community audit and upstream distribution adoption.",
+          "Type-based forward-edge CFI permits valid calls to same-signature functions; same-type UAF remains within an AUTOSLAB cache."
+        ],
+        "verification_criteria": "Verify compiler plugin emits RAP hash checks before indirect calls, places constified ops tables in .rodata, and assigns distinct struct types to separate slab caches."
+      },
+      "claim_ids": [
+        "clm_lin_23",
+        "clm_lin_24"
+      ],
+      "source_ids": [
+        "src_lin_pax_rap",
+        "src_lin_grsec_autoslab"
+      ],
+      "formal_theorem_refs": [
+        "lean_kalloc_type_cross_type_uaf",
+        "lean_pac_unauthenticated_branch"
+      ]
+    },
+    {
+      "id": "lin_kasan_kfence",
+      "name": "KASAN (Software & ARM64 MTE HW-Tags) and KFENCE",
+      "short_label": "KASAN (MTE) & KFENCE",
+      "scent_tags": [
+        "Linux 4.0/5.11/5.12",
+        "MTE HW-Tags",
+        "Production Guard"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2015,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_arm64_mte"
+      ],
+      "adoption_status": "opt_in",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "KASAN evolved from compiler shadow-memory debugging (Linux 4.0) to ARM64 MTE hardware tagging (CONFIG_KASAN_HW_TAGS, 5.11), complemented by KFENCE (5.12), a low-overhead sampling guard-page detector built for production fleets.",
+      "divergence_note": "Contrasts sharply with Apple's always-on synchronous MIE/EMTE across every allocation: Linux deploys hardware MTE opt-in via KASAN_HW_TAGS (primarily Android/ARM64) and uses probabilistic KFENCE sampling on x86 fleets lacking hardware tagging.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "CONFIG_KASAN_HW_TAGS assigns a random 4-bit MTE tag per slab object via IRG/STG on allocation and re-tags on free, letting ARM64 hardware trap OOB/UAF tag mismatches in sync/async/asymm modes. CONFIG_KFENCE redirects a timer-sampled fraction of slab allocations into a dedicated page-aligned pool flanked by unmapped guard pages, unmapping pages on free to trap OOB and UAF.",
+        "data_structures_and_invariants": "KASAN_HW_TAGS embeds 4-bit tags in pointer bits 59:56 matching 16-byte memory granules; KFENCE maintains a fixed __kfence_pool alternating object pages and non-present guard pages with left/right object alignment.",
+        "hardware_isa_contract": "KASAN_HW_TAGS requires ARMv8.5-A MTE (IRG, STG, SCTLR_EL1.TCF); KFENCE uses standard MMU page-fault traps on any architecture.",
+        "source_code_anchors": [
+          "mm/kasan/hw_tags.c",
+          "mm/kfence/core.c",
+          "arch/arm64/kernel/mte.c"
+        ],
+        "known_bypasses_and_limits": [
+          "ARM64 MTE 4-bit tags provide probabilistic (15/16) detection and remain subject to tag-leak or speculative tag-oracle constraints without Apple-style Tag Confidentiality Enforcement.",
+          "KFENCE is sampling-based and detects fleet bugs probabilistically rather than deterministically blocking every exploit attempt."
+        ],
+        "verification_criteria": "Verify KASAN KUnit suite triggers tag-mismatch faults on OOB/UAF under kasan.mode=sync and KFENCE traps sampled out-of-bounds/use-after-free accesses in /sys/kernel/debug/kfence."
+      },
+      "claim_ids": [
+        "clm_lin_25",
+        "clm_lin_26"
+      ],
+      "source_ids": [
+        "src_lin_doc_kasan",
+        "src_lin_doc_kfence",
+        "src_lin_doc_arm64_mte"
+      ],
+      "formal_theorem_refs": [
+        "z3_cheri_vs_pac_mte"
+      ]
+    },
+    {
+      "id": "lin_strict_rwx_ro_after_init",
+      "name": "STRICT_KERNEL_RWX, STRICT_MODULE_RWX & __ro_after_init",
+      "short_label": "STRICT_RWX & ro_after_init",
+      "scent_tags": [
+        "Linux 4.6/4.11",
+        "Kernel W^X",
+        "Post-Init RO"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2016,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "kernel_immutability",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper",
+        "ec_code_injection"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_nx_xd"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Linux 4.6 introduced __ro_after_init (marking boot-configured hooks and tables read-only after init) and Linux 4.11 unified strict kernel and module W^X page permissions under CONFIG_STRICT_KERNEL_RWX and CONFIG_STRICT_MODULE_RWX.",
+      "divergence_note": "Enforces W^X via kernel-controlled page tables in ring-0\u2014leaving page tables mutable to an arbitrary kernel write\u2014whereas Apple KTRR/SPTM and Windows HVCI enforce kernel text immutability from a lower privilege boundary.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_27",
+        "clm_lin_28"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_kernsec_kspp"
+      ],
+      "formal_theorem_refs": [
+        "hol_wx_mutual_exclusion",
+        "lean_tcb_divergence_separation",
+        "z3_wx_sptm_reachability"
+      ]
+    },
+    {
+      "id": "lin_vmap_stack",
+      "name": "Virtually Mapped Kernel Stacks (CONFIG_VMAP_STACK)",
+      "short_label": "VMAP_STACK Guard Pages",
+      "scent_tags": [
+        "Linux 4.9/4.14",
+        "Stack Guard Page",
+        "No Contiguous Overflow"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2016,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Merged for x86-64 in Linux 4.9 and ARM64 in 4.14, CONFIG_VMAP_STACK allocates kernel thread stacks in vmalloc space flanked by unmapped guard pages so stack exhaustion traps cleanly instead of corrupting adjacent kernel memory.",
+      "divergence_note": "Solved silent contiguous stack-overflow corruption (including thread_info clobbering) cleanly in software MMU management across Linux architectures.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_29"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "lin_hardened_usercopy",
+      "name": "Hardened Usercopy (CONFIG_HARDENED_USERCOPY)",
+      "short_label": "HARDENED_USERCOPY",
+      "scent_tags": [
+        "Linux 4.8",
+        "copy_*_user Bounds",
+        "Slab Whitelists"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2016,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "spatial_memory",
+        "info_leak"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_kernel_info_leak"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Ported from PaX USERCOPY by Kees Cook in Linux 4.8, CONFIG_HARDENED_USERCOPY validates that copy_to_user()/copy_from_user() spans stay within legal slab object whitelists, valid stack frames, and non-text memory.",
+      "divergence_note": "Compensates for C's lack of runtime pointer bounds at the syscall boundary; later complemented by compile-time FORTIFY_SOURCE and __counted_by rather than hardware capability bounds (CHERI).",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_30"
+      ],
+      "source_ids": [
+        "src_lin_git_usercopy",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "lin_slub_freelist_hardening",
+      "name": "SLUB Freelist Randomization & Pointer Obfuscation",
+      "short_label": "SLUB Freelist Hardening",
+      "scent_tags": [
+        "Linux 4.8/4.14",
+        "Fisher-Yates",
+        "XOR Ptr Guard"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2016,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "temporal_uaf",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf",
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 3,
+      "summary": "CONFIG_SLAB_FREELIST_RANDOM (Linux 4.8) shuffles new slab freelists via Fisher-Yates, while CONFIG_SLAB_FREELIST_HARDENED (4.14) obfuscates inline freelist pointers with a per-cache secret and byte-swapped slot address.",
+      "divergence_note": "Hardens SLUB's intrusive freelist metadata with minimal memory cost, whereas OpenBSD malloc and XNU zones rely more heavily on out-of-band metadata and strict type segregation.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "On slab page creation, shuffle_freelist() permutes free object indices using a precomputed per-cache Fisher-Yates sequence. On freelist link updates, freelist_ptr_encode() computes ptr ^ s->random ^ swab(ptr_addr) and validates double-free/corrupted targets on unlink.",
+        "data_structures_and_invariants": "struct kmem_cache stores unsigned long random (per-cache boot secret) and random_seq[]; freelist pointers stored in freed slots are never plaintext virtual addresses.",
+        "hardware_isa_contract": "Pure software allocator metadata protection with zero hardware dependencies.",
+        "source_code_anchors": [
+          "mm/slub.c (freelist_ptr_encode, freelist_ptr_decode, shuffle_freelist)"
+        ],
+        "known_bypasses_and_limits": [
+          "Does not stop cross-object or cross-cache type confusion when two objects share a slab or recycled buddy page.",
+          "A heap info-leak exposing an encoded freelist pointer and slot address recovers the per-cache random key."
+        ],
+        "verification_criteria": "Verify consecutive allocations on a fresh slab are non-sequential under SLAB_FREELIST_RANDOM and encoded freelist words differ from raw kernel virtual addresses."
+      },
+      "claim_ids": [
+        "clm_lin_31",
+        "clm_lin_32"
+      ],
+      "source_ids": [
+        "src_lin_git_slub",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "lin_pku_pks",
+      "name": "Intel PKU (Userspace pkeys) & Unmerged PKS Supervisor Domains",
+      "short_label": "Intel PKU & Unmerged PKS",
+      "scent_tags": [
+        "Linux 4.9 PKU",
+        "PKS Stalled 2022",
+        "API Friction"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2016,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "kernel_immutability",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_pku_pks"
+      ],
+      "adoption_status": "opt_in",
+      "maturity_score": 3,
+      "blast_radius_reduction": 2,
+      "summary": "Linux 4.9 exposed x86 PKU (pkeys) to userspace for fast per-thread memory domains, whereas Protection Keys Supervisor (PKS) for protecting kernel structures stalled unmerged in 2022 over in-kernel API ergonomics and cross-arch maintenance cost.",
+      "divergence_note": "Stark architectural divergence from Apple Silicon: Apple built APRR/SPRR into XNU's core page-protection layer (PPL/zalloc_ro), while Linux declined Intel-only PKS because generic kernel subsystems could not justify the invasive per-access bracket API.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_33",
+        "clm_lin_34"
+      ],
+      "source_ids": [
+        "src_lin_doc_pkeys",
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "lin_randstruct_stackleak",
+      "name": "Compiler Hardening Plugins: RANDSTRUCT & STACKLEAK",
+      "short_label": "RANDSTRUCT & STACKLEAK",
+      "scent_tags": [
+        "Linux 4.13/4.20",
+        "PaX Port",
+        "Struct/Stack Guard"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2017,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "info_leak",
+        "spatial_memory",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_uninit_stack_heap",
+        "ec_kernel_info_leak"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 4,
+      "blast_radius_reduction": 3,
+      "summary": "Ported from PaX/grsecurity under KSPP, RANDSTRUCT (Linux 4.13, later Clang-supported) randomizes __randomize_layout struct field offsets per build, and STACKLEAK (4.20) erases used kernel stack frames before syscall return.",
+      "divergence_note": "Demonstrates KSPP's bridge from PaX GCC plugins into dual GCC/Clang mainline support, though RANDSTRUCT remains opt-in because binary distros must ship out-of-tree module compatibility.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_35",
+        "clm_lin_36"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_kernsec_kspp"
+      ]
+    },
+    {
+      "id": "lin_kpti_kaiser",
+      "name": "Kernel Page-Table Isolation (KPTI / KAISER)",
+      "short_label": "KPTI / KAISER",
+      "scent_tags": [
+        "Linux 4.15",
+        "Meltdown Fix",
+        "Split CR3"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2018,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "side_channel_speculative",
+        "info_leak"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_speculative_side_channel",
+        "ec_kernel_info_leak"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Derived from Gruss et al.'s KAISER (2017) and merged in Linux 4.15 (renamed CONFIG_MITIGATION_PAGE_TABLE_ISOLATION in 6.9), KPTI unmaps kernel address space from user-mode page tables to defeat Meltdown (CVE-2017-5754) and address-translation side channels.",
+      "divergence_note": "Required urgent cross-vendor software page-table splitting across x86 and ARM64 CPUs lacking hardware Meltdown immunity; later superseded on newer silicon by RDCL_NO and Intel LASS.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Allocate twin adjacent 4KB PGD pages (kernel PGD + shadow user PGD); user PGD maps only user space plus minimal cpu_entry_area trampolines/IDT/GDT. On syscall/interrupt entry and return, switch CR3 (using PCID where available to avoid full TLB flush).",
+        "data_structures_and_invariants": "8KB-aligned PGD pair per mm_struct (pgd_t[1024]); invariant ensures kernel physmap, text, and sensitive stacks are absent from the user-mode PGD.",
+        "hardware_isa_contract": "Uses x86 CR3 switching and optional PCID (CR4.PCIDE) to amortize TLB overhead; ARM64 employs KPTI via TTBR1/ASID trampolines.",
+        "source_code_anchors": [
+          "arch/x86/mm/pti.c",
+          "arch/x86/entry/entry_64.S (SWITCH_TO_KERNEL_CR3)"
+        ],
+        "known_bypasses_and_limits": [
+          "Introduces syscall/interrupt CR3 transition overhead on pre-RDCL_NO CPUs.",
+          "Minimal entry trampoline remains mapped, motivating prefetch/timing hardening and later LASS."
+        ],
+        "verification_criteria": "Verify /sys/devices/system/cpu/vulnerabilities/meltdown reports 'Mitigation: PTI' on affected CPUs and user PGD omits kernel physmap entries."
+      },
+      "claim_ids": [
+        "clm_lin_37",
+        "clm_lin_38"
+      ],
+      "source_ids": [
+        "src_lin_doc_pti",
+        "src_lin_kaiser_paper"
+      ]
+    },
+    {
+      "id": "lin_speculative_mitigations",
+      "name": "Speculative Execution Defense Arc (Retpoline to ITS)",
+      "short_label": "Speculation Defense Arc",
+      "scent_tags": [
+        "2018-2026 Leaf",
+        "Retpoline/eIBRS",
+        "BHI/SRSO/ITS"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2018,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "side_channel_speculative",
+        "info_leak"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_speculative_side_channel",
+        "ec_kernel_info_leak"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_spec_ctrl_bhi"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Spans 2018\u20132026 software/microcode mitigations standardized under CONFIG_MITIGATION_* (Linux 6.9): Retpoline, IBRS/eIBRS, STIBP, L1TF, MDS/TAA VERW clearing, BHI (BHI_DIS_S / BHB loops), AMD SRSO, RFDS, and Indirect Target Selection (ITS, CVE-2024-28956).",
+      "divergence_note": "Because Linux runs on decades of heterogeneous Intel, AMD, and ARM CPUs simultaneously, the kernel carries an intricate runtime CPU-ID dispatch matrix and alternative-patching layer unmatched by single-silicon OSes.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "At boot, x86 CPU bug detection classifies microarchitecture steppings and patches indirect branches, returns, and kernel-exit paths via alternatives: substituting Retpoline/call-depth tracking thunks, toggling IA32_SPEC_CTRL (IBRS/eIBRS/STIBP/BHI_DIS_S), inserting VERW buffer-clearing on exit-to-user/VM-entry (MDS/TAA/RFDS), and aligning ITS-safe thunks/IBPB flushes.",
+        "data_structures_and_invariants": "x86_cpu_bug_bits capability bitmasks drive static_call/alternative text rewriting and expose live mitigation state under /sys/devices/system/cpu/vulnerabilities/*.",
+        "hardware_isa_contract": "Relies on CPUID/IA32_ARCH_CAPABILITIES enumeration, IA32_SPEC_CTRL, IA32_PRED_CMD (IBPB), microcode-extended VERW, LFENCE serialization, and BHI_DIS_S.",
+        "source_code_anchors": [
+          "arch/x86/kernel/cpu/bugs.c",
+          "arch/x86/lib/retpoline.S",
+          "Documentation/admin-guide/hw-vuln/"
+        ],
+        "known_bypasses_and_limits": [
+          "New predictor microarchitectural flaws (BHI, SRSO, RFDS, ITS) repeatedly require microcode plus kernel software patches.",
+          "Full cross-HT isolation for L1TF/MDS can require disabling SMT with throughput trade-offs."
+        ],
+        "verification_criteria": "Verify /sys/devices/system/cpu/vulnerabilities/{spectre_v2,mds,l1tf,srso,reg_file_data_sampling,indirect_target_selection} report active mitigations or Not affected."
+      },
+      "claim_ids": [
+        "clm_lin_39",
+        "clm_lin_40",
+        "clm_lin_41"
+      ],
+      "source_ids": [
+        "src_lin_retpoline_lkml",
+        "src_lin_doc_spectre",
+        "src_lin_doc_l1tf",
+        "src_lin_doc_mds",
+        "src_lin_doc_srso",
+        "src_lin_doc_rfds",
+        "src_lin_doc_its"
+      ]
+    },
+    {
+      "id": "lin_ebpf_verifier_hardening",
+      "name": "eBPF Verifier Abstract Interpretation & Unprivileged Lockout",
+      "short_label": "eBPF Verifier Hardening",
+      "scent_tags": [
+        "Linux 4.15/5.13 Leaf",
+        "Bounds Tracking",
+        "Unpriv Off"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2018,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "spatial_memory",
+        "side_channel_speculative",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_speculative_side_channel",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Linux's in-kernel eBPF verifier statically proves termination, pointer types, and register scalar bounds while rewriting arithmetic for Spectre-v1 masking; repeated verifier/speculative bugs led to CAP_BPF (5.8) and CONFIG_BPF_UNPRIV_DEFAULT_OFF (5.13).",
+      "divergence_note": "Exposes a unique Linux trade-off: compiling safe-verified user bytecode inside ring-0 enables unmatched observability and BPF-LSM extensibility, yet turning the verifier into a high-value ring-0 TCB forced disabling unprivileged eBPF by default.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "On bpf(BPF_PROG_LOAD), the verifier performs path-sensitive abstract interpretation tracking signed/unsigned min/max and tristate known-bit (tnum) register domains, rejecting unbounded memory dereferences or unsafe pointer leaks. For speculative safety, it injects pointer-arithmetic masking and explores speculative branch paths; JIT constant-blinding hardens emitted native code.",
+        "data_structures_and_invariants": "struct bpf_reg_state (type, umin/umax, smin/smax, struct tnum var_off) and struct bpf_verifier_state; invariant requires every memory access to stay within statically proven object/map/stack bounds.",
+        "hardware_isa_contract": "Software static analysis plus native JIT emitters hardened with constant blinding and speculative masking instructions.",
+        "source_code_anchors": [
+          "kernel/bpf/verifier.c",
+          "kernel/bpf/tnum.c",
+          "kernel/bpf/core.c (bpf_jit_blind_constants)"
+        ],
+        "known_bypasses_and_limits": [
+          "Soundness bugs in abstract-domain range tracking can miscompute bounds and enable out-of-bounds kernel access.",
+          "Unprivileged eBPF amplified speculative side channels (including BHI), motivating default-off unprivileged policy."
+        ],
+        "verification_criteria": "Verify kernel.unprivileged_bpf_disabled=2 blocks unprivileged bpf() calls and BPF verifier selftests reject out-of-bounds scalar/pointer arithmetic."
+      },
+      "claim_ids": [
+        "clm_lin_42",
+        "clm_lin_43"
+      ],
+      "source_ids": [
+        "src_lin_doc_bpf_verifier",
+        "src_lin_doc_spectre"
+      ],
+      "formal_theorem_refs": [
+        "lean_confinement_monotonic",
+        "tla_linux_kspp_boundaries"
+      ]
+    },
+    {
+      "id": "lin_init_on_alloc_zero_regs",
+      "name": "Zero-Initialization Suite (INIT_ON_ALLOC/FREE, Stack & Call Regs)",
+      "short_label": "Heap/Stack/Reg Zeroing",
+      "scent_tags": [
+        "Linux 5.3/5.15",
+        "Auto Zeroing",
+        "Kill Uninit Leaks"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2019,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "info_leak",
+        "temporal_uaf"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_uninit_stack_heap",
+        "ec_kernel_info_leak"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "KSPP's deterministic zeroing suite combined heap/page zeroing (CONFIG_INIT_ON_ALLOC_DEFAULT_ON & INIT_ON_FREE, Linux 5.3), compiler automatic stack-variable zeroing (CONFIG_INIT_STACK_ALL_ZERO, 5.9/5.15), and return-time caller-register clearing (CONFIG_ZERO_CALL_USED_REGS, 5.15).",
+      "divergence_note": "Eliminates entire classes of uninitialized-memory disclosures in C via compiler instrumentation and allocator hooks\u2014broadly enabled across Linux distributions with modest single-digit overhead.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "init_on_alloc zeroes slab objects and page allocations at allocation time (init_on_free zeroes on deallocation); compiler flag -ftrivial-auto-var-init=zero initializes all local stack variables and padding at prologue; -fzero-call-used-regs=used-gpr zeroes clobbered general-purpose registers before function return.",
+        "data_structures_and_invariants": "Static keys init_on_alloc and init_on_free govern fast-path zeroing; invariant ensures freshly allocated heap/page bytes and local stack slots contain deterministic zero state rather than stale kernel secrets.",
+        "hardware_isa_contract": "Software allocator and GCC/Clang code-generation hardening across all architectures.",
+        "source_code_anchors": [
+          "mm/slub.c (slab_want_init_on_alloc)",
+          "security/Kconfig.hardening"
+        ],
+        "known_bypasses_and_limits": [
+          "Does not prevent spatial overflows or active type-confused UAF where a live object is overwritten after initialization.",
+          "Padding inside partially initialized heap structs still relies on full object zeroing at allocation."
+        ],
+        "verification_criteria": "Verify /proc/cmdline or Kconfig sets init_on_alloc=1 and confirm disassembly of compiled kernel functions emits stack-zeroing and register-clearing sequences."
+      },
+      "claim_ids": [
+        "clm_lin_44",
+        "clm_lin_45"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_git_slub"
+      ]
+    },
+    {
+      "id": "lin_lockdown_lsm",
+      "name": "Kernel Lockdown LSM (Root-to-Ring-0 Boundary)",
+      "short_label": "Kernel Lockdown LSM",
+      "scent_tags": [
+        "Linux 5.4",
+        "Integrity/Confid",
+        "Root != Ring-0"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2019,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "kernel_immutability",
+        "code_signing_supply_chain"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Merged in Linux 5.4, the Lockdown LSM draws a security boundary between UID 0 and the running kernel\u2014blocking unsigned module loading, /dev/mem writes, and kexec (integrity mode) plus kernel-secret extraction via BPF/debugfs/hibernation (confidentiality mode).",
+      "divergence_note": "Parallels macOS SIP/signed-kext enforcement and Windows KMCI, but remains opt-in (typically triggered by UEFI Secure Boot) to preserve Linux's developer/custom-kernel freedom.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Security hook security_locked_down(enum lockdown_reason) checks the active kernel_locked_down level (LOCKDOWN_NONE, LOCKDOWN_INTEGRITY_MAX, LOCKDOWN_CONFIDENTIALITY_MAX) before permitting module loads, raw I/O, MSR writes, kexec, or kernel-memory read interfaces, returning -EPERM when restricted.",
+        "data_structures_and_invariants": "enum lockdown_reason classifies every sensitive interface as integrity or confidentiality; monotonic ratchet prevents lowering lockdown level once raised at runtime via /sys/kernel/security/lockdown.",
+        "hardware_isa_contract": "Software LSM enforcement typically anchored to UEFI Secure Boot firmware state at boot.",
+        "source_code_anchors": [
+          "security/lockdown/lockdown.c",
+          "include/linux/security.h (enum lockdown_reason)"
+        ],
+        "known_bypasses_and_limits": [
+          "Enforces administrative/API boundaries only; ring-0 memory corruption still overrides software lockdown state without a below-kernel hypervisor/GL2 TCB."
+        ],
+        "verification_criteria": "Verify /sys/kernel/security/lockdown shows [integrity] or [confidentiality], unsigned insmod fails with EKEYREJECTED/EPERM, and /dev/mem write returns EPERM."
+      },
+      "claim_ids": [
+        "clm_lin_46"
+      ],
+      "source_ids": [
+        "src_lin_git_lockdown",
+        "src_lin_doc_lsm"
+      ],
+      "formal_theorem_refs": [
+        "lean_tcb_divergence_separation",
+        "z3_wx_sptm_reachability",
+        "hol_journalistic_substantiation"
+      ]
+    },
+    {
+      "id": "lin_arm64_pac_bti_scs",
+      "name": "ARM64 Kernel PAC, BTI & Shadow Call Stack",
+      "short_label": "ARM64 PAC/BTI/SCS",
+      "scent_tags": [
+        "Linux 5.0/5.8",
+        "Return Signing",
+        "x18 Shadow Stack"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2019,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop",
+        "ec_pointer_forging"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_arm64_pac",
+        "hw_arm64_bti"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Linux integrated ARMv8.3-A PAC (5.0, CONFIG_ARM64_PTR_AUTH), ARMv8.5-A BTI (5.8, CONFIG_ARM64_BTI_KERNEL), and Clang's software Shadow Call Stack (5.8, CONFIG_SHADOW_CALL_STACK using reserved register x18) for backward- and forward-edge kernel CFI on AArch64.",
+      "divergence_note": "Whereas Apple's arm64e ABI uses pervasive custom-diversified PAC for C++ vtables, Mach kobjects, and data pointers, mainline Linux uses PAC mainly for return-address signing paired with BTI/KCFI/SCS across standard ARM64 silicon.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "CONFIG_ARM64_PTR_AUTH_KERNEL rotates per-task APIAKey_EL1 and signs/authenticates LR at function prologues/epilogues (paciasp/autiasp). CONFIG_ARM64_BTI_KERNEL marks kernel text PTEs with Guarded Page (GP) so indirect branches must land on BTI instructions. CONFIG_SHADOW_CALL_STACK spills return addresses to a separate x18-indexed shadow stack.",
+        "data_structures_and_invariants": "Per-task ptrauth_keys_kernel and isolated vmalloc shadow call stack; invariant requires LR integrity across returns and valid landing pads on indirect calls.",
+        "hardware_isa_contract": "ARMv8.3-A PAC (APIAKey_EL1, PACIASP/AUTIASP) and ARMv8.5-A BTI (PTE.GP, BTI c/j); SCS is compiler-enforced on standard ARM64.",
+        "source_code_anchors": [
+          "arch/arm64/kernel/pointer_auth.c",
+          "arch/arm64/Kconfig",
+          "kernel/scs.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Software SCS relies on keeping the x18 shadow stack address secret (unlike hardware-protected GCS).",
+          "Return-only PAC does not authenticate arbitrary kernel data pointers without broader ABI signing."
+        ],
+        "verification_criteria": "Verify /proc/cpuinfo exposes paca/bti, kernel text mappings carry GP attribute, and disassembly shows paciasp/autiasp or x18 shadow-stack spills."
+      },
+      "claim_ids": [
+        "clm_lin_47",
+        "clm_lin_48"
+      ],
+      "source_ids": [
+        "src_lin_doc_arm64_pac",
+        "src_lin_arm_arm"
+      ],
+      "formal_theorem_refs": [
+        "lean_pac_unauthenticated_branch",
+        "z3_cheri_vs_pac_mte"
+      ]
+    },
+    {
+      "id": "lin_landlock_lsm",
+      "name": "Landlock Unprivileged Stackable Sandboxing LSM (ABI v1\u2013v9+)",
+      "short_label": "Landlock LSM (v1-v9+)",
+      "scent_tags": [
+        "Linux 5.13-7.1 Leaf",
+        "Unpriv Sandbox",
+        "FS/Net/IPC Scope"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Merged in Linux 5.13 (Micka\u00ebl Sala\u00fcn) and expanded through ABI v4 TCP net (6.7), v5 ioctl_dev (6.10), v6 IPC/signal scoping (6.12), v7 audit logging (6.15), v8 TSYNC (7.0), and v9 Unix socket resolve (7.1), Landlock provides unprivileged monotonic semantic sandboxing.",
+      "divergence_note": "Linux's native answer to OpenBSD unveil(2)/pledge(2) and FreeBSD Capsicum: unlike seccomp-bpf, Landlock mediates kernel filesystem, network, and IPC objects directly without pointer-TOCTOU races or root policy files.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "An unprivileged process queries supported ABI via landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION), allocates a ruleset FD specifying handled access bitmasks, attaches path/port rules via landlock_add_rule(), sets PR_SET_NO_NEW_PRIVS, and enforces via landlock_restrict_self(). LSM hooks intersect allowed rights across all stacked domain layers for the target inode/socket/task.",
+        "data_structures_and_invariants": "struct landlock_ruleset compiles into an immutable struct landlock_domain red-black tree indexed by inode/object key and layer bitmask; monotonic intersection guarantees nested sandboxes can only remove rights, never expand them.",
+        "hardware_isa_contract": "Software-only LSM hook mediation using kernel VFS/net/IPC objects; architecture independent.",
+        "source_code_anchors": [
+          "security/landlock/syscalls.c",
+          "security/landlock/ruleset.c",
+          "security/landlock/fs.c",
+          "security/landlock/net.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Only access rights explicitly declared in handled_access_* are restricted; unsupported kernel interfaces remain open unless paired with seccomp-bpf.",
+          "Like all LSMs, confines compromised userspace processes rather than stopping ring-0 memory corruption."
+        ],
+        "verification_criteria": "Verify landlock_create_ruleset() returns current ABI version and restricted processes receive EACCES on out-of-ruleset file opens, TCP binds/connects, and cross-domain signals."
+      },
+      "claim_ids": [
+        "clm_lin_49",
+        "clm_lin_50"
+      ],
+      "source_ids": [
+        "src_lin_doc_landlock",
+        "src_lin_doc_lsm"
+      ],
+      "formal_theorem_refs": [
+        "lean_confinement_monotonic",
+        "hol_capability_lattice_monotonicity",
+        "tla_linux_kspp_boundaries"
+      ]
+    },
+    {
+      "id": "lin_memfd_secret",
+      "name": "Secret Memory Areas (memfd_secret)",
+      "short_label": "memfd_secret()",
+      "scent_tags": [
+        "Linux 5.14",
+        "Direct-Map Unmap",
+        "Secret Key RAM"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "info_leak",
+        "side_channel_speculative"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_info_leak",
+        "ec_speculative_side_channel"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 4,
+      "blast_radius_reduction": 3,
+      "summary": "Merged in Linux 5.14, memfd_secret() removes backed userspace memory pages from the kernel's linear direct map so even kernel arbitrary-read flaws or speculative physmap probes cannot read stored cryptographic keys.",
+      "divergence_note": "Provides software-managed page-table removal on standard MMUs, contrasting with Apple's hardware Secure Enclave (SEP) and Exclaves for key isolation.",
+      "reconstruction_spec": null,
+      "claim_ids": [
+        "clm_lin_51"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "lin_kcfi",
+      "name": "Clang CFI to Kernel CFI (KCFI)",
+      "short_label": "Clang KCFI",
+      "scent_tags": [
+        "Linux 5.13->6.1 Leaf",
+        "Non-LTO Type Hash",
+        "Forward-Edge CFI"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2022,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Evolving from LTO-bound CONFIG_CFI_CLANG (Linux 5.13), Kernel CFI (KCFI, merged Linux 6.1 via Clang -fsanitize=kcfi) enforces forward-edge function-prototype type-hash checks without full-kernel LTO across x86-64, ARM64, and RISC-V.",
+      "divergence_note": "Brings PaX RAP-style forward-edge type checking into mainline Linux using open LLVM instrumentation without custom silicon, serving as Android GKI's default kernel CFI and the compiler substrate for x86 FineIBT.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Clang (-fsanitize=kcfi) computes a 32-bit FNV/xxHash over canonical C function prototype types and emits the hash directly before each address-taken function entry. Before every indirect call, emitted inline instructions load the 32-bit word preceding the target pointer, compare against the expected type hash, and execute a trap instruction (ud2/brk) on mismatch.",
+        "data_structures_and_invariants": "Read-only kernel text embeds immutable 4-byte __cfi_<fn> type-hash preambles; invariant enforces that indirect calls only enter address-taken functions matching the exact caller prototype.",
+        "hardware_isa_contract": "Pure compiler software instrumentation on standard x86-64, ARM64, and RISC-V CPUs; pairs cleanly with hardware BTI/IBT.",
+        "source_code_anchors": [
+          "kernel/cfi.c",
+          "arch/x86/kernel/cfi.c",
+          "arch/arm64/kernel/cfi.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Permits valid calls to any function sharing the same C type signature (coarse equivalence classes for generic callbacks).",
+          "Pure software pre-call checks do not by themselves suppress speculative misprediction past the conditional trap."
+        ],
+        "verification_criteria": "Verify CONFIG_CFI_CLANG=y builds without LTO, lkdtm CFI_FORWARD_PROTO test triggers a kernel CFI trap, and indirect calls check the preamble hash."
+      },
+      "claim_ids": [
+        "clm_lin_52",
+        "clm_lin_53"
+      ],
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_git_cfi"
+      ],
+      "formal_theorem_refs": [
+        "lean_pac_unauthenticated_branch"
+      ]
+    },
+    {
+      "id": "lin_fortify_counted_by",
+      "name": "CONFIG_FORTIFY_SOURCE & __counted_by Flexible-Array Bounds",
+      "short_label": "FORTIFY + __counted_by",
+      "scent_tags": [
+        "Linux 6.5-6.15+ Leaf",
+        "FAM Bounds",
+        "GCC 15 / Clang 18"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Extending CONFIG_FORTIFY_SOURCE (4.13) with the __counted_by flexible-array attribute (merged Linux 6.5, backed by Clang 18 and GCC 15), Linux propagates dynamic struct-member array lengths into __builtin_dynamic_object_size() and UBSAN bounds checks.",
+      "divergence_note": "Parallel compiler-hardening evolution to Apple's -fbounds-safety in XNU, but constrained by Linux's dual-compiler (GCC + Clang) upstream standardization pace rather than a single vendor's Clang fork.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Flexible array members are annotated with __counted_by(counter_field). Compiler codegen binds array bounds to the sibling count field so FORTIFY_SOURCE wrappers (memcpy, memset, strscpy) using __builtin_dynamic_object_size(p, 1) and UBSAN array-bounds instrumentation trap before out-of-bounds reads or writes occur.",
+        "data_structures_and_invariants": "Struct invariant requires counter_field to be initialized before indexing or copying into the trailing flexible array; -fstrict-flex-arrays=3 eliminates legacy 0/1-element fake flexible arrays.",
+        "hardware_isa_contract": "Software compiler instrumentation (GCC 15+, Clang 18+) across all Linux architectures with zero ISA requirements.",
+        "source_code_anchors": [
+          "include/linux/fortify-string.h",
+          "include/linux/compiler_attributes.h (__counted_by)",
+          "lib/test_fortify/"
+        ],
+        "known_bypasses_and_limits": [
+          "Coverage depends on incremental manual annotation of thousands of kernel structs and does not protect raw pointer arithmetic outside annotated flexible arrays.",
+          "Does not address temporal use-after-free bugs."
+        ],
+        "verification_criteria": "Verify CONFIG_FORTIFY_SOURCE=y and CONFIG_UBSAN_BOUNDS=y catch deliberate flexible-array overflows in KUnit fortify/ubsan tests."
+      },
+      "claim_ids": [
+        "clm_lin_54",
+        "clm_lin_55"
+      ],
+      "source_ids": [
+        "src_lin_git_fortify",
+        "src_lin_kspp_doc"
+      ],
+      "formal_theorem_refs": [
+        "z3_cheri_vs_pac_mte"
+      ]
+    },
+    {
+      "id": "lin_fineibt_bhi",
+      "name": "Intel IBT -> FineIBT -> FineIBT-BHI Hybrid Hardware/Software CFI",
+      "short_label": "FineIBT & FineIBT-BHI",
+      "scent_tags": [
+        "Linux 6.2/6.15 Leaf",
+        "CET IBT + KCFI",
+        "BHI Register Poison"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "control_flow",
+        "side_channel_speculative"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop",
+        "ec_speculative_side_channel"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_cet_ibt_shstk",
+        "hw_x86_spec_ctrl_bhi"
+      ],
+      "adoption_status": "opt_in",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Combining Intel hardware IBT (CONFIG_X86_KERNEL_IBT, 5.18) with KCFI type hashes in callee preambles (FineIBT, Linux 6.2), Peter Zijlstra added FineIBT-BHI (CONFIG_FINEIBT_BHI, Linux 6.15, cfi=fineibt+bhi) to poison argument registers against speculative BHI bypasses highlighted in 2025 research.",
+      "divergence_note": "Demonstrates Linux's agile hybrid software-on-commodity-ISA defense: fusing Clang KCFI arity metadata with Intel ENDBR64 landing pads to close hardware-only IBT granularity and BHI speculation gaps without custom silicon.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "At boot, arch/x86/kernel/alternative.c rewrites KCFI call sites to pass the expected hash in r10d and call __cfi_<fn> (landing on hardware ENDBR64) instead of directly checking memory before the call. Under CONFIG_FINEIBT_BHI (-fsanitize-kcfi-arity, cfi=fineibt+bhi), preambles verify hash equality and execute branchless CMOV argument-register poisoning stubs (__bhi_args) so mispredicted speculative entries cannot leak controlled register inputs.",
+        "data_structures_and_invariants": "Every valid indirect target begins with an ENDBR64 + hash-check + optional arity-poisoning preamble while direct calls bypass the preamble; seal_endbr() strips unused ENDBR64 sites at boot.",
+        "hardware_isa_contract": "Intel CET IBT (CR4.CET, IA32_S_CET.ENDBR_EN, ENDBR64, #CP) plus Clang kcfi-arity support.",
+        "source_code_anchors": [
+          "arch/x86/kernel/alternative.c (decode_fineibt_insn, __apply_fineibt)",
+          "arch/x86/Kconfig (CONFIG_FINEIBT_BHI)"
+        ],
+        "known_bypasses_and_limits": [
+          "Requires Clang builds (currently incompatible with GCC or Rust-enabled Kconfig combinations for kcfi-arity).",
+          "System-register or assembly-stub edge cases (Miller et al. USENIX Security 2025) required targeted hardening of entry/preamble paths."
+        ],
+        "verification_criteria": "Verify dmesg reports 'Using FineIBT CFI' (or fineibt+bhi), unused ENDBR64 instructions are sealed, and invalid indirect type calls raise #UD/#CP traps."
+      },
+      "claim_ids": [
+        "clm_lin_56",
+        "clm_lin_57",
+        "clm_lin_58"
+      ],
+      "source_ids": [
+        "src_lin_git_cfi",
+        "src_lin_lwn_fineibt_hole",
+        "src_lin_usenix25_miller"
+      ],
+      "formal_theorem_refs": [
+        "lean_pac_unauthenticated_branch",
+        "z3_cheri_vs_pac_mte"
+      ]
+    },
+    {
+      "id": "lin_slab_buckets_random_kmalloc",
+      "name": "SLUB Isolation: RANDOM_KMALLOC_CACHES, SLAB_BUCKETS & SLAB_VIRTUAL Debate",
+      "short_label": "SLAB_BUCKETS & Rnd Kmalloc",
+      "scent_tags": [
+        "Linux 6.6/6.11 Leaf",
+        "kmem_buckets",
+        "vs SLAB_VIRTUAL"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "temporal_uaf",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf",
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Linux 6.6 added CONFIG_RANDOM_KMALLOC_CACHES (16 randomized kmalloc pools per size) and Linux 6.11 added CONFIG_SLAB_BUCKETS (kmem_buckets) to deterministically segregate user-controlled allocations (e.g., memdup_user, msg_msg), chosen over Google's unmerged SLAB_VIRTUAL RFC (2023).",
+      "divergence_note": "Crucial structural contrast with XNU kalloc_type + Zone Sequestering: Linux MM maintainers resisted SLAB_VIRTUAL's invasive per-arch virtual-address reservation and TLB cost, opting for incremental bucket segregation that narrows\u2014but does not yet eliminate\u2014buddy-level page reuse.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "CONFIG_RANDOM_KMALLOC_CACHES replicates normal kmalloc size classes into 16 parallel caches selected via hash(boot_seed, _RET_IP_). CONFIG_SLAB_BUCKETS exposes kmem_buckets_create()/kmem_buckets_alloc() to place user-controlled variable-size allocations into dedicated, non-mergeable size-bucket arrays isolated from generic kmalloc pools.",
+        "data_structures_and_invariants": "typedef struct kmem_cache *kmem_buckets[KMALLOC_SHIFT_HIGH + 1]; invariant ensures allocations routed to a dedicated bucket cannot share slab pages with default kmalloc kernel objects.",
+        "hardware_isa_contract": "Software-only SLUB allocator partitioning requiring no custom MMU or tagging silicon.",
+        "source_code_anchors": [
+          "mm/slub.c (kmem_buckets_create, kmalloc_slab)",
+          "include/linux/slab.h (kmem_buckets)"
+        ],
+        "known_bypasses_and_limits": [
+          "Does not prevent cross-cache page reclamation through the underlying buddy page allocator (the gap SLAB_VIRTUAL and XNU Zone Sequestering specifically target).",
+          "Requires explicit call-site adoption to migrate user-controlled allocations into dedicated buckets."
+        ],
+        "verification_criteria": "Verify /proc/slabinfo exposes kmalloc-rnd-* caches under CONFIG_RANDOM_KMALLOC_CACHES and dedicated bucket caches (e.g., memdup_user) under CONFIG_SLAB_BUCKETS."
+      },
+      "claim_ids": [
+        "clm_lin_59",
+        "clm_lin_60",
+        "clm_lin_61"
+      ],
+      "source_ids": [
+        "src_lin_git_slub",
+        "src_lin_lwn_slab_virtual",
+        "src_lin_lwn_slab_buckets"
+      ],
+      "formal_theorem_refs": [
+        "lean_kalloc_type_cross_type_uaf",
+        "tla_linux_kspp_boundaries"
+      ]
+    },
+    {
+      "id": "lin_ipe_lsm",
+      "name": "Integrity Policy Enforcement (IPE) LSM",
+      "short_label": "IPE Integrity LSM",
+      "scent_tags": [
+        "Linux 6.12 Leaf",
+        "dm/fs-verity",
+        "Immutable Exec"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2024,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "code_signing_supply_chain",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Merged in Linux 6.12 (CONFIG_SECURITY_IPE, pioneered by Microsoft), IPE enforces cryptographic code-execution policy based on immutable storage provenance (dm-verity, fs-verity, boot-verified initramfs) rather than mutable filesystem paths or labels.",
+      "divergence_note": "Brings Apple SSV / Launch Constraints-style cryptographic execution gating to fixed-function and cloud-node Linux images via a stackable opt-in LSM rather than a mandatory hardware-sealed root volume.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Administrators load a PKCS#7-signed policy text into /sys/kernel/security/ipe/new_policy and activate it. On execution, mmap(PROT_EXEC), kernel module load, or firmware load hooks, IPE evaluates ordered rules against immutable file trust properties (dmverity_signature, fsverity_signature, boot_verified) and returns ALLOW or -EACCES.",
+        "data_structures_and_invariants": "struct ipe_policy parsed into RCU-protected rule lists; invariant requires active policy updates to carry valid signatures anchored to the kernel keyring and evaluates block/inode cryptographic metadata rather than renameable paths.",
+        "hardware_isa_contract": "Software LSM leveraging kernel crypto/keyring and dm-verity/fs-verity Merkle verification; hardware TPM/Secure Boot optional.",
+        "source_code_anchors": [
+          "security/ipe/eval.c",
+          "security/ipe/policy.c",
+          "security/ipe/hooks.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Targets fixed-function and immutable image deployments; interpreted scripts require interpreter-side cooperation or indirect-exec checks.",
+          "Opt-in LSM not enabled across general-purpose mutable desktop distributions."
+        ],
+        "verification_criteria": "Verify /sys/kernel/security/ipe accepts signed policy activation and denies execution of binaries residing outside dm-verity/fs-verity verified storage."
+      },
+      "claim_ids": [
+        "clm_lin_62"
+      ],
+      "source_ids": [
+        "src_lin_doc_ipe",
+        "src_lin_doc_lsm"
+      ],
+      "formal_theorem_refs": [
+        "hol_journalistic_substantiation",
+        "lean_confinement_monotonic"
+      ]
+    },
+    {
+      "id": "lin_hw_cfi_lass_fred",
+      "name": "Multi-Arch Hardware Boundary Leaf: Shadow Stacks, GCS, LASS, FRED & RISC-V CFI",
+      "short_label": "GCS, LASS, FRED & RV-CFI",
+      "scent_tags": [
+        "Linux 6.6-7.0 Leaf",
+        "Multi-Arch HW",
+        "Shadow Stacks"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2025,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "control_flow",
+        "side_channel_speculative",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop",
+        "ec_speculative_side_channel"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_cet_ibt_shstk",
+        "hw_x86_fred",
+        "hw_x86_lass",
+        "hw_arm64_gcs",
+        "hw_riscv_zicfilp_zicfiss"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Between Linux 6.6 and 7.0 (2023\u20132026), Linux unified cross-architecture hardware protection across three ISAs: x86 user CET Shadow Stack (6.6), x86 FRED (6.9), ARM64 GCS (6.13), x86 LASS (6.19), and RISC-V Zicfilp/Zicfiss (7.0).",
+      "divergence_note": "Exemplifies Linux's horizontal multi-ISA mandate: sharing architecture-agnostic user ABIs (map_shadow_stack, PR_SET_SHADOW_STACK_STATUS) across Intel, AMD, ARMv9.4, and RISC-V silicon instead of building proprietary single-vendor extensions.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Unified user shadow-stack plumbing allocates hardware-tagged shadow-stack VMAs via map_shadow_stack() and toggles enforcement via prctl/arch_prctl with signal-frame verification tokens across x86 SHSTK (6.6), ARM64 GCS (6.13), and RISC-V Zicfiss (7.0, alongside Zicfilp landing pads). On x86, FRED (6.9) replaces legacy IDT/SWAPGS/IRET with atomic ERETU/ERETS transitions, and LASS (6.19) sets CR4.LASS to block cross-half LA[63] address probes before page walks.",
+        "data_structures_and_invariants": "VM_SHADOW_STACK VMA flags enforce read-only-to-normal-stores hardware shadow-stack pages; FRED IA32_FRED_CONFIG defines deterministic stack-level ring entry; CR4.LASS enforces strict bit-63 address-space partition.",
+        "hardware_isa_contract": "x86 CET SHSTK/FRED/LASS (Intel SDM & FRED Spec 678938), ARMv9.4 FEAT_GCS (DDI 0487), and ratified RISC-V Zicfilp/Zicfiss (2024).",
+        "source_code_anchors": [
+          "arch/x86/kernel/shstk.c",
+          "arch/x86/kernel/fred.c",
+          "arch/arm64/mm/gcs.c",
+          "arch/riscv/kernel/usercfi.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Hardware shadow stacks in mainline Linux 6.6\u20137.0 protect userspace processes first; kernel-mode shadow stacks remain out of mainline.",
+          "Adoption lags silicon deployment across heterogeneous fleets."
+        ],
+        "verification_criteria": "Verify map_shadow_stack() and shadow-stack kselftests trap corrupted return addresses on x86/ARM64/RISC-V, FRED entry paths boot cleanly, and CR4.LASS blocks user-mode kernel-half probes."
+      },
+      "claim_ids": [
+        "clm_lin_63",
+        "clm_lin_64",
+        "clm_lin_65"
+      ],
+      "source_ids": [
+        "src_lin_doc_x86_shstk",
+        "src_lin_doc_arm64_gcs",
+        "src_lin_doc_riscv_cfi",
+        "src_lin_intel_fred",
+        "src_lin_riscv_cfi_spec"
+      ],
+      "formal_theorem_refs": [
+        "lean_pac_unauthenticated_branch",
+        "z3_cheri_vs_pac_mte"
+      ]
+    },
+    {
+      "id": "lin_rust_for_linux",
+      "name": "Rust-for-Linux: Compile-Time Memory-Safe Kernel Abstractions & Drivers",
+      "short_label": "Rust-for-Linux",
+      "scent_tags": [
+        "Linux 6.1-7.1 Leaf",
+        "Borrow Checker",
+        "Binder/Nova/PHY"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_uninit_stack_heap"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 4,
+      "blast_radius_reduction": 5,
+      "summary": "Following CONFIG_RUST scaffolding in Linux 6.1 (Dec 2022), Rust-for-Linux matured across 2023\u20132026 into a permanent mainline pillar: safe kernel::sync/mm abstractions, network PHY drivers (ax88796b_rust, 6.8), NVIDIA Nova GPU core (6.15\u20137.1), and Android Rust Binder (6.18).",
+      "divergence_note": "The defining 2026 strategic divergence: Linux pursues compile-time language memory safety across commodity x86/ARM/RISC-V CPUs, whereas XNU leans on custom silicon (GL2/SPTM/PAC/MIE) in C/C++ and CHERI replaces raw pointers with hardware capabilities at the ISA layer.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "CONFIG_RUST compiles safe driver crates against the kernel crate (rust/kernel/) which wraps raw C FFI bindings (bindgen) inside audited unsafe blocks exposing safe Rust ownership, lifetime, and Send/Sync traits (Arc, PinInit SpinLock/Mutex, Folio, DMA coherent buffers, DRM GEM). Safe driver code eliminates spatial OOB, temporal UAF, and data races at compile time with zero runtime tagging overhead.",
+        "data_structures_and_invariants": "Pin-initialized kernel locks (SpinLock<T> coupling lock and data), reference-counted ARef<T>/Arc<T>, and slice bounds checks enforce ownership and aliasing invariants statically across safe modules.",
+        "hardware_isa_contract": "Pure compile-time language safety over standard commodity CPUs (x86-64, ARM64, RISC-V); zero hardware capability or tagging silicon required.",
+        "source_code_anchors": [
+          "rust/kernel/lib.rs",
+          "rust/kernel/sync/lock/spinlock.rs",
+          "drivers/net/phy/ax88796b_rust.rs",
+          "drivers/gpu/nova-core/",
+          "drivers/android/binder/"
+        ],
+        "known_bypasses_and_limits": [
+          "Memory-safety guarantees apply only to safe Rust code; bugs inside unsafe FFI abstractions or the surrounding 30M+ lines of C kernel code remain exploitable.",
+          "Dual-language C/Rust maintenance boundaries and toolchain version parity remain ongoing upstream engineering challenges."
+        ],
+        "verification_criteria": "Verify CONFIG_RUST=y builds kernel crate and KUnit Rust doctests cleanly, safe drivers compile without raw pointer aliasing, and Android Binder / Nova / PHY modules pass subsystem regression suites."
+      },
+      "claim_ids": [
+        "clm_lin_66",
+        "clm_lin_67",
+        "clm_lin_68"
+      ],
+      "source_ids": [
+        "src_lin_doc_rust",
+        "src_lin_rust_site",
+        "src_lin_git_rust_lib"
+      ],
+      "formal_theorem_refs": [
+        "lean_rust_aliasing_safety",
+        "z3_cheri_vs_pac_mte",
+        "tla_linux_kspp_boundaries",
+        "lean_live_corpus_invariants"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_lin_01",
+      "from_node": "lin_monolithic_dac_root",
+      "to_node": "lin_posix_capabilities",
+      "relation": "hardened_by",
+      "rationale": "Decomposed binary UID 0 into granular POSIX capability bitmasks.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_02",
+      "from_node": "lin_posix_capabilities",
+      "to_node": "lin_lsm_framework",
+      "relation": "evolved_into",
+      "rationale": "Generalized privilege checks into pluggable LSM security hooks supporting MAC policies.",
+      "source_ids": [
+        "src_lin_usenix_lsm",
+        "src_lin_doc_lsm"
+      ]
+    },
+    {
+      "id": "edge_lin_03",
+      "from_node": "lin_lsm_framework",
+      "to_node": "lin_lockdown_lsm",
+      "relation": "hardened_by",
+      "rationale": "Added LSM enforcement separating UID 0 from ring-0 kernel integrity and secrets.",
+      "source_ids": [
+        "src_lin_git_lockdown"
+      ]
+    },
+    {
+      "id": "edge_lin_04",
+      "from_node": "lin_lsm_framework",
+      "to_node": "lin_landlock_lsm",
+      "relation": "evolved_into",
+      "rationale": "Extended stackable LSMs to allow unprivileged processes to self-sandbox semantic objects.",
+      "source_ids": [
+        "src_lin_doc_landlock"
+      ]
+    },
+    {
+      "id": "edge_lin_05",
+      "from_node": "lin_lockdown_lsm",
+      "to_node": "lin_ipe_lsm",
+      "relation": "evolved_into",
+      "rationale": "Advanced integrity enforcement from coarse root restrictions to verity-backed cryptographic execution policy.",
+      "source_ids": [
+        "src_lin_doc_ipe"
+      ]
+    },
+    {
+      "id": "edge_lin_06",
+      "from_node": "lin_monolithic_dac_root",
+      "to_node": "lin_seccomp_strict",
+      "relation": "hardened_by",
+      "rationale": "Introduced unprivileged syscall-surface confinement at the process boundary.",
+      "source_ids": [
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "edge_lin_07",
+      "from_node": "lin_seccomp_strict",
+      "to_node": "lin_seccomp_bpf",
+      "relation": "replaced_by",
+      "rationale": "Replaced fixed 4-syscall restriction with programmable cBPF syscall filtering.",
+      "source_ids": [
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "edge_lin_08",
+      "from_node": "lin_posix_capabilities",
+      "to_node": "lin_userns_paradox",
+      "relation": "evolved_into",
+      "rationale": "Scoped POSIX capabilities inside unprivileged user namespaces, amplifying reachable ring-0 surface.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_09",
+      "from_node": "lin_seccomp_bpf",
+      "to_node": "lin_ebpf_verifier_hardening",
+      "relation": "evolved_into",
+      "rationale": "Extended kernel BPF execution from syscall filtering to general in-kernel eBPF requiring strict static verification.",
+      "source_ids": [
+        "src_lin_doc_bpf_verifier"
+      ]
+    },
+    {
+      "id": "edge_lin_10",
+      "from_node": "lin_seccomp_bpf",
+      "to_node": "lin_landlock_lsm",
+      "relation": "hardened_by",
+      "rationale": "Paired syscall filtering with Landlock's TOCTOU-free kernel object mediation.",
+      "source_ids": [
+        "src_lin_doc_landlock",
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "edge_lin_11",
+      "from_node": "lin_monolithic_dac_root",
+      "to_node": "pax_pageexec_segmexec",
+      "relation": "forked_from",
+      "rationale": "PaX patched Linux out-of-tree to enforce software W^X/NX on IA-32.",
+      "source_ids": [
+        "src_lin_pax_pageexec"
+      ]
+    },
+    {
+      "id": "edge_lin_12",
+      "from_node": "pax_pageexec_segmexec",
+      "to_node": "pax_aslr",
+      "relation": "hardened_by",
+      "rationale": "PaX coined ASLR to counter ret2libc code reuse after PAGEEXEC blocked shellcode injection.",
+      "source_ids": [
+        "src_lin_pax_aslr"
+      ]
+    },
+    {
+      "id": "edge_lin_13",
+      "from_node": "pax_pageexec_segmexec",
+      "to_node": "pax_kernexec_uderef",
+      "relation": "evolved_into",
+      "rationale": "Extended PaX non-executable and isolation invariants from user space into ring-0.",
+      "source_ids": [
+        "src_lin_pax_kernexec",
+        "src_lin_pax_uderef"
+      ]
+    },
+    {
+      "id": "edge_lin_14",
+      "from_node": "pax_pageexec_segmexec",
+      "to_node": "lin_nx_xd",
+      "relation": "hardware_enabled_by",
+      "rationale": "Hardware NX/XD bit brought PaX's non-executable page concept into mainline Linux.",
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_pax_pageexec"
+      ]
+    },
+    {
+      "id": "edge_lin_15",
+      "from_node": "pax_kernexec_uderef",
+      "to_node": "lin_smep_smap_pan_pxn",
+      "relation": "hardware_enabled_by",
+      "rationale": "x86 SMEP/SMAP and ARM PXN/PAN realized PaX KERNEXEC/UDEREF invariants in commodity silicon.",
+      "source_ids": [
+        "src_lin_pax_uderef",
+        "src_lin_intel_sdm",
+        "src_lin_arm_arm"
+      ]
+    },
+    {
+      "id": "edge_lin_16",
+      "from_node": "pax_aslr",
+      "to_node": "lin_kaslr",
+      "relation": "evolved_into",
+      "rationale": "Extended address-space randomization from user binaries to mainline kernel image and memory bases.",
+      "source_ids": [
+        "src_lin_pax_aslr",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_17",
+      "from_node": "pax_kernexec_uderef",
+      "to_node": "lin_kspp_founding",
+      "relation": "evolved_into",
+      "rationale": "KSPP systematized upstreaming PaX/grsecurity kernel self-protection concepts into mainline.",
+      "source_ids": [
+        "src_lin_kernsec_kspp"
+      ]
+    },
+    {
+      "id": "edge_lin_18",
+      "from_node": "pax_kernexec_uderef",
+      "to_node": "pax_rap_autoslab",
+      "relation": "evolved_into",
+      "rationale": "Out-of-tree PaX/grsecurity advanced to compiler-enforced RAP CFI, CONSTIFY, and AUTOSLAB.",
+      "source_ids": [
+        "src_lin_pax_rap",
+        "src_lin_grsec_autoslab"
+      ]
+    },
+    {
+      "id": "edge_lin_19",
+      "from_node": "lin_nx_xd",
+      "to_node": "lin_strict_rwx_ro_after_init",
+      "relation": "evolved_into",
+      "rationale": "Generalized NX/RO page permissions into strict kernel/module W^X and post-init immutability.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_20",
+      "from_node": "lin_kspp_founding",
+      "to_node": "lin_strict_rwx_ro_after_init",
+      "relation": "hardened_by",
+      "rationale": "KSPP drove __ro_after_init and unified strict RWX defaults across mainline architectures.",
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_kernsec_kspp"
+      ]
+    },
+    {
+      "id": "edge_lin_21",
+      "from_node": "lin_kspp_founding",
+      "to_node": "lin_vmap_stack",
+      "relation": "hardened_by",
+      "rationale": "Isolated kernel thread stacks with vmalloc guard pages against silent contiguous overflow.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_22",
+      "from_node": "lin_kspp_founding",
+      "to_node": "lin_hardened_usercopy",
+      "relation": "hardened_by",
+      "rationale": "Ported PaX USERCOPY slab/stack bounds checks into mainline uaccess paths.",
+      "source_ids": [
+        "src_lin_git_usercopy"
+      ]
+    },
+    {
+      "id": "edge_lin_23",
+      "from_node": "lin_kspp_founding",
+      "to_node": "lin_slub_freelist_hardening",
+      "relation": "hardened_by",
+      "rationale": "Added SLUB freelist randomization and XOR pointer obfuscation against heap metadata attacks.",
+      "source_ids": [
+        "src_lin_git_slub"
+      ]
+    },
+    {
+      "id": "edge_lin_24",
+      "from_node": "lin_kspp_founding",
+      "to_node": "lin_randstruct_stackleak",
+      "relation": "hardened_by",
+      "rationale": "Ported PaX RANDSTRUCT and STACKLEAK compiler plugins into mainline Linux.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_25",
+      "from_node": "lin_randstruct_stackleak",
+      "to_node": "lin_init_on_alloc_zero_regs",
+      "relation": "evolved_into",
+      "rationale": "Expanded stack clearing into universal compiler stack/register zeroing and heap/page auto-zeroing.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_26",
+      "from_node": "lin_hardened_usercopy",
+      "to_node": "lin_fortify_counted_by",
+      "relation": "evolved_into",
+      "rationale": "Complemented runtime uaccess checks with compile-time FORTIFY_SOURCE and __counted_by FAM bounds.",
+      "source_ids": [
+        "src_lin_git_fortify"
+      ]
+    },
+    {
+      "id": "edge_lin_27",
+      "from_node": "lin_slub_freelist_hardening",
+      "to_node": "lin_slab_buckets_random_kmalloc",
+      "relation": "evolved_into",
+      "rationale": "Moved beyond freelist obfuscation to randomized kmalloc pools and deterministic kmem_buckets isolation.",
+      "source_ids": [
+        "src_lin_git_slub",
+        "src_lin_lwn_slab_buckets"
+      ]
+    },
+    {
+      "id": "edge_lin_28",
+      "from_node": "lin_strict_rwx_ro_after_init",
+      "to_node": "lin_pku_pks",
+      "relation": "evolved_into",
+      "rationale": "Explored hardware protection keys for fast memory-domain switching, succeeding in userspace PKU while PKS stalled.",
+      "source_ids": [
+        "src_lin_doc_pkeys"
+      ]
+    },
+    {
+      "id": "edge_lin_29",
+      "from_node": "lin_kaslr",
+      "to_node": "lin_kpti_kaiser",
+      "relation": "hardened_by",
+      "rationale": "KAISER/KPTI isolated kernel page tables from user space to protect KASLR and defeat Meltdown.",
+      "source_ids": [
+        "src_lin_kaiser_paper",
+        "src_lin_doc_pti"
+      ]
+    },
+    {
+      "id": "edge_lin_30",
+      "from_node": "lin_kpti_kaiser",
+      "to_node": "lin_memfd_secret",
+      "relation": "evolved_into",
+      "rationale": "Inverted page-table isolation by unmapping secret user RAM from the kernel direct map.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_31",
+      "from_node": "lin_kpti_kaiser",
+      "to_node": "lin_speculative_mitigations",
+      "relation": "evolved_into",
+      "rationale": "Broadened transient-execution defenses from Meltdown page isolation to branch/buffer/return speculation mitigations.",
+      "source_ids": [
+        "src_lin_doc_spectre",
+        "src_lin_doc_its"
+      ]
+    },
+    {
+      "id": "edge_lin_32",
+      "from_node": "lin_smep_smap_pan_pxn",
+      "to_node": "lin_arm64_pac_bti_scs",
+      "relation": "evolved_into",
+      "rationale": "Extended ARM64 supervisor isolation to hardware return signing (PAC), landing pads (BTI), and shadow call stacks.",
+      "source_ids": [
+        "src_lin_doc_arm64_pac"
+      ]
+    },
+    {
+      "id": "edge_lin_33",
+      "from_node": "lin_kspp_founding",
+      "to_node": "lin_kcfi",
+      "relation": "hardened_by",
+      "rationale": "Adopted non-LTO Clang KCFI forward-edge type checking as mainline Linux's portable kernel CFI.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "edge_lin_34",
+      "from_node": "lin_kcfi",
+      "to_node": "lin_fineibt_bhi",
+      "relation": "hardware_enabled_by",
+      "rationale": "Fused KCFI type hashes and arity metadata with Intel CET IBT landing pads to form FineIBT and FineIBT-BHI.",
+      "source_ids": [
+        "src_lin_git_cfi",
+        "src_lin_lwn_fineibt_hole"
+      ]
+    },
+    {
+      "id": "edge_lin_35",
+      "from_node": "lin_arm64_pac_bti_scs",
+      "to_node": "lin_hw_cfi_lass_fred",
+      "relation": "evolved_into",
+      "rationale": "Progressed from software SCS and per-arch stubs to hardware shadow stacks (x86 SHSTK, ARM64 GCS, RISC-V Zicfiss) plus FRED/LASS.",
+      "source_ids": [
+        "src_lin_doc_arm64_gcs",
+        "src_lin_doc_x86_shstk",
+        "src_lin_doc_riscv_cfi"
+      ]
+    },
+    {
+      "id": "edge_lin_36",
+      "from_node": "lin_kpti_kaiser",
+      "to_node": "lin_hw_cfi_lass_fred",
+      "relation": "hardware_enabled_by",
+      "rationale": "Intel LASS enforces pre-page-walk user/kernel half-space isolation directly in hardware.",
+      "source_ids": [
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "edge_lin_37",
+      "from_node": "lin_kspp_founding",
+      "to_node": "lin_rust_for_linux",
+      "relation": "evolved_into",
+      "rationale": "Escalated from incremental C mitigations to compile-time memory safety via Rust abstractions and drivers.",
+      "source_ids": [
+        "src_lin_doc_rust",
+        "src_lin_rust_site"
+      ]
+    },
+    {
+      "id": "edge_lin_38",
+      "from_node": "lin_kasan_kfence",
+      "to_node": "lin_rust_for_linux",
+      "relation": "evolved_into",
+      "rationale": "Shifted from runtime/sampling bug detection in C to compile-time elimination of OOB/UAF in new drivers.",
+      "source_ids": [
+        "src_lin_doc_rust",
+        "src_lin_doc_kasan"
+      ]
+    }
+  ],
+  "cross_links": [
+    {
+      "id": "xlink_lin_01",
+      "from_node": "anc_unix_v6_dac_setuid",
+      "to_node": "lin_monolithic_dac_root",
+      "relation": "inspired",
+      "year": 1991,
+      "rationale": "Linux inherited UNIX's flat ring-0 C kernel and UID/GID discretionary security model.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "xlink_lin_02",
+      "from_node": "pax_pageexec_segmexec",
+      "to_node": "obsd_wx",
+      "relation": "architectural_parallel",
+      "year": 2003,
+      "rationale": "PaX software NX/MPROTECT and OpenBSD W^X independently attacked code-injection on non-NX hardware.",
+      "source_ids": [
+        "src_lin_pax_pageexec"
+      ]
+    },
+    {
+      "id": "xlink_lin_03",
+      "from_node": "pax_aslr",
+      "to_node": "nbsd_pax",
+      "relation": "ported_from",
+      "year": 2006,
+      "rationale": "NetBSD directly integrated PaX MPROTECT, ASLR, and Segvguard into its mainline kernel.",
+      "source_ids": [
+        "src_lin_pax_aslr"
+      ]
+    },
+    {
+      "id": "xlink_lin_04",
+      "from_node": "lin_lsm_framework",
+      "to_node": "fbsd_mac_framework",
+      "relation": "architectural_parallel",
+      "year": 2002,
+      "rationale": "Linux LSM and FreeBSD MAC Framework emerged concurrently as pluggable mandatory access control hook layers.",
+      "source_ids": [
+        "src_lin_usenix_lsm"
+      ]
+    },
+    {
+      "id": "xlink_lin_05",
+      "from_node": "lin_lsm_framework",
+      "to_node": "xnu_macf_seatbelt",
+      "relation": "contrasts_with",
+      "year": 2007,
+      "rationale": "Linux federated multiple distro MACs over LSM while XNU unified around mandatory Seatbelt profiles.",
+      "source_ids": [
+        "src_lin_doc_lsm"
+      ]
+    },
+    {
+      "id": "xlink_lin_06",
+      "from_node": "obsd_pledge",
+      "to_node": "lin_landlock_lsm",
+      "relation": "inspired",
+      "year": 2021,
+      "rationale": "Landlock brought OpenBSD pledge/unveil-style unprivileged self-sandboxing into mainline Linux.",
+      "source_ids": [
+        "src_lin_doc_landlock"
+      ]
+    },
+    {
+      "id": "xlink_lin_07",
+      "from_node": "fbsd_capsicum",
+      "to_node": "lin_seccomp_bpf",
+      "relation": "contrasts_with",
+      "year": 2012,
+      "rationale": "seccomp-bpf filters raw syscall numbers/scalars whereas Capsicum enforces capability-rights on file descriptors.",
+      "source_ids": [
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "xlink_lin_08",
+      "from_node": "obsd_karl",
+      "to_node": "lin_kaslr",
+      "relation": "contrasts_with",
+      "year": 2020,
+      "rationale": "OpenBSD relinks kernel objects per boot (KARL), whereas Linux abandoned FG-KASLR over livepatch and measured-boot conflicts.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "xlink_lin_09",
+      "from_node": "xnu_kalloc_type",
+      "to_node": "lin_slab_buckets_random_kmalloc",
+      "relation": "competitive_response",
+      "year": 2024,
+      "rationale": "Linux SLAB_BUCKETS and RANDOM_KMALLOC_CACHES partially address cross-cache UAF solved compiler-wide by XNU kalloc_type and Zone Sequestering.",
+      "source_ids": [
+        "src_lin_lwn_slab_buckets",
+        "src_lin_lwn_slab_virtual"
+      ]
+    },
+    {
+      "id": "xlink_lin_10",
+      "from_node": "xnu_fbounds_safety",
+      "to_node": "lin_fortify_counted_by",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Both XNU -fbounds-safety and Linux __counted_by + FORTIFY_SOURCE retrofit dynamic bounds metadata onto C structures.",
+      "source_ids": [
+        "src_lin_git_fortify"
+      ]
+    },
+    {
+      "id": "xlink_lin_11",
+      "from_node": "xnu_aprr_sprr_gxf",
+      "to_node": "lin_pku_pks",
+      "relation": "contrasts_with",
+      "year": 2022,
+      "rationale": "Apple built PPL/SPTM around custom APRR/SPRR hardware domains while Linux declined Intel PKS over cross-arch API complexity.",
+      "source_ids": [
+        "src_lin_doc_pkeys"
+      ]
+    },
+    {
+      "id": "xlink_lin_12",
+      "from_node": "xnu_pac_hardened_cfi",
+      "to_node": "lin_fineibt_bhi",
+      "relation": "contrasts_with",
+      "year": 2023,
+      "rationale": "XNU enforces custom-diversified ARM64e PAC across code and data pointers, whereas Linux pairs compiler KCFI with commodity IBT/BTI.",
+      "source_ids": [
+        "src_lin_git_cfi",
+        "src_lin_doc_arm64_pac"
+      ]
+    },
+    {
+      "id": "xlink_lin_13",
+      "from_node": "xnu_mie_emte",
+      "to_node": "lin_rust_for_linux",
+      "relation": "contrasts_with",
+      "year": 2025,
+      "rationale": "XNU defends C/C++ with always-on synchronous Apple MIE silicon tagging, whereas Linux shifts new drivers toward compile-time Rust memory safety on commodity CPUs.",
+      "source_ids": [
+        "src_lin_doc_rust",
+        "src_lin_doc_arm64_mte"
+      ]
+    },
+    {
+      "id": "xlink_lin_14",
+      "from_node": "cheri_cheriabi_purecap",
+      "to_node": "lin_rust_for_linux",
+      "relation": "contrasts_with",
+      "year": 2024,
+      "rationale": "CHERI enforces deterministic bounds and provenance in tagged hardware capabilities even for C, whereas Rust-for-Linux enforces safety statically in the compiler without ISA changes.",
+      "source_ids": [
+        "src_lin_doc_rust"
+      ]
+    },
+    {
+      "id": "xlink_lin_15",
+      "from_node": "xnu_ssv_merkle",
+      "to_node": "lin_ipe_lsm",
+      "relation": "architectural_parallel",
+      "year": 2024,
+      "rationale": "Linux IPE's dm-verity/fs-verity execution gating parallels Apple SSV's cryptographic root-volume verification for immutable systems.",
+      "source_ids": [
+        "src_lin_doc_ipe"
+      ]
+    },
+    {
+      "id": "xlink_lin_16",
+      "from_node": "xnu_sptm",
+      "to_node": "lin_lockdown_lsm",
+      "relation": "contrasts_with",
+      "year": 2024,
+      "rationale": "Apple SPTM (GL2) and Windows HVCI (VTL1) enforce kernel immutability from below the kernel, whereas Linux Lockdown/STRICT_RWX remain inside ring-0.",
+      "source_ids": [
+        "src_lin_git_lockdown"
+      ]
+    },
+    {
+      "id": "xlink_lin_17",
+      "from_node": "fbsd_jails",
+      "to_node": "lin_userns_paradox",
+      "relation": "contrasts_with",
+      "year": 2013,
+      "rationale": "FreeBSD Jails require host root creation, whereas Linux unprivileged user namespaces broaden kernel attack surface to unprivileged local users.",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "clm_lin_01",
+      "node_id": "lin_monolithic_dac_root",
+      "statement": "Linux originated in 1991 as a monolithic ring-0 C kernel using POSIX UID/GID discretionary access control across a shared supervisor address space.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_02",
+      "node_id": "lin_posix_capabilities",
+      "statement": "POSIX capabilities entered mainline Linux in 2.2 (1999) and gained filesystem capability attributes in Linux 2.6.24.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_03",
+      "node_id": "lin_posix_capabilities",
+      "statement": "Linux 5.8 introduced CAP_BPF and CAP_PERFMON to decouple eBPF loading and observability from broad CAP_SYS_ADMIN privilege.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_bpf_verifier",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_04",
+      "node_id": "pax_pageexec_segmexec",
+      "statement": "PaX introduced PAGEEXEC in 2000 to emulate non-executable user memory pages on IA-32 processors lacking hardware NX bits.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_pax_pageexec"
+      ]
+    },
+    {
+      "id": "clm_lin_05",
+      "node_id": "pax_pageexec_segmexec",
+      "statement": "PaX SEGMEXEC (2002) enforced non-executable user mappings via IA-32 CS/DS segmentation and VMA mirroring alongside MPROTECT W^X checks.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_pax_segmexec",
+        "src_lin_pax_pageexec"
+      ]
+    },
+    {
+      "id": "clm_lin_06",
+      "node_id": "pax_aslr",
+      "statement": "The PaX Team coined and first implemented Address Space Layout Randomization (ASLR) in July 2001 to disrupt ret2libc code-reuse attacks.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_pax_aslr"
+      ]
+    },
+    {
+      "id": "clm_lin_07",
+      "node_id": "lin_lsm_framework",
+      "statement": "The Linux Security Modules (LSM) framework was presented at USENIX Security 2002 and merged into Linux 2.6.0 alongside SELinux.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_usenix_lsm",
+        "src_lin_doc_selinux"
+      ]
+    },
+    {
+      "id": "clm_lin_08",
+      "node_id": "lin_lsm_framework",
+      "statement": "AppArmor merged in Linux 2.6.36 (2010) and Yama ptrace-scope confinement merged in Linux 3.4 (2012) as mainline LSMs.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_apparmor",
+        "src_lin_doc_yama"
+      ]
+    },
+    {
+      "id": "clm_lin_09",
+      "node_id": "lin_lsm_framework",
+      "statement": "Linux 5.1 standardized ordered LSM stacking via CONFIG_LSM and the lsm= boot parameter, followed by BPF LSM hooks in Linux 5.7.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_doc_lsm"
+      ]
+    },
+    {
+      "id": "clm_lin_10",
+      "node_id": "pax_kernexec_uderef",
+      "statement": "PaX KERNEXEC (2003) enforced read-only kernel code and prevented ring-0 execution of user-space pages prior to hardware SMEP.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_pax_kernexec"
+      ]
+    },
+    {
+      "id": "clm_lin_11",
+      "node_id": "pax_kernexec_uderef",
+      "statement": "PaX UDEREF (2006) prevented implicit kernel dereferencing of userland pointers years before Intel SMAP and ARM PAN silicon.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_pax_uderef"
+      ]
+    },
+    {
+      "id": "clm_lin_12",
+      "node_id": "lin_nx_xd",
+      "statement": "Mainline Linux integrated hardware x86 NX/XD page-table bit 63 enforcement in Linux 2.6.8 (2004).",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_13",
+      "node_id": "lin_seccomp_strict",
+      "statement": "Andrea Arcangeli's strict seccomp mode merged in Linux 2.6.12 (2005), limiting confined tasks to read, write, _exit, and sigreturn.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "clm_lin_14",
+      "node_id": "lin_smep_smap_pan_pxn",
+      "statement": "Linux added Intel SMEP support in 3.0 (2011) and SMAP support with STAC/CLAC uaccess brackets in 3.7 (2012).",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_15",
+      "node_id": "lin_smep_smap_pan_pxn",
+      "statement": "Linux enabled ARM Privileged Execute-Never (PXN) in 3.7 and ARMv8.1 Privileged Access Never (PAN) in Linux 4.3.",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_arm_arm",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_16",
+      "node_id": "lin_seccomp_bpf",
+      "statement": "seccomp-bpf merged in Linux 3.5 (2012), enabling unprivileged programmable cBPF syscall filtering when combined with PR_SET_NO_NEW_PRIVS.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "clm_lin_17",
+      "node_id": "lin_seccomp_bpf",
+      "statement": "Because seccomp-bpf filters cannot safely dereference user memory pointers, semantic path confinement requires pairing with an LSM such as Landlock.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_seccomp",
+        "src_lin_doc_landlock"
+      ]
+    },
+    {
+      "id": "clm_lin_18",
+      "node_id": "lin_userns_paradox",
+      "statement": "Unprivileged user namespaces (Linux 3.8, 2013) grant namespace-scoped capabilities that expose complex ring-0 subsystems like nf_tables to local users.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_doc_apparmor"
+      ]
+    },
+    {
+      "id": "clm_lin_19",
+      "node_id": "lin_userns_paradox",
+      "statement": "Linux 6.6 added the kernel.io_uring_disabled sysctl (0/1/2) so administrators can restrict or disable io_uring ring creation to shrink attack surface.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_20",
+      "node_id": "lin_kaslr",
+      "statement": "x86 KASLR (CONFIG_RANDOMIZE_BASE) merged in Linux 3.14 (2014) and memory-region randomization (CONFIG_RANDOMIZE_MEMORY) followed in Linux 4.7.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_21",
+      "node_id": "lin_kaslr",
+      "statement": "Function-Granular KASLR (FG-KASLR, proposed 2020) stalled unmerged upstream due to i-cache overhead, livepatching/measured-boot incompatibility, and side-channel exposure.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_kaiser_paper"
+      ]
+    },
+    {
+      "id": "clm_lin_22",
+      "node_id": "lin_kspp_founding",
+      "statement": "Kees Cook launched the Kernel Self Protection Project (KSPP) in November 2015 to upstream PaX-inspired bug-class mitigations into mainline Linux.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_kernsec_kspp",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_23",
+      "node_id": "pax_rap_autoslab",
+      "statement": "PaX RAP (H2HC 2015) combined compiler-inserted function type-hash checks with return-address encryption prior to mainline Clang KCFI.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_pax_rap"
+      ]
+    },
+    {
+      "id": "clm_lin_24",
+      "node_id": "pax_rap_autoslab",
+      "statement": "grsecurity halted public kernel patch releases in April 2017 and introduced compiler-driven AUTOSLAB type-based slab isolation in 2020.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_grsec_autoslab",
+        "src_lin_pax_rap"
+      ]
+    },
+    {
+      "id": "clm_lin_25",
+      "node_id": "lin_kasan_kfence",
+      "statement": "KASAN merged in Linux 4.0 (2015) and added ARM64 MTE hardware-tag mode (CONFIG_KASAN_HW_TAGS) in Linux 5.11 (2021).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_kasan",
+        "src_lin_doc_arm64_mte"
+      ]
+    },
+    {
+      "id": "clm_lin_26",
+      "node_id": "lin_kasan_kfence",
+      "statement": "KFENCE merged in Linux 5.12 (2021) as a production-grade sampling memory-error detector using guard-paged slab slots.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_doc_kfence"
+      ]
+    },
+    {
+      "id": "clm_lin_27",
+      "node_id": "lin_strict_rwx_ro_after_init",
+      "statement": "Linux 4.6 introduced __ro_after_init to transition boot-initialized structures such as LSM hook tables into read-only pages.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_kernsec_kspp"
+      ]
+    },
+    {
+      "id": "clm_lin_28",
+      "node_id": "lin_strict_rwx_ro_after_init",
+      "statement": "Linux 4.11 standardized kernel and module W^X page-permission enforcement under CONFIG_STRICT_KERNEL_RWX and CONFIG_STRICT_MODULE_RWX.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_29",
+      "node_id": "lin_vmap_stack",
+      "statement": "CONFIG_VMAP_STACK landed for x86-64 in Linux 4.9 (2016) and ARM64 in 4.14, placing unmapped guard pages around virtually mapped kernel stacks.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_30",
+      "node_id": "lin_hardened_usercopy",
+      "statement": "CONFIG_HARDENED_USERCOPY merged in Linux 4.8 (2016), enforcing slab-object whitelist and stack-frame bounds validation in copy_to_user/copy_from_user.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_usercopy",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_31",
+      "node_id": "lin_slub_freelist_hardening",
+      "statement": "CONFIG_SLAB_FREELIST_RANDOM merged in Linux 4.8 (2016) to shuffle new SLUB freelists using Fisher-Yates permutations.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_git_slub"
+      ]
+    },
+    {
+      "id": "clm_lin_32",
+      "node_id": "lin_slub_freelist_hardening",
+      "statement": "CONFIG_SLAB_FREELIST_HARDENED merged in Linux 4.14 (2017) to XOR-obfuscate SLUB freelist pointers with a per-cache secret and pointer address.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_slub",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_33",
+      "node_id": "lin_pku_pks",
+      "statement": "Linux 4.9 added userspace Memory Protection Keys (PKU / pkeys) leveraging x86 PKRU for fast per-thread domain permissions.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_pkeys",
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "clm_lin_34",
+      "node_id": "lin_pku_pks",
+      "statement": "Intel Protection Keys Supervisor (PKS) patch series stalled unmerged in mainline Linux in 2022 due to in-kernel API complexity and narrow subsystem demand.",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_intel_sdm",
+        "src_lin_doc_pkeys"
+      ]
+    },
+    {
+      "id": "clm_lin_35",
+      "node_id": "lin_randstruct_stackleak",
+      "statement": "RANDSTRUCT structure-layout randomization merged via GCC plugin in Linux 4.13 (2017) after PaX's compiler plugin design.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_kernsec_kspp"
+      ]
+    },
+    {
+      "id": "clm_lin_36",
+      "node_id": "lin_randstruct_stackleak",
+      "statement": "STACKLEAK merged in Linux 4.20 (2018), tracking kernel stack depth and poisoning used frames before returning to userspace.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_37",
+      "node_id": "lin_kpti_kaiser",
+      "statement": "Kernel Page-Table Isolation (KPTI) derived from Gruss et al.'s KAISER (ESSoS 2017) and merged in Linux 4.15 (2018) to mitigate Meltdown (CVE-2017-5754).",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_kaiser_paper",
+        "src_lin_doc_pti"
+      ]
+    },
+    {
+      "id": "clm_lin_38",
+      "node_id": "lin_kpti_kaiser",
+      "statement": "Linux 6.9 standardized x86 hardware-vulnerability toggles under the CONFIG_MITIGATION_ prefix, renaming CONFIG_PAGE_TABLE_ISOLATION to CONFIG_MITIGATION_PAGE_TABLE_ISOLATION.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_doc_pti"
+      ]
+    },
+    {
+      "id": "clm_lin_39",
+      "node_id": "lin_speculative_mitigations",
+      "statement": "Linux adopted Paul Turner's Retpoline thunk in 2018 alongside IBRS/eIBRS, IBPB, and STIBP to mitigate Spectre v2 branch-target injection.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_retpoline_lkml",
+        "src_lin_doc_spectre"
+      ]
+    },
+    {
+      "id": "clm_lin_40",
+      "node_id": "lin_speculative_mitigations",
+      "statement": "Mainline Linux added layered microarchitectural mitigations for L1TF, MDS/TAA (VERW clearing), AMD SRSO, Intel RFDS, and Branch History Injection (BHI_DIS_S).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_l1tf",
+        "src_lin_doc_mds",
+        "src_lin_doc_srso",
+        "src_lin_doc_rfds",
+        "src_lin_doc_spectre"
+      ]
+    },
+    {
+      "id": "clm_lin_41",
+      "node_id": "lin_speculative_mitigations",
+      "statement": "Linux added kernel and microcode mitigations for Indirect Target Selection (ITS, CVE-2024-28956) affecting pre-Alder Lake eIBRS Intel CPUs.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_its",
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "clm_lin_42",
+      "node_id": "lin_ebpf_verifier_hardening",
+      "statement": "Starting in Linux 4.15\u20135.1, the eBPF verifier combined abstract-interpretation bounds tracking with Spectre-v1 pointer masking and JIT constant blinding.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_bpf_verifier",
+        "src_lin_doc_spectre"
+      ]
+    },
+    {
+      "id": "clm_lin_43",
+      "node_id": "lin_ebpf_verifier_hardening",
+      "statement": "Linux 5.13 introduced CONFIG_BPF_UNPRIV_DEFAULT_OFF so distributions disable unprivileged bpf() by default to curb verifier and speculative attack surface.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_doc_bpf_verifier"
+      ]
+    },
+    {
+      "id": "clm_lin_44",
+      "node_id": "lin_init_on_alloc_zero_regs",
+      "statement": "Linux 5.3 introduced CONFIG_INIT_ON_ALLOC_DEFAULT_ON and CONFIG_INIT_ON_FREE_DEFAULT_ON to zero heap and page allocations deterministically.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_git_slub"
+      ]
+    },
+    {
+      "id": "clm_lin_45",
+      "node_id": "lin_init_on_alloc_zero_regs",
+      "statement": "Linux matured compiler stack zeroing (CONFIG_INIT_STACK_ALL_ZERO, 5.9\u20135.15) and caller-register clearing (CONFIG_ZERO_CALL_USED_REGS, 5.15).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_46",
+      "node_id": "lin_lockdown_lsm",
+      "statement": "The Kernel Lockdown LSM merged in Linux 5.4 (2019), enforcing integrity and confidentiality boundaries between UID 0 and the running kernel.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_lockdown",
+        "src_lin_doc_lsm"
+      ]
+    },
+    {
+      "id": "clm_lin_47",
+      "node_id": "lin_arm64_pac_bti_scs",
+      "statement": "Linux merged ARM64 Pointer Authentication (CONFIG_ARM64_PTR_AUTH) in Linux 5.0 (2019) and hardware BTI (CONFIG_ARM64_BTI_KERNEL) in Linux 5.8 (2020).",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_arm64_pac",
+        "src_lin_arm_arm"
+      ]
+    },
+    {
+      "id": "clm_lin_48",
+      "node_id": "lin_arm64_pac_bti_scs",
+      "statement": "CONFIG_SHADOW_CALL_STACK merged in Linux 5.8 (2020), storing ARM64 kernel return addresses on an x18-indexed software shadow stack.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_doc_arm64_pac"
+      ]
+    },
+    {
+      "id": "clm_lin_49",
+      "node_id": "lin_landlock_lsm",
+      "statement": "Landlock LSM merged in Linux 5.13 (2021) as an unprivileged stackable sandbox and expanded through ABI v4 TCP network control (6.7), v5 ioctl_dev (6.10), and v6 IPC/signal scoping (6.12).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_landlock",
+        "src_lin_doc_lsm"
+      ]
+    },
+    {
+      "id": "clm_lin_50",
+      "node_id": "lin_landlock_lsm",
+      "statement": "Landlock continued advancing through 2025\u20132026 with ABI v7 audit logging controls (6.15), v8 TSYNC cross-thread restriction (7.0), and v9 pathname Unix socket scoping (7.1).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_doc_landlock"
+      ]
+    },
+    {
+      "id": "clm_lin_51",
+      "node_id": "lin_memfd_secret",
+      "statement": "Linux 5.14 (2021) merged memfd_secret() to unmap sensitive userspace memory pages from the kernel direct map.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_52",
+      "node_id": "lin_kcfi",
+      "statement": "LTO-based CONFIG_CFI_CLANG merged in Linux 5.13 (2021), and non-LTO Kernel CFI (KCFI, -fsanitize=kcfi) replaced it in Linux 6.1 (2022).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_kspp_doc",
+        "src_lin_git_cfi"
+      ]
+    },
+    {
+      "id": "clm_lin_53",
+      "node_id": "lin_kcfi",
+      "statement": "KCFI emits inline 32-bit prototype type-hash checks before indirect calls without requiring full-kernel LTO across x86-64, ARM64, and RISC-V.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_54",
+      "node_id": "lin_fortify_counted_by",
+      "statement": "CONFIG_FORTIFY_SOURCE merged in Linux 4.13 (2017) and gained flexible-array length annotations via __counted_by in Linux 6.5 (2023).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_fortify",
+        "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "clm_lin_55",
+      "node_id": "lin_fortify_counted_by",
+      "statement": "Clang 18+ and GCC 15+ enforce __counted_by annotations inside __builtin_dynamic_object_size() and UBSAN array-bounds checks.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_git_fortify"
+      ]
+    },
+    {
+      "id": "clm_lin_56",
+      "node_id": "lin_fineibt_bhi",
+      "statement": "Intel hardware kernel IBT (CONFIG_X86_KERNEL_IBT) landed in Linux 5.18 (2022), and hybrid FineIBT combining ENDBR64 with KCFI callee-preamble checks merged in Linux 6.2 (2023).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_cfi",
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "clm_lin_57",
+      "node_id": "lin_fineibt_bhi",
+      "statement": "2025 security research (Miller et al., USENIX Security 2025; LWN 1011585) identified assembly entry-stub (entry_SYSCALL_64) and system-register weaknesses around FineIBT enforcement.",
+      "provenance_tier": "EXPLOIT_DISCLOSURE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_lwn_fineibt_hole",
+        "src_lin_usenix25_miller"
+      ]
+    },
+    {
+      "id": "clm_lin_58",
+      "node_id": "lin_fineibt_bhi",
+      "statement": "FineIBT-BHI (CONFIG_FINEIBT_BHI, cfi=fineibt+bhi) merged in Linux 6.15 (2025), using Clang -fsanitize-kcfi-arity to poison argument registers against speculative BHI bypasses.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_cfi",
+        "src_lin_lwn_fineibt_hole"
+      ]
+    },
+    {
+      "id": "clm_lin_59",
+      "node_id": "lin_slab_buckets_random_kmalloc",
+      "statement": "CONFIG_RANDOM_KMALLOC_CACHES merged in Linux 6.6 (2023), distributing generic kmalloc calls across 16 per-size caches keyed by boot seed and call-site address.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_slub",
+        "src_lin_lwn_slab_buckets"
+      ]
+    },
+    {
+      "id": "clm_lin_60",
+      "node_id": "lin_slab_buckets_random_kmalloc",
+      "statement": "CONFIG_SLAB_BUCKETS (kmem_buckets) merged in Linux 6.11 (2024) to deterministically isolate user-controlled variable-size allocations from generic kmalloc pools.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_slub",
+        "src_lin_lwn_slab_buckets"
+      ]
+    },
+    {
+      "id": "clm_lin_61",
+      "node_id": "lin_slab_buckets_random_kmalloc",
+      "statement": "Google's SLAB_VIRTUAL RFC (2023, LWN 944647) stalled upstream because MM maintainers judged its arch-specific virtual-address reservation and TLB/page-table cost too invasive.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_lwn_slab_virtual"
+      ]
+    },
+    {
+      "id": "clm_lin_62",
+      "node_id": "lin_ipe_lsm",
+      "statement": "Integrity Policy Enforcement (CONFIG_SECURITY_IPE) merged in Linux 6.12 (2024) to enforce execution policies backed by dm-verity, fs-verity, and initramfs provenance.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_ipe",
+        "src_lin_doc_lsm"
+      ]
+    },
+    {
+      "id": "clm_lin_63",
+      "node_id": "lin_hw_cfi_lass_fred",
+      "statement": "Mainline Linux added x86 User Shadow Stack (CONFIG_X86_USER_SHADOW_STACK, 6.6), x86 FRED (CONFIG_X86_FRED, 6.9), and x86 LASS (CONFIG_X86_LASS, 6.19).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_x86_shstk",
+        "src_lin_intel_fred",
+        "src_lin_intel_sdm"
+      ]
+    },
+    {
+      "id": "clm_lin_64",
+      "node_id": "lin_hw_cfi_lass_fred",
+      "statement": "ARM64 Guarded Control Stack (CONFIG_ARM64_GCS) merged in Linux 6.13 (2025) sharing the generic map_shadow_stack() and prctl shadow-stack ABI.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_arm64_gcs",
+        "src_lin_arm_arm"
+      ]
+    },
+    {
+      "id": "clm_lin_65",
+      "node_id": "lin_hw_cfi_lass_fred",
+      "statement": "RISC-V user-space CFI supporting ratified Zicfilp landing pads and Zicfiss shadow stacks merged in Linux 7.0 (2026).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_riscv_cfi",
+        "src_lin_riscv_cfi_spec"
+      ]
+    },
+    {
+      "id": "clm_lin_66",
+      "node_id": "lin_rust_for_linux",
+      "statement": "Initial CONFIG_RUST infrastructure merged in Linux 6.1 (Dec 2022), expanding across 2023\u20132026 with safe kernel::sync, folio, DMA, and DRM abstractions.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_rust",
+        "src_lin_git_rust_lib"
+      ]
+    },
+    {
+      "id": "clm_lin_67",
+      "node_id": "lin_rust_for_linux",
+      "statement": "Mainline in-tree Rust drivers reached production milestones with the ASIX AX88796B network PHY driver (Linux 6.8), NVIDIA nova-core GPU scaffolding (6.15\u20137.1), and Android Rust Binder (6.18).",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_rust_site",
+        "src_lin_doc_rust"
+      ]
+    },
+    {
+      "id": "clm_lin_68",
+      "node_id": "lin_rust_for_linux",
+      "statement": "Rust-for-Linux eliminates spatial OOB, temporal UAF, and data races inside safe driver code at compile time without requiring custom silicon or capability ISAs.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_doc_rust",
+        "src_lin_git_rust_lib"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_lin_kspp_doc",
+      "title": "Linux Kernel Documentation: Kernel Self-Protection",
+      "authors_or_org": "Linux Kernel Organization / Kees Cook",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/security/self-protection.html",
+      "locator": "Documentation/security/self-protection.rst",
+      "accessed_note": "Verified canonical mainline kernel.org docs"
+    },
+    {
+      "id": "src_lin_kernsec_kspp",
+      "title": "Kernel Self Protection Project (KSPP) Charter and Recommended Settings",
+      "authors_or_org": "Kees Cook / Openwall / Linux Foundation CII",
+      "year": 2015,
+      "source_type": "vendor_doc",
+      "url": "https://kernsec.org/wiki/index.php/Kernel_Self_Protection_Project",
+      "locator": "Kernel_Self_Protection_Project wiki index",
+      "accessed_note": "Verified KSPP founding and Kconfig guidance"
+    },
+    {
+      "id": "src_lin_pax_pageexec",
+      "title": "PaX PAGEEXEC Design and Implementation",
+      "authors_or_org": "PaX Team",
+      "year": 2000,
+      "source_type": "vendor_doc",
+      "url": "https://pax.grsecurity.net/docs/pageexec.txt",
+      "locator": "pax.grsecurity.net/docs/pageexec.txt",
+      "accessed_note": "Verified original PaX design document"
+    },
+    {
+      "id": "src_lin_pax_segmexec",
+      "title": "PaX SEGMEXEC Design and Implementation",
+      "authors_or_org": "PaX Team",
+      "year": 2002,
+      "source_type": "vendor_doc",
+      "url": "https://pax.grsecurity.net/docs/segmexec.txt",
+      "locator": "pax.grsecurity.net/docs/segmexec.txt",
+      "accessed_note": "Verified PaX IA-32 segmentation NX specification"
+    },
+    {
+      "id": "src_lin_pax_aslr",
+      "title": "PaX Address Space Layout Randomization (ASLR) Design",
+      "authors_or_org": "PaX Team",
+      "year": 2001,
+      "source_type": "vendor_doc",
+      "url": "https://pax.grsecurity.net/docs/aslr.txt",
+      "locator": "pax.grsecurity.net/docs/aslr.txt",
+      "accessed_note": "Verified original ASLR coinage and design doc"
+    },
+    {
+      "id": "src_lin_pax_kernexec",
+      "title": "PaX KERNEXEC Non-Executable Kernel Pages Design",
+      "authors_or_org": "PaX Team",
+      "year": 2003,
+      "source_type": "vendor_doc",
+      "url": "https://pax.grsecurity.net/docs/kernexec.txt",
+      "locator": "pax.grsecurity.net/docs/kernexec.txt",
+      "accessed_note": "Verified PaX KERNEXEC design doc"
+    },
+    {
+      "id": "src_lin_pax_uderef",
+      "title": "PaX UDEREF Userland Dereference Prevention",
+      "authors_or_org": "PaX Team",
+      "year": 2006,
+      "source_type": "vendor_doc",
+      "url": "https://pax.grsecurity.net/docs/uderef.txt",
+      "locator": "pax.grsecurity.net/docs/uderef.txt",
+      "accessed_note": "Verified PaX UDEREF design doc"
+    },
+    {
+      "id": "src_lin_pax_rap",
+      "title": "RAP: RIP ROP (Reuse Attack Protector)",
+      "authors_or_org": "PaX Team (H2HC 2015)",
+      "year": 2015,
+      "source_type": "conference_talk",
+      "url": "https://pax.grsecurity.net/docs/PaXTeam-H2HC15-RAP-RIP-ROP.pdf",
+      "locator": "PaXTeam-H2HC15-RAP-RIP-ROP.pdf",
+      "accessed_note": "Verified PaX RAP architectural presentation"
+    },
+    {
+      "id": "src_lin_grsec_autoslab",
+      "title": "How AUTOSLAB Changes the Memory Unsafety Game",
+      "authors_or_org": "Brad Spengler / grsecurity",
+      "year": 2020,
+      "source_type": "vendor_doc",
+      "url": "https://grsecurity.net/how_autoslab_changes_the_memory_unsafety_game",
+      "locator": "grsecurity.net AUTOSLAB technical analysis",
+      "accessed_note": "Verified grsecurity AUTOSLAB article"
+    },
+    {
+      "id": "src_lin_usenix_lsm",
+      "title": "Linux Security Modules: General Security Support for the Linux Kernel",
+      "authors_or_org": "Chris Wright, Crispin Cowan, Stephen Smalley, James Morris, Greg Kroah-Hartman",
+      "year": 2002,
+      "source_type": "academic_paper",
+      "url": "https://www.usenix.org/events/sec02/full_papers/wright/wright.pdf",
+      "locator": "11th USENIX Security Symposium (2002)",
+      "accessed_note": "Verified USENIX Security 2002 LSM paper"
+    },
+    {
+      "id": "src_lin_doc_lsm",
+      "title": "Linux Kernel Documentation: Linux Security Modules Usage and Stacking",
+      "authors_or_org": "Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/admin-guide/LSM/index.html",
+      "locator": "Documentation/admin-guide/LSM/index.rst",
+      "accessed_note": "Verified mainline LSM stacking docs"
+    },
+    {
+      "id": "src_lin_doc_selinux",
+      "title": "Linux Kernel Documentation: SELinux LSM",
+      "authors_or_org": "Linux Kernel Organization / NSA / Red Hat",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/security/SELinux.html",
+      "locator": "Documentation/security/SELinux.rst",
+      "accessed_note": "Verified mainline SELinux docs"
+    },
+    {
+      "id": "src_lin_doc_apparmor",
+      "title": "Linux Kernel Documentation: AppArmor LSM",
+      "authors_or_org": "Linux Kernel Organization / Canonical",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/security/apparmor.html",
+      "locator": "Documentation/security/apparmor.rst",
+      "accessed_note": "Verified mainline AppArmor docs"
+    },
+    {
+      "id": "src_lin_doc_yama",
+      "title": "Linux Kernel Documentation: Yama LSM",
+      "authors_or_org": "Linux Kernel Organization / Kees Cook",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/admin-guide/LSM/Yama.html",
+      "locator": "Documentation/admin-guide/LSM/Yama.rst",
+      "accessed_note": "Verified mainline Yama ptrace_scope docs"
+    },
+    {
+      "id": "src_lin_doc_landlock",
+      "title": "Linux Kernel Documentation: Landlock Unprivileged Access Control",
+      "authors_or_org": "Micka\u00ebl Sala\u00fcn / Linux Kernel Organization",
+      "year": 2026,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/security/landlock.html",
+      "locator": "Documentation/security/landlock.rst (ABI v1-v9+)",
+      "accessed_note": "Verified mainline Landlock ABI docs"
+    },
+    {
+      "id": "src_lin_doc_ipe",
+      "title": "Linux Kernel Documentation: Integrity Policy Enforcement (IPE)",
+      "authors_or_org": "Deven Bowers / Microsoft / Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/security/ipe.html",
+      "locator": "Documentation/security/ipe.rst (Linux 6.12)",
+      "accessed_note": "Verified mainline IPE LSM docs"
+    },
+    {
+      "id": "src_lin_doc_seccomp",
+      "title": "Linux Kernel Documentation: Seccomp BPF Filter",
+      "authors_or_org": "Will Drewry / Kees Cook / Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/userspace-api/seccomp_filter.html",
+      "locator": "Documentation/userspace-api/seccomp_filter.rst",
+      "accessed_note": "Verified mainline seccomp-bpf docs"
+    },
+    {
+      "id": "src_lin_doc_bpf_verifier",
+      "title": "Linux Kernel Documentation: eBPF Verifier",
+      "authors_or_org": "Alexei Starovoitov / Daniel Borkmann / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/bpf/verifier.html",
+      "locator": "Documentation/bpf/verifier.rst",
+      "accessed_note": "Verified mainline eBPF verifier docs"
+    },
+    {
+      "id": "src_lin_doc_pti",
+      "title": "Linux Kernel Documentation: x86 Page Table Isolation (PTI)",
+      "authors_or_org": "Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/arch/x86/pti.html",
+      "locator": "Documentation/arch/x86/pti.rst",
+      "accessed_note": "Verified mainline x86 PTI docs"
+    },
+    {
+      "id": "src_lin_kaiser_paper",
+      "title": "KASLR is Dead: Long Live KASLR (KAISER)",
+      "authors_or_org": "Daniel Gruss, Moritz Lipp, Michael Schwarz, Richard Fellner, Cl\u00e9mentine Maurice, Stefan Mangard",
+      "year": 2017,
+      "source_type": "academic_paper",
+      "url": "https://doi.org/10.1007/978-3-319-62105-0_11",
+      "locator": "ESSoS 2017, DOI 10.1007/978-3-319-62105-0_11",
+      "accessed_note": "Verified KAISER peer-reviewed paper"
+    },
+    {
+      "id": "src_lin_retpoline_lkml",
+      "title": "Retpoline: A Software Construct for Preventing Branch-Target-Injection",
+      "authors_or_org": "Paul Turner / Google",
+      "year": 2018,
+      "source_type": "rfc_spec",
+      "url": "https://lkml.org/lkml/2018/1/3/780",
+      "locator": "LKML 2018/1/3/780",
+      "accessed_note": "Verified Retpoline upstream proposal"
+    },
+    {
+      "id": "src_lin_doc_spectre",
+      "title": "Linux Kernel Documentation: Spectre Side Channels and BHI Mitigations",
+      "authors_or_org": "Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/admin-guide/hw-vuln/spectre.html",
+      "locator": "Documentation/admin-guide/hw-vuln/spectre.rst",
+      "accessed_note": "Verified Spectre/BHI kernel docs"
+    },
+    {
+      "id": "src_lin_doc_l1tf",
+      "title": "Linux Kernel Documentation: L1TF \u2014 L1 Terminal Fault",
+      "authors_or_org": "Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/admin-guide/hw-vuln/l1tf.html",
+      "locator": "Documentation/admin-guide/hw-vuln/l1tf.rst",
+      "accessed_note": "Verified L1TF mitigation docs"
+    },
+    {
+      "id": "src_lin_doc_mds",
+      "title": "Linux Kernel Documentation: Microarchitectural Data Sampling (MDS)",
+      "authors_or_org": "Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/admin-guide/hw-vuln/mds.html",
+      "locator": "Documentation/admin-guide/hw-vuln/mds.rst",
+      "accessed_note": "Verified MDS/TAA mitigation docs"
+    },
+    {
+      "id": "src_lin_doc_srso",
+      "title": "Linux Kernel Documentation: Speculative Return Stack Overflow (SRSO)",
+      "authors_or_org": "Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/admin-guide/hw-vuln/srso.html",
+      "locator": "Documentation/admin-guide/hw-vuln/srso.rst",
+      "accessed_note": "Verified AMD SRSO mitigation docs"
+    },
+    {
+      "id": "src_lin_doc_rfds",
+      "title": "Linux Kernel Documentation: Register File Data Sampling (RFDS)",
+      "authors_or_org": "Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/admin-guide/hw-vuln/reg-file-data-sampling.html",
+      "locator": "Documentation/admin-guide/hw-vuln/reg-file-data-sampling.rst",
+      "accessed_note": "Verified RFDS mitigation docs"
+    },
+    {
+      "id": "src_lin_doc_its",
+      "title": "Linux Kernel Documentation: Indirect Target Selection (ITS / CVE-2024-28956)",
+      "authors_or_org": "Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "cve_advisory",
+      "url": "https://docs.kernel.org/admin-guide/hw-vuln/indirect-target-selection.html",
+      "locator": "Documentation/admin-guide/hw-vuln/indirect-target-selection.rst (CVE-2024-28956)",
+      "accessed_note": "Verified ITS kernel documentation"
+    },
+    {
+      "id": "src_lin_doc_kasan",
+      "title": "Linux Kernel Documentation: Kernel Address Sanitizer (KASAN)",
+      "authors_or_org": "Andrey Ryabinin / Andrey Konovalov / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/dev-tools/kasan.html",
+      "locator": "Documentation/dev-tools/kasan.rst",
+      "accessed_note": "Verified KASAN SW and HW-tags MTE docs"
+    },
+    {
+      "id": "src_lin_doc_kfence",
+      "title": "Linux Kernel Documentation: Kernel Electric-Fence (KFENCE)",
+      "authors_or_org": "Alexander Potapenko / Marco Elver / Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/dev-tools/kfence.html",
+      "locator": "Documentation/dev-tools/kfence.rst",
+      "accessed_note": "Verified KFENCE sampling detector docs"
+    },
+    {
+      "id": "src_lin_doc_pkeys",
+      "title": "Linux Kernel Documentation: Memory Protection Keys (PKU)",
+      "authors_or_org": "Dave Hansen / Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/core-api/protection-keys.html",
+      "locator": "Documentation/core-api/protection-keys.rst",
+      "accessed_note": "Verified mainline PKU documentation"
+    },
+    {
+      "id": "src_lin_doc_x86_shstk",
+      "title": "Linux Kernel Documentation: x86 Control-flow Enforcement Technology Shadow Stack",
+      "authors_or_org": "Rick Edgecombe / Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/arch/x86/shstk.html",
+      "locator": "Documentation/arch/x86/shstk.rst (Linux 6.6)",
+      "accessed_note": "Verified x86 user shadow stack docs"
+    },
+    {
+      "id": "src_lin_doc_arm64_pac",
+      "title": "Linux Kernel Documentation: Pointer Authentication in AArch64 Linux",
+      "authors_or_org": "Mark Rutland / Kristina Martsenko / Linux Kernel Organization",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/arch/arm64/pointer-authentication.html",
+      "locator": "Documentation/arch/arm64/pointer-authentication.rst",
+      "accessed_note": "Verified ARM64 PAC Linux kernel docs"
+    },
+    {
+      "id": "src_lin_doc_arm64_mte",
+      "title": "Linux Kernel Documentation: Memory Tagging Extension (MTE) in AArch64 Linux",
+      "authors_or_org": "Catalin Marinas / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/arch/arm64/memory-tagging-extension.html",
+      "locator": "Documentation/arch/arm64/memory-tagging-extension.rst",
+      "accessed_note": "Verified ARM64 MTE Linux kernel docs"
+    },
+    {
+      "id": "src_lin_doc_arm64_gcs",
+      "title": "Linux Kernel Documentation: Guarded Control Stack (GCS) on AArch64",
+      "authors_or_org": "Mark Brown / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/arch/arm64/gcs.html",
+      "locator": "Documentation/arch/arm64/gcs.rst (Linux 6.13)",
+      "accessed_note": "Verified ARM64 GCS Linux 6.13 docs"
+    },
+    {
+      "id": "src_lin_doc_riscv_cfi",
+      "title": "Linux Kernel Documentation: RISC-V Zicfilp and Zicfiss CFI Support",
+      "authors_or_org": "Deepak Gupta / Linux Kernel Organization",
+      "year": 2026,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/arch/riscv/zicfilp.html",
+      "locator": "Documentation/arch/riscv/zicfilp.rst & zicfiss.rst (Linux 7.0)",
+      "accessed_note": "Verified RISC-V CFI Linux 7.0 docs"
+    },
+    {
+      "id": "src_lin_doc_rust",
+      "title": "Linux Kernel Documentation: Rust Support",
+      "authors_or_org": "Miguel Ojeda / Alex Gaynor / Rust for Linux",
+      "year": 2026,
+      "source_type": "kernel_source",
+      "url": "https://docs.kernel.org/rust/index.html",
+      "locator": "Documentation/rust/index.rst",
+      "accessed_note": "Verified mainline Rust-for-Linux kernel docs"
+    },
+    {
+      "id": "src_lin_rust_site",
+      "title": "Rust for Linux Project Reference and Driver Status",
+      "authors_or_org": "Rust for Linux Maintainers",
+      "year": 2026,
+      "source_type": "vendor_doc",
+      "url": "https://rust-for-linux.com/",
+      "locator": "rust-for-linux.com upstream driver tracker",
+      "accessed_note": "Verified Rust Binder (6.18), Nova (6.15), PHY (6.8)"
+    },
+    {
+      "id": "src_lin_lwn_slab_virtual",
+      "title": "Prevent cross-cache attacks in the SLUB allocator (SLAB_VIRTUAL)",
+      "authors_or_org": "LWN.net / Matteo Rizzo & Jann Horn",
+      "year": 2023,
+      "source_type": "rfc_spec",
+      "url": "https://lwn.net/Articles/944647/",
+      "locator": "LWN Article 944647",
+      "accessed_note": "Verified exact LWN article title and ID"
+    },
+    {
+      "id": "src_lin_lwn_slab_buckets",
+      "title": "Per-call-site slab caches for heap-spraying protection",
+      "authors_or_org": "LWN.net / Jonathan Corbet",
+      "year": 2024,
+      "source_type": "rfc_spec",
+      "url": "https://lwn.net/Articles/986174/",
+      "locator": "LWN Article 986174",
+      "accessed_note": "Verified exact LWN article title and ID"
+    },
+    {
+      "id": "src_lin_lwn_fineibt_hole",
+      "title": "A hole in FineIBT protection",
+      "authors_or_org": "LWN.net / Jonathan Corbet",
+      "year": 2025,
+      "source_type": "cve_advisory",
+      "url": "https://lwn.net/Articles/1011585/",
+      "locator": "LWN Article 1011585",
+      "accessed_note": "Verified exact LWN article title and ID"
+    },
+    {
+      "id": "src_lin_usenix25_miller",
+      "title": "System Register Hijacking: Compromising Kernel Integrity By Turning System Registers Against the System",
+      "authors_or_org": "Jennifer Miller et al. (Arizona State University)",
+      "year": 2025,
+      "source_type": "academic_paper",
+      "url": "https://www.usenix.org/conference/usenixsecurity25/presentation/miller",
+      "locator": "USENIX Security 2025",
+      "accessed_note": "Verified USENIX Security 2025 publication"
+    },
+    {
+      "id": "src_lin_intel_sdm",
+      "title": "Intel 64 and IA-32 Architectures Software Developer Manuals",
+      "authors_or_org": "Intel Corporation",
+      "year": 2025,
+      "source_type": "isa_manual",
+      "url": "https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html",
+      "locator": "Vol. 3A/3B: NX, SMEP, SMAP, CET, PKU, LASS, SPEC_CTRL",
+      "accessed_note": "Verified Intel SDM canonical landing page"
+    },
+    {
+      "id": "src_lin_intel_fred",
+      "title": "Flexible Return and Event Delivery (FRED) Architecture Specification",
+      "authors_or_org": "Intel Corporation",
+      "year": 2023,
+      "source_type": "isa_manual",
+      "url": "https://cdrdv2.intel.com/v1/dl/getContent/678938",
+      "locator": "Intel Doc 678938 (FRED / ERETU / ERETS / LKGS)",
+      "accessed_note": "Verified Intel FRED specification URL"
+    },
+    {
+      "id": "src_lin_arm_arm",
+      "title": "Arm Architecture Reference Manual for A-profile Architecture",
+      "authors_or_org": "Arm Limited",
+      "year": 2025,
+      "source_type": "isa_manual",
+      "url": "https://developer.arm.com/documentation/ddi0487/latest/",
+      "locator": "DDI 0487: PXN, PAN, PAC, BTI, MTE, FEAT_GCS",
+      "accessed_note": "Verified Arm DDI 0487 canonical URL"
+    },
+    {
+      "id": "src_lin_riscv_cfi_spec",
+      "title": "RISC-V Control-Flow Integrity (Zicfilp and Zicfiss) Ratified Specification",
+      "authors_or_org": "RISC-V International",
+      "year": 2024,
+      "source_type": "isa_manual",
+      "url": "https://github.com/riscv/riscv-cfi",
+      "locator": "Ratified June 2024 (Zicfilp / Zicfiss)",
+      "accessed_note": "Verified RISC-V CFI spec repository"
+    },
+    {
+      "id": "src_lin_git_slub",
+      "title": "Linux Mainline Source: SLUB Allocator and Bucket/Randomization Infrastructure",
+      "authors_or_org": "Linus Torvalds / Vlastimil Babka / Kees Cook",
+      "year": 2026,
+      "source_type": "kernel_source",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/mm/slub.c",
+      "locator": "mm/slub.c (kmem_buckets, kmalloc_caches, freelist_ptr)",
+      "accessed_note": "Verified Torvalds mainline tree path"
+    },
+    {
+      "id": "src_lin_git_usercopy",
+      "title": "Linux Mainline Source: Hardened Usercopy Bounds Validation",
+      "authors_or_org": "Kees Cook / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/mm/usercopy.c",
+      "locator": "mm/usercopy.c (__check_object_size)",
+      "accessed_note": "Verified Torvalds mainline tree path"
+    },
+    {
+      "id": "src_lin_git_fortify",
+      "title": "Linux Mainline Source: FORTIFY_SOURCE and __counted_by Integration",
+      "authors_or_org": "Kees Cook / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/include/linux/fortify-string.h",
+      "locator": "include/linux/fortify-string.h & compiler_attributes.h",
+      "accessed_note": "Verified Torvalds mainline tree path"
+    },
+    {
+      "id": "src_lin_git_cfi",
+      "title": "Linux Mainline Source: x86 Alternatives, FineIBT and FineIBT-BHI Patching",
+      "authors_or_org": "Peter Zijlstra / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/arch/x86/kernel/alternative.c",
+      "locator": "arch/x86/kernel/alternative.c & arch/x86/Kconfig",
+      "accessed_note": "Verified Torvalds mainline tree path"
+    },
+    {
+      "id": "src_lin_git_lockdown",
+      "title": "Linux Mainline Source: Kernel Lockdown LSM",
+      "authors_or_org": "Matthew Garrett / David Howells / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/security/lockdown/lockdown.c",
+      "locator": "security/lockdown/lockdown.c",
+      "accessed_note": "Verified Torvalds mainline tree path"
+    },
+    {
+      "id": "src_lin_git_rust_lib",
+      "title": "Linux Mainline Source: Rust Kernel Crate Entry Point",
+      "authors_or_org": "Miguel Ojeda / Rust for Linux",
+      "year": 2026,
+      "source_type": "kernel_source",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/rust/kernel/lib.rs",
+      "locator": "rust/kernel/lib.rs",
+      "accessed_note": "Verified Torvalds mainline tree path"
+    }
+  ]
+}
