@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kernel Hardening Atlas (1965–2026) — Archival Systems Exhibition</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23F6F3EC'/%3E%3Cpolygon points='11,3 19,12 11,21 3,12' fill='none' stroke='%234A2CC4' stroke-width='2'/%3E%3Cpolygon points='11,7 15,12 11,17 7,12' fill='%234A2CC4'/%3E%3Crect x='17' y='3' width='4' height='4' fill='%234A2CC4'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/layout.css" />
+  <link rel="stylesheet" href="./styles/views.css" />
+</head>
+<body>
+  <div class="exhibition-shell">
+    <!-- Masthead: Exhibition Title, 4-Engine Formal Proof Seal & Primary Exhibition Benches -->
+    <header class="masthead">
+      <div class="masthead-brand">
+        <h1 class="masthead-title">Kernel Hardening Atlas</h1>
+        <span class="masthead-subtitle">XNU · Linux · BSD · CHERI · 1965–2026</span>
+      </div>
+
+      <div class="masthead-telemetry">
+        <div class="proof-strip" id="proof-strip" title="Four-engine formal verification status">
+          <span>Lean 4 ✓ · HOL ✓ · Z3 ✓ · TLA+ ✓</span>
+        </div>
+        <span class="corpus-stat-pill" id="corpus-stats">Loading archival corpus…</span>
+      </div>
+
+      <div class="masthead-actions">
+        <button type="button" class="chrome-btn" id="btn-essays" title="Toggle Marie Neurath Curatorial Essays (Key E)">
+          <span>Curatorial Essays</span>
+          <span class="kbd-hint">E</span>
+        </button>
+        <button type="button" class="chrome-btn" id="btn-lab" title="Toggle Bret Victor Z3 Explorable Hardening Lab (Key L)">
+          <span>Z3 Hardening Lab</span>
+          <span class="kbd-hint">L</span>
+        </button>
+        <button type="button" class="chrome-btn" id="btn-search" title="Stuart Card Instant Quick-Search (Key /)">
+          <span>Search</span>
+          <span class="kbd-hint">/</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Row 2: Richard Saul Wurman 5-Axis LATCH Navigation + View Controls -->
+    <div class="latch-bar">
+      <nav class="latch-nav" id="latch-nav" aria-label="LATCH Exhibition Navigation"></nav>
+      <div class="view-controls" id="view-controls"></div>
+    </div>
+
+    <!-- Row 3: Jacques Bertin Semiotic Key & Live Filter Ribbon -->
+    <div class="semiotic-bar" id="semiotic-bar" aria-label="Bertin Semiotic Key and Filters"></div>
+
+    <!-- Main Exhibition Stage -->
+    <div class="stage-container">
+      <!-- Marie Neurath Guided Curatorial Essays Panel -->
+      <aside class="essays-panel is-hidden" id="essays-panel" aria-label="Curatorial Exhibition Essays"></aside>
+
+      <!-- Center Canvas Column -->
+      <main class="canvas-column">
+        <!-- Christopher Alexander Semi-Lattice Multi-Domain Context Ribbon -->
+        <div class="semilattice-ribbon is-idle" id="semilattice-ribbon"></div>
+
+        <!-- Active LATCH View Viewport -->
+        <div class="view-viewport" id="view-viewport"></div>
+
+        <!-- Bret Victor Integrated 1965–2026 Timeline Scrubber -->
+        <div class="timeline-scrubber" id="timeline-scrubber"></div>
+
+        <!-- Bret Victor Reactive Z3 Explorable Hardening Lab Bench -->
+        <section class="z3-lab-bench is-hidden" id="z3-lab-bench" aria-label="Z3 Explorable Hardening Lab"></section>
+      </main>
+
+      <!-- Ben Shneiderman Alien Reconstruction Dossier Drawer -->
+      <aside class="dossier-drawer is-hidden" id="dossier-drawer" aria-label="Alien Reconstruction Dossier"></aside>
+    </div>
+  </div>
+
+  <!-- Stuart Card Instant Search Overlay -->
+  <div class="search-overlay is-hidden" id="search-overlay" role="dialog" aria-modal="true" aria-label="Search Kernel Hardening Atlas">
+    <div class="search-dialog">
+      <div class="search-input-wrap">
+        <span class="mono" style="font-size:12px;color:var(--ink-muted);">/</span>
+        <input type="search" class="search-input" id="search-input" placeholder="Search mechanisms, 2026 leaves, CHERI, SPTM, MIE, Kconfig, ISA registers, theorems…" autocomplete="off" />
+        <span class="kbd-hint">ESC</span>
+      </div>
+      <div class="search-results" id="search-results"></div>
+    </div>
+  </div>
+
+  <!-- Crisp Archival Tooltip -->
+  <div class="atlas-tooltip" id="atlas-tooltip" role="tooltip"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

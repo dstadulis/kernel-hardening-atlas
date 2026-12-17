@@ -1,0 +1,361 @@
+// SPDX-License-Identifier: Apache-2.0
+/* Kernel Hardening Atlas — Automated Web Architecture, Geometry & Corpus Smoke Tests */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+import {
+  OS_LINEAGES,
+  HARDWARE_TIERS,
+  renderTierGlyphSvg,
+  renderTierBadgeSvg,
+} from '../src/visuals/semiotics.js';
+import { renderIsotypeStrip } from '../src/visuals/isotype.js';
+import {
+  applyFisheye1D,
+  yearToNormalizedU,
+  layoutChronologicalDag,
+} from '../src/views/time_dag.js';
+import {
+  squarifyRects,
+  computeRadialTreeLayout,
+  renderTreemapMarkup,
+} from '../src/views/hierarchy_view.js';
+import { buildGraphIndex } from '../src/data/graph.js';
+import { normalizeZ3Matrix } from '../src/data/loader.js';
+import { EXHIBITION_ESSAYS, resolveEssayNodes } from '../src/visuals/essays.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const WEB_DIR = path.resolve(__dirname, '..');
+const REPO_ROOT = path.resolve(WEB_DIR, '..');
+const DIST_DIR = path.join(WEB_DIR, 'dist');
+
+const SYNTHETIC_FIXTURE = {
+  shard_id: 'test_fixture',
+  schema_version: '1.0.0',
+  eras: [
+    { id: 'era_1', name: 'Hardware Caps', start_year: 1965, end_year: 1979, summary: 'Early rings & capabilities', defining_shift: 'Capability roots' },
+    { id: 'era_6', name: 'Below-Kernel & CHERI', start_year: 2023, end_year: 2026, summary: 'SPTM, MIE, Rust, CHERI', defining_shift: 'Silicon TCB & 128+1 tags' },
+  ],
+  hardware_primitives: [
+    {
+      id: 'hw_apple_gl2',
+      name: 'Apple GXF / GL2',
+      architecture_family: 'apple_silicon',
+      introduced_year: 2020,
+      coupling_tier: 'custom_silicon_tcb',
+      isa_contract: 'Guarded execution level below EL1 kernel.',
+      registers_and_instructions: ['GXF', 'SPRR_PERM_EL1'],
+      description: 'Hardware privilege level below kernel.',
+      source_ids: ['src_1'],
+    },
+    {
+      id: 'hw_cheri_128',
+      name: 'CHERI 128+1 Tagged Capability',
+      architecture_family: 'cheri',
+      introduced_year: 2019,
+      coupling_tier: 'hardware_capability',
+      isa_contract: '128-bit fat capability + out-of-band 1-bit hardware validity tag.',
+      registers_and_instructions: ['CSetBounds', 'CAndPerm', 'CSeal'],
+      description: 'Architectural bounds and provenance enforcement.',
+      source_ids: ['src_1'],
+    },
+  ],
+  exploit_classes: [
+    {
+      id: 'ec_spatial_oob',
+      name: 'Spatial Memory OOB',
+      category: 'spatial_memory',
+      severity: 'critical',
+      description: 'Out-of-bounds buffer read/write.',
+      historical_exemplar_cves: ['CVE-2016-5195'],
+    },
+  ],
+  nodes: [
+    {
+      id: 'xnu_sptm',
+      name: 'XNU Secure Page Table Monitor (SPTM)',
+      short_label: 'SPTM (GL2)',
+      scent_tags: ['GL2 TCB', '2026 LEAF'],
+      os_lineage: 'xnu_darwin',
+      era_id: 'era_6',
+      year: 2023,
+      end_year: null,
+      is_leaf: true,
+      stack_layer: 'el3_gl2_hypervisor',
+      categories: ['kernel_immutability', 'code_signing_supply_chain'],
+      mitigated_exploit_class_ids: ['ec_spatial_oob'],
+      hardware_coupling_tier: 'custom_silicon_tcb',
+      hardware_deps: ['hw_apple_gl2'],
+      adoption_status: 'mandatory_default',
+      maturity_score: 5,
+      blast_radius_reduction: 5,
+      summary: 'Below-kernel GL2 monitor enforcing immutable page table typing.',
+      divergence_note: 'Vertical Apple Silicon co-design.',
+      reconstruction_spec: {
+        mechanism_algorithm: 'SPTM validates all stage-1 translation table updates inside GL2 via typed frame table.',
+        data_structures_and_invariants: 'Frame table enforces W^X and forbids retyping locked pages once marked executable.',
+        hardware_isa_contract: 'GXF/GL2 guarded execution + SPRR permission registers.',
+        source_code_anchors: ['osfmk/arm64/sptm/'],
+        known_bypasses_and_limits: ['Data-only attacks within writable kernel heap require MIE + kalloc_type.'],
+        verification_criteria: 'Arbitrary EL1 kernel RW cannot remap executable text writable.',
+      },
+      claim_ids: ['clm_1'],
+      source_ids: ['src_1'],
+    },
+    {
+      id: 'cheri_morello',
+      name: 'CHERI Morello & CheriABI',
+      short_label: 'CHERI Morello',
+      scent_tags: ['128+1 CAP', '2026 LEAF'],
+      os_lineage: 'cheri',
+      era_id: 'era_6',
+      year: 2022,
+      end_year: null,
+      is_leaf: true,
+      stack_layer: 'silicon_isa',
+      categories: ['spatial_memory', 'control_flow'],
+      mitigated_exploit_class_ids: ['ec_spatial_oob'],
+      hardware_coupling_tier: 'hardware_capability',
+      hardware_deps: ['hw_cheri_128'],
+      adoption_status: 'research_production',
+      maturity_score: 4,
+      blast_radius_reduction: 5,
+      summary: '128+1 hardware-tagged capabilities eliminating spatial corruption deterministically.',
+      divergence_note: 'Replaces flat pointers at the ISA level.',
+      reconstruction_spec: {
+        mechanism_algorithm: 'Every memory dereference checks tag==1, address within compressed bounds, and permissions.',
+        data_structures_and_invariants: 'Hardware monotonicity ensures derived capabilities never widen bounds or permissions.',
+        hardware_isa_contract: 'Out-of-band DRAM tag controller + Concentrate compressed bounds.',
+        source_code_anchors: ['sys/kern/kern_cheri.c'],
+        known_bypasses_and_limits: ['Temporal UAF requires Cornucopia / CheriRevoke tag sweeps.'],
+        verification_criteria: 'Forged integer pointers have tag==0 and trap deterministically.',
+      },
+      claim_ids: ['clm_1'],
+      source_ids: ['src_1'],
+    },
+    {
+      id: 'linux_rust',
+      name: 'Rust-for-Linux',
+      short_label: 'Rust-for-Linux',
+      scent_tags: ['BORROW CHK', '2026 LEAF'],
+      os_lineage: 'linux',
+      era_id: 'era_6',
+      year: 2022,
+      end_year: null,
+      is_leaf: true,
+      stack_layer: 'kernel_core_mm',
+      categories: ['spatial_memory', 'temporal_uaf'],
+      mitigated_exploit_class_ids: ['ec_spatial_oob'],
+      hardware_coupling_tier: 'software_only',
+      hardware_deps: [],
+      adoption_status: 'opt_in',
+      maturity_score: 4,
+      blast_radius_reduction: 4,
+      summary: 'Compile-time ownership and borrow-checked kernel abstractions.',
+      divergence_note: 'Language-level safety across commodity CPUs.',
+      reconstruction_spec: {
+        mechanism_algorithm: 'Affine ownership types enforce exclusive mutable references at compile time.',
+        data_structures_and_invariants: 'Safe wrappers around kernel spinlocks, arcs, and device drivers.',
+        hardware_isa_contract: 'No specialized security silicon required.',
+        source_code_anchors: ['rust/kernel/'],
+        known_bypasses_and_limits: ['Unsafe FFI blocks across legacy C boundaries remain TCB.'],
+        verification_criteria: 'Safe Rust modules compile with zero data races or spatial OOB.',
+      },
+      claim_ids: ['clm_1'],
+      source_ids: ['src_1'],
+    },
+  ],
+  edges: [],
+  cross_links: [
+    {
+      id: 'cl_1',
+      from_node: 'xnu_sptm',
+      to_node: 'cheri_morello',
+      relation: 'contrasts_with',
+      year: 2024,
+      rationale: 'Below-kernel GL2 TCB vs ISA-level tagged capabilities.',
+      source_ids: ['src_1'],
+    },
+  ],
+  claims: [
+    {
+      id: 'clm_1',
+      node_id: 'xnu_sptm',
+      statement: 'SPTM isolates page-table mutations inside GL2 below XNU.',
+      provenance_tier: 'VENDOR_SECURITY_GUIDE',
+      verification_status: 'verified_primary',
+      source_ids: ['src_1'],
+    },
+  ],
+  sources: [
+    {
+      id: 'src_1',
+      title: 'Apple Platform Security Guide',
+      authors_or_org: 'Apple',
+      year: 2025,
+      source_type: 'vendor_doc',
+      url: 'https://support.apple.com/guide/security/welcome/web',
+      locator: 'Kernel Integrity & SPTM',
+      accessed_note: '2026',
+    },
+  ],
+};
+
+test('Jacques Bertin semiotics render unmistakable SVG silhouettes for all 5 tiers including CHERI pip', () => {
+  assert.equal(OS_LINEAGES.length, 9);
+  assert.equal(HARDWARE_TIERS.length, 5);
+
+  for (const tier of HARDWARE_TIERS) {
+    const svg = renderTierBadgeSvg(tier.id, { size: 16, hue: '#4A2CC4' });
+    assert.ok(svg.startsWith('<svg '), `Badge SVG missing for ${tier.id}`);
+  }
+  const cheriGlyph = renderTierGlyphSvg('hardware_capability', { cx: 0, cy: 0, r: 8, hue: '#4A2CC4' });
+  assert.ok(cheriGlyph.includes('<polygon'), 'CHERI glyph must include double diamond polygons');
+  assert.ok(cheriGlyph.includes('<rect'), 'CHERI glyph must include detached validity-tag pip rect');
+});
+
+test('Otto Neurath ISOTYPE strip repeats identical flat icons without scaling distortion', () => {
+  const html = renderIsotypeStrip('shield', 4, { maxIcons: 5, size: 11, color: '#B33A22' });
+  const svgMatches = html.match(/<svg class="iso-icon"/g) || [];
+  assert.equal(svgMatches.length, 4, 'Expected exactly 4 repeated identical icons');
+  const widths = [...html.matchAll(/width="(\d+)"/g)].map((m) => m[1]);
+  assert.deepEqual(widths, ['11', '11', '11', '11'], 'All repeated ISOTYPE icons must have identical size');
+});
+
+test('Mackinlay Focus+Context fisheye & archival time axis are strictly monotonic and boundary-preserving', () => {
+  let prevU = -1;
+  for (let yr = 1965; yr <= 2026; yr += 1) {
+    const u = yearToNormalizedU(yr);
+    assert.ok(u > prevU, `Non-monotonic time axis at year ${yr}`);
+    prevU = u;
+  }
+  assert.equal(yearToNormalizedU(1965), 0);
+  assert.equal(yearToNormalizedU(2026), 1);
+
+  const span = 1000;
+  const focus = 650;
+  assert.equal(applyFisheye1D(0, focus, span, 2.4), 0);
+  assert.equal(applyFisheye1D(span, focus, span, 2.4), span);
+  let prevF = -1;
+  for (let x = 0; x <= span; x += 25) {
+    const fx = applyFisheye1D(x, focus, span, 2.4);
+    assert.ok(fx > prevF, `Non-monotonic fisheye at x=${x}`);
+    prevF = fx;
+  }
+  // Magnification check: interval near focus expands more than peripheral interval
+  const nearDelta = applyFisheye1D(focus + 20, focus, span, 2.4) - applyFisheye1D(focus - 20, focus, span, 2.4);
+  const farDelta = applyFisheye1D(60, focus, span, 2.4) - applyFisheye1D(20, focus, span, 2.4);
+  assert.ok(nearDelta > farDelta * 2, `Expected Focus+Context magnification near focus (${nearDelta} vs ${farDelta})`);
+});
+
+test('Shneiderman squarified treemap conserves total area with zero overlapping rectangles', () => {
+  const bounds = { x: 10, y: 10, w: 800, h: 500 };
+  const items = [
+    { id: 'a', weight: 30 },
+    { id: 'b', weight: 22 },
+    { id: 'c', weight: 15 },
+    { id: 'd', weight: 12 },
+    { id: 'e', weight: 9 },
+    { id: 'f', weight: 6 },
+    { id: 'g', weight: 6 },
+  ];
+  const rects = squarifyRects(items, bounds);
+  assert.equal(rects.length, items.length);
+
+  const totalArea = rects.reduce((s, r) => s + r.w * r.h, 0);
+  assert.ok(Math.abs(totalArea - bounds.w * bounds.h) < 1e-4, 'Treemap must conserve exact total area');
+
+  for (let i = 0; i < rects.length; i += 1) {
+    const a = rects[i];
+    assert.ok(a.w > 0 && a.h > 0);
+    for (let j = i + 1; j < rects.length; j += 1) {
+      const b = rects[j];
+      const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      assert.ok(overlapX <= 1e-5 || overlapY <= 1e-5, `Treemap overlap between ${a.id} and ${b.id}`);
+    }
+  }
+});
+
+test('Chronological DAG and Manuel Lima Radial Tree layouts produce valid non-colliding positions', () => {
+  const graph = buildGraphIndex(SYNTHETIC_FIXTURE);
+  const visibleIds = new Set(graph.nodes.map((n) => n.id));
+  const dag = layoutChronologicalDag(graph, { visibleIds, zoom: 1.0, fisheyeEnabled: true, focusYear: 2023 });
+  assert.equal(dag.nodePositions.size, 3);
+  for (const pos of dag.nodePositions.values()) {
+    assert.ok(Number.isFinite(pos.x) && Number.isFinite(pos.y));
+    assert.ok(pos.x >= dag.leftMargin && pos.x <= dag.totalWidth);
+  }
+
+  const radial = computeRadialTreeLayout(graph, visibleIds);
+  assert.equal(radial.positions.size, 3);
+  for (const pos of radial.positions.values()) {
+    assert.ok(Number.isFinite(pos.x) && Number.isFinite(pos.y));
+  }
+
+  const treemapSvg = renderTreemapMarkup(graph, visibleIds, { selectedNodeId: null }, 1200, 'lineage');
+  assert.ok(treemapSvg.startsWith('<svg ') && treemapSvg.includes('treemap-cell'), 'Treemap markup must render valid SVG cells');
+
+  const essaysHit = EXHIBITION_ESSAYS.map((e) => resolveEssayNodes(e, graph).length);
+  assert.ok(essaysHit.some((c) => c > 0));
+});
+
+test('web/build.mjs produces clean offline web/dist/ bundle with zero PII and zero external CDNs', () => {
+  if (process.env.KHA_WEB_BUILDING !== '1') {
+    execFileSync(process.execPath, [path.join(WEB_DIR, 'build.mjs')], {
+      stdio: 'pipe',
+      env: { ...process.env, KHA_WEB_BUILDING: '1' },
+    });
+  }
+  assert.ok(fs.existsSync(path.join(DIST_DIR, 'index.html')));
+  assert.ok(fs.existsSync(path.join(DIST_DIR, 'src/main.js')));
+  assert.ok(fs.existsSync(path.join(DIST_DIR, 'build_manifest.json')));
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'build_manifest.json'), 'utf8'));
+  assert.ok(manifest.js_modules_checked >= 10);
+});
+
+test('Live merged corpus.json & z3_exploit_matrix.json integration (when generated)', () => {
+  const corpusPath = path.join(REPO_ROOT, 'data/corpus.json');
+  const z3Path = path.join(REPO_ROOT, 'data/z3_exploit_matrix.json');
+
+  if (fs.existsSync(corpusPath)) {
+    const corpus = JSON.parse(fs.readFileSync(corpusPath, 'utf8'));
+    const z3Raw = fs.existsSync(z3Path) ? JSON.parse(fs.readFileSync(z3Path, 'utf8')) : null;
+    const z3 = z3Raw ? normalizeZ3Matrix(z3Raw) : null;
+    const graph = buildGraphIndex(corpus, z3);
+
+    assert.ok(graph.nodes.length >= 50, `Expected rich merged corpus, got ${graph.nodes.length} nodes`);
+    assert.ok(graph.crossLinks.length >= 8, `Expected cross-links in corpus, got ${graph.crossLinks.length}`);
+
+    const visibleIds = new Set(graph.nodes.map((n) => n.id));
+    const dag = layoutChronologicalDag(graph, { visibleIds, zoom: 1.0 });
+    assert.equal(dag.nodePositions.size, graph.nodes.length);
+
+    const multiples = graph.buildSmallMultiplesProfiles();
+    assert.equal(multiples.length, 8);
+
+    // Every essay should resolve live nodes in the merged corpus
+    for (const essay of EXHIBITION_ESSAYS) {
+      const resolved = resolveEssayNodes(essay, graph);
+      assert.ok(resolved.length >= 2, `Essay ${essay.id} matched too few nodes (${resolved.length})`);
+    }
+  }
+
+  if (fs.existsSync(z3Path)) {
+    const z3 = normalizeZ3Matrix(JSON.parse(fs.readFileSync(z3Path, 'utf8')));
+    assert.equal(z3.primitives.length, 10);
+    assert.equal(z3.exploit_classes.length, 8);
+    assert.ok(z3.presets.length >= 5);
+    for (const mask of [0, 1, 64, 192, 1023]) {
+      const res = z3.lookupMask(mask);
+      assert.ok(res && Object.keys(res).length === 8, `Expected 8 Z3 results for mask ${mask}`);
+    }
+  }
+});

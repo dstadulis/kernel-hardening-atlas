@@ -1,0 +1,1216 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Kernel Hardening Atlas — Museum Exhibition Layout Chrome, Drawers & Interactive Benches */
+
+.exhibition-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--paper-bg);
+}
+
+/* ── Masthead (Museum Exhibition Title + Formal Proof Telemetry + Quick Tools) ── */
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 18px;
+  min-height: 50px;
+  background: var(--paper-surface);
+  border-bottom: 1px solid var(--ink-primary);
+  z-index: var(--z-chrome);
+  flex-shrink: 0;
+}
+
+.masthead-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.masthead-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.masthead-subtitle {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.masthead-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.proof-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  background: var(--paper-band);
+  border: 0.75px solid var(--rule-hairline);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.proof-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.proof-check {
+  color: var(--status-unsat);
+  font-weight: 700;
+}
+
+.corpus-stat-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.chrome-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border: 0.75px solid var(--rule-accent);
+  background: var(--paper-surface);
+  color: var(--ink-primary);
+  border-radius: var(--radius-micro);
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  white-space: nowrap;
+}
+
+.chrome-btn:hover {
+  background: var(--paper-recessed);
+  border-color: var(--ink-primary);
+}
+
+.chrome-btn.is-active {
+  background: var(--ink-primary);
+  color: var(--paper-surface);
+  border-color: var(--ink-primary);
+}
+
+.chrome-btn-cheri.is-active {
+  background: var(--hue-cheri);
+  border-color: var(--hue-cheri);
+  color: #FFFFFF;
+}
+
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  padding: 0 3px;
+  border: 0.75px solid currentColor;
+  opacity: 0.65;
+  line-height: 1.3;
+}
+
+/* ── Row 2: Wurman 5-Axis LATCH Bar + View-Specific Controls ── */
+.latch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px;
+  min-height: 38px;
+  background: var(--paper-bg);
+  border-bottom: 0.75px solid var(--rule-hairline);
+  z-index: var(--z-chrome);
+  flex-shrink: 0;
+}
+
+.latch-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 38px;
+}
+
+.latch-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  border-bottom: 2px solid transparent;
+  letter-spacing: 0.02em;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+  white-space: nowrap;
+}
+
+.latch-tab:hover {
+  color: var(--ink-primary);
+  background: var(--paper-band);
+}
+
+.latch-tab.is-active {
+  color: var(--ink-primary);
+  font-weight: 600;
+  border-bottom-color: var(--ink-primary);
+  background: var(--paper-surface);
+}
+
+.latch-num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.latch-tab.is-active .latch-num {
+  color: var(--ink-primary);
+}
+
+.view-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 0.75px solid var(--rule-hairline);
+}
+
+.control-group:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+.ctrl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-surface);
+  color: var(--ink-secondary);
+  border-radius: var(--radius-micro);
+  white-space: nowrap;
+}
+
+.ctrl-chip:hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.ctrl-chip.is-active {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: var(--paper-surface);
+}
+
+.zoom-readout {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  min-width: 92px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.zoom-slider {
+  width: 74px;
+  accent-color: var(--ink-primary);
+  cursor: pointer;
+}
+
+/* ── Row 3: Jacques Bertin Semiotic Key & Live Filter Ribbon ── */
+.semiotic-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 14px;
+  min-height: 31px;
+  background: var(--paper-band);
+  border-bottom: 0.75px solid var(--rule-hairline);
+  font-size: 10.5px;
+  z-index: var(--z-chrome);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.semiotic-section {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.semiotic-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-right: 2px;
+}
+
+.lineage-pill, .tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1.5px 5.5px;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-surface);
+  color: var(--ink-primary);
+  font-size: 10.5px;
+  border-radius: var(--radius-micro);
+  transition: opacity 120ms ease, border-color 120ms ease, background 120ms ease;
+  white-space: nowrap;
+}
+
+.lineage-pill:hover, .tier-pill:hover {
+  border-color: var(--ink-primary);
+}
+
+.lineage-pill.is-selected, .tier-pill.is-selected {
+  border-color: var(--ink-primary);
+  background: var(--ink-primary);
+  color: var(--paper-surface);
+}
+
+.lineage-pill.is-dimmed, .tier-pill.is-dimmed {
+  opacity: 0.42;
+}
+
+.lineage-swatch {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.tier-pill svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.semiotic-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--rule-hairline);
+  flex-shrink: 0;
+}
+
+/* ── Main Exhibition Stage (Canvas + Side Panels + Optional Bottom Lab Bench) ── */
+.stage-container {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.canvas-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.view-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--paper-bg);
+}
+
+/* Alexander Semi-Lattice Ribbon (contextual overlay bar when hovering/selecting) */
+.semilattice-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 18px;
+  min-height: 28px;
+  background: var(--paper-surface);
+  border-bottom: 0.75px solid var(--rule-hairline);
+  font-size: 11px;
+  color: var(--ink-secondary);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.semilattice-ribbon.is-idle {
+  color: var(--ink-muted);
+}
+
+.semilattice-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-band);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.semilattice-tag.is-hw {
+  border-color: var(--hue-cheri);
+  color: var(--hue-cheri);
+  background: var(--hue-cheri-soft);
+}
+
+/* ── Bret Victor Integrated Timeline Scrubber (Bottom of Time View) ── */
+.timeline-scrubber {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 18px;
+  min-height: 40px;
+  background: var(--paper-surface);
+  border-top: 0.75px solid var(--rule-hairline);
+  flex-shrink: 0;
+  z-index: var(--z-ribbon);
+}
+
+.scrubber-play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 0.75px solid var(--ink-primary);
+  background: var(--paper-surface);
+  font-size: 11px;
+  font-weight: 600;
+  min-width: 72px;
+}
+
+.scrubber-play-btn:hover, .scrubber-play-btn.is-playing {
+  background: var(--ink-primary);
+  color: var(--paper-surface);
+}
+
+.scrubber-year {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  min-width: 48px;
+  color: var(--ink-primary);
+}
+
+.scrubber-range {
+  flex: 1 1 auto;
+  accent-color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.scrubber-era-note {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  max-width: 430px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scrubber-counts {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* ── Marie Neurath Curatorial Exhibition Essays Panel (Left Slide-In) ── */
+.essays-panel {
+  width: 340px;
+  max-width: 38vw;
+  background: var(--paper-surface);
+  border-right: 1px solid var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: var(--z-panel);
+  overflow: hidden;
+}
+
+.essays-panel.is-hidden {
+  display: none;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 0.75px solid var(--rule-hairline);
+  background: var(--paper-band);
+}
+
+.panel-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.panel-close {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 2px 7px;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-surface);
+}
+
+.panel-close:hover {
+  border-color: var(--ink-primary);
+  background: var(--ink-primary);
+  color: var(--paper-surface);
+}
+
+.essays-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 14px 20px;
+}
+
+.essay-card {
+  padding: 11px 12px;
+  margin-bottom: 10px;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-bg);
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.essay-card:hover {
+  border-color: var(--ink-primary);
+}
+
+.essay-card.is-active {
+  border-color: var(--ink-primary);
+  border-left: 3px solid var(--ink-primary);
+  background: var(--paper-surface);
+}
+
+.essay-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+
+.essay-heading {
+  margin: 0 0 5px;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.essay-thesis {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.essay-body-expanded {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 0.75px solid var(--rule-hairline);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.essay-step-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.essay-step-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 4px 7px;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-bg);
+  font-size: 11.5px;
+}
+
+.essay-step-btn:hover {
+  border-color: var(--ink-primary);
+  background: var(--paper-recessed);
+}
+
+/* ── Ben Shneiderman Alien Reconstruction Dossier Drawer (Right Slide-In) ── */
+.dossier-drawer {
+  width: 470px;
+  max-width: 46vw;
+  background: var(--paper-surface);
+  border-left: 1px solid var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: var(--z-drawer);
+  overflow: hidden;
+}
+
+.dossier-drawer.is-hidden {
+  display: none;
+}
+
+.dossier-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 18px 28px;
+}
+
+.dossier-header-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.dossier-lineage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.dossier-title {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.dossier-scent-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 12px;
+}
+
+.scent-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-band);
+  color: var(--ink-secondary);
+}
+
+.scent-chip.is-leaf {
+  border-color: var(--ink-primary);
+  background: var(--ink-primary);
+  color: var(--paper-surface);
+  font-weight: 600;
+}
+
+.dossier-isotype-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 10px;
+  margin: 10px 0 14px;
+  background: var(--paper-bg);
+  border: 0.75px solid var(--rule-hairline);
+}
+
+.isotype-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.isotype-metric-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.isotype-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 14px;
+}
+
+.dossier-section {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 0.75px solid var(--rule-hairline);
+}
+
+.dossier-section-title {
+  margin: 0 0 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-secondary);
+}
+
+.dossier-divergence {
+  padding: 10px 12px;
+  background: var(--paper-band);
+  border-left: 2.5px solid var(--ink-primary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.spec-block {
+  margin-bottom: 10px;
+}
+
+.spec-subhead {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+
+.spec-prose {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.spec-code-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.spec-code-list li {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 7px;
+  background: var(--paper-bg);
+  border: 0.75px solid var(--rule-subtle);
+  word-break: break-word;
+}
+
+.bypass-list {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.bypass-list li {
+  margin-bottom: 4px;
+}
+
+.theorem-pill-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.theorem-card {
+  padding: 6px 8px;
+  background: var(--status-unsat-bg);
+  border: 0.75px solid var(--status-unsat);
+  font-size: 11.5px;
+}
+
+.theorem-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--status-unsat);
+}
+
+.claim-item {
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  background: var(--paper-bg);
+  border: 0.75px solid var(--rule-subtle);
+  font-size: 12px;
+}
+
+.claim-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-muted);
+  margin-top: 4px;
+}
+
+.source-item {
+  padding: 6px 0;
+  border-bottom: 0.75px solid var(--rule-subtle);
+  font-size: 11.5px;
+}
+
+.source-item a {
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 0.75px;
+  text-underline-offset: 2px;
+}
+
+.source-locator {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+  display: block;
+  margin-top: 2px;
+}
+
+.rel-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  margin: 0 5px 5px 0;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-bg);
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.rel-link-btn:hover {
+  border-color: var(--ink-primary);
+  background: var(--paper-recessed);
+}
+
+/* ── Bret Victor Reactive Z3 Explorable Hardening Lab Bench (Docked Bottom) ── */
+.z3-lab-bench {
+  border-top: 1.5px solid var(--ink-primary);
+  background: var(--paper-surface);
+  height: 300px;
+  max-height: 44vh;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: var(--z-panel);
+  overflow: hidden;
+}
+
+.z3-lab-bench.is-hidden {
+  display: none;
+}
+
+.z3-lab-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--paper-band);
+  border-bottom: 0.75px solid var(--rule-hairline);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.z3-lab-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.z3-lab-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.z3-lab-subtitle {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.z3-preset-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.z3-preset-select {
+  font-size: 11px;
+  padding: 2px 6px;
+  max-width: 190px;
+  border: 0.75px solid var(--rule-accent);
+  background: var(--paper-surface);
+  border-radius: var(--radius-micro);
+}
+
+.z3-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(250px, 30%) minmax(280px, 38%) minmax(250px, 32%);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.z3-col {
+  padding: 10px 14px;
+  overflow-y: auto;
+  border-right: 0.75px solid var(--rule-hairline);
+}
+
+.z3-col:last-child {
+  border-right: none;
+}
+
+.z3-col-head {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.primitive-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.prim-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-bg);
+  text-align: left;
+  font-size: 11px;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+
+.prim-toggle:hover {
+  border-color: var(--ink-primary);
+}
+
+.prim-toggle.is-on {
+  background: var(--ink-primary);
+  color: var(--paper-surface);
+  border-color: var(--ink-primary);
+}
+
+.prim-toggle.is-cheri.is-on {
+  background: var(--hue-cheri);
+  border-color: var(--hue-cheri);
+  color: #FFFFFF;
+}
+
+.prim-toggle-label {
+  font-weight: 600;
+  line-height: 1.15;
+  display: block;
+}
+
+.prim-toggle-meta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  opacity: 0.72;
+  display: block;
+}
+
+.z3-matrix-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.z3-outcome-card {
+  padding: 7px 9px;
+  border: 0.75px solid var(--rule-hairline);
+  background: var(--paper-bg);
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.z3-outcome-card:hover {
+  border-color: var(--ink-primary);
+}
+
+.z3-outcome-card.is-selected {
+  border: 1.25px solid var(--ink-primary);
+}
+
+.z3-outcome-card.status-unsat {
+  background: var(--status-unsat-bg);
+  border-color: var(--status-unsat);
+}
+
+.z3-outcome-card.status-prob {
+  background: var(--status-prob-bg);
+  border-color: var(--status-prob);
+}
+
+.z3-outcome-card.status-sat {
+  background: var(--status-sat-bg);
+  border-color: var(--status-sat);
+}
+
+.z3-outcome-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.z3-outcome-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.z3-status-pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+
+.z3-status-pill.status-unsat { color: var(--status-unsat); }
+.z3-status-pill.status-prob { color: var(--status-prob); }
+.z3-status-pill.status-sat { color: var(--status-sat); }
+
+.z3-outcome-summary {
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.z3-witness-box {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.z3-witness-steps {
+  margin: 6px 0;
+  padding-left: 16px;
+  font-size: 11px;
+  color: var(--ink-primary);
+}
+
+.z3-witness-model {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 6px 8px;
+  background: var(--paper-bg);
+  border: 0.75px solid var(--rule-hairline);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-top: 6px;
+}
+
+/* ── Stuart Card Instant Quick-Search Overlay (`/`) ── */
+.search-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 20, 18, 0.35);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 76px;
+  z-index: var(--z-modal);
+}
+
+.search-overlay.is-hidden {
+  display: none;
+}
+
+.search-dialog {
+  width: 640px;
+  max-width: 92vw;
+  background: var(--paper-surface);
+  border: 1.25px solid var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+}
+
+.search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 0.75px solid var(--rule-hairline);
+}
+
+.search-input {
+  flex: 1 1 auto;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  outline: none;
+}
+
+.search-results {
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.search-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 14px;
+  text-align: left;
+  border-bottom: 0.75px solid var(--rule-subtle);
+}
+
+.search-result-row:hover, .search-result-row.is-active {
+  background: var(--paper-band);
+}
+
+.search-result-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.search-result-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.search-result-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+/* ── Floating Tooltip (Crisp Museum Caption) ── */
+.atlas-tooltip {
+  position: fixed;
+  pointer-events: none;
+  max-width: 310px;
+  padding: 8px 10px;
+  background: var(--paper-surface);
+  border: 1px solid var(--ink-primary);
+  font-size: 11.5px;
+  line-height: 1.4;
+  z-index: var(--z-tooltip);
+  display: none;
+}
+
+.atlas-tooltip.is-visible {
+  display: block;
+}
+
+.tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.tooltip-year {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.tooltip-scent {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-secondary);
+  margin-top: 4px;
+}

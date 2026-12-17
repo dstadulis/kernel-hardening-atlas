@@ -67,6 +67,13 @@ kha-atlas serve --port 8080
 make uninstall
 ```
 
+## Research Dossiers & Formal Documentation
+
+- [XNU / Darwin / Apple Silicon Hardening (1985–2026)](docs/research/xnu_darwin_hardening.md)
+- [Linux, PaX/grsecurity, KSPP & Rust-for-Linux (1991–2026)](docs/research/linux_hardening.md)
+- [Ancestral Foundations, BSD Family, CHERI & Counterfactuals (1965–2026)](docs/research/bsd_cheri_foundations.md)
+- [Five-Layer Formal Verification Report (Lean 4, HOL, Z3, TLA+)](docs/formal_verification.md)
+
 ## Governance & Licensing
 
 Licensed under the [Apache License 2.0](LICENSE) (`SPDX-License-Identifier: Apache-2.0`).
