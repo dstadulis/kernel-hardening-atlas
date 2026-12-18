@@ -337,6 +337,29 @@
         "src_cheriot_msr_2023",
         "src_cheriot_rtos_repo"
       ]
+    },
+    {
+      "id": "hw_opentitan_rot",
+      "name": "OpenTitan & OCP Caliptra Open-Source Silicon Root of Trust (Lockstep Ibex + OTBN + DICE)",
+      "architecture_family": "riscv",
+      "introduced_year": 2019,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "Hardened discrete or integrated open-source silicon Root of Trust executing on dual-core lockstep RISC-V Ibex (RV32IMCB + ePMP) or Caliptra RV32 cores with hardware cryptographic accelerators (OTBN/PQC), Keymgr/TCG DICE key derivation, OTP/Life Cycle state machine, scrambled flash/ROM/SRAM/buses, and deterministic Alert Handler escalation.",
+      "registers_and_instructions": [
+        "Dual-Core Lockstep Ibex RV32IMCB",
+        "ePMP (Enhanced PMP)",
+        "OTBN Big Number Accelerator",
+        "Keymgr / TCG DICE UDS",
+        "Alert Handler",
+        "OTP / Life Cycle Controller",
+        "SRAM/Flash/Bus Scrambling"
+      ],
+      "description": "Transparent, auditable open-source silicon TCB hardware (OpenTitan Earl Grey/Darjeeling/Peppermint/Earl Grey 2 and OCP Caliptra) countering opaque proprietary vendor security enclaves.",
+      "source_ids": [
+        "src_opentitan_org",
+        "src_opentitan_github",
+        "src_ocp_caliptra_github"
+      ]
     }
   ],
   "exploit_classes": [
@@ -2804,7 +2827,9 @@
         "ec_unsigned_code_driver"
       ],
       "hardware_coupling_tier": "formal_proof",
-      "hardware_deps": [],
+      "hardware_deps": [
+        "hw_opentitan_rot"
+      ],
       "adoption_status": "research_production",
       "maturity_score": 4,
       "blast_radius_reduction": 5,
@@ -3660,6 +3685,73 @@
         "src_cheriot_audit_repo",
         "src_cheri_alliance_riscv_2025"
       ]
+    },
+    {
+      "id": "cf_opentitan_open_rot",
+      "name": "OpenTitan & OCP Caliptra Open-Source Silicon Roots of Trust",
+      "short_label": "OpenTitan & Caliptra",
+      "scent_tags": [
+        "open silicon RoT",
+        "lockstep Ibex",
+        "Earl Grey + Caliptra",
+        "DICE + SPDM"
+      ],
+      "os_lineage": "microkernel_formal",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2024,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "code_signing_supply_chain",
+        "kernel_immutability",
+        "side_channel_speculative",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_kernel_text_ro_tamper",
+        "ec_speculative_side_channel",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_opentitan_rot"
+      ],
+      "adoption_status": "research_production",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "OpenTitan (administered by lowRISC; Earl Grey discrete chip taped out 2023 and in commercial Nuvoton production 2024, expanding to integrated Darjeeling/Peppermint and CHERIoT-enabled Earl Grey 2) and OCP Caliptra (CHIPS Alliance: Google, Microsoft, AMD, NVIDIA) establish transparent, formally auditable open-source silicon Roots of Trust countering proprietary vertical enclaves.",
+      "divergence_note": "Directly neutralizes Apple's proprietary vertical-silicon Root-of-Trust moat (SEP) for Linux, Cloud datacenter SoCs, Chromebooks, seL4/KataOS, and CHERIoT ecosystems—replacing opaque vendor firmware blobs with publicly inspectable RTL, physical SCA/FI countermeasures, and standardized TCG DICE/SPDM attestation.",
+      "formal_theorem_refs": [
+        "lean_tcb_divergence_separation",
+        "hol_sptm_gl2_isolation"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "OpenTitan Earl Grey executes verified ROM/ROM_EXT boot on a hardened dual-core lockstep RISC-V Ibex (RV32IMCB + ePMP) guarded by data-independent timing, dummy instruction insertion, and low-latency flash/ROM/SRAM/bus scrambling; Keymgr derives hierarchical TCG DICE identity and sideloaded symmetric/asymmetric keys directly into AES/HMAC/KMAC and the isolated OTBN big-number accelerator without exposing raw key material to software; OTP and the Life Cycle Controller enforce irreversible manufacturing-to-production debug lockout; a centralized Alert Handler aggregates bus-integrity, glitch, and fault-injection alerts into deterministic escalation and hardware wipe/reset. In datacenter SoCs, OCP Caliptra integrates an open-source Root of Trust for Measurement (RTM) and Identity (RTI) fusing an obfuscated Unique Device Secret (UDS) through TCG DICE (IDevID/LDevID/alias keys), DPE context trees, and DMTF SPDM signing services (extending in Caliptra 2.x to MCU subsystem mode, OCP L.O.C.K., and ML-DSA FIPS 204 / ML-KEM post-quantum cryptography), while OpenTitan Earl Grey 2 integrates CHERIoT capability memory safety directly into the RoT Ibex core.",
+        "data_structures_and_invariants": "OpenTitan OTP secret partitions, Life Cycle state machine (TEST -> DEV -> PROD -> RMA -> SCRAP), Keymgr sideloaded hardware key slots, Alert Handler escalation classes, and Caliptra DICE/DPE measurement certificate chains. Invariant: compromised host CPUs, malicious OS kernels, or physical clock/voltage fault injection cannot extract fused UDS/creator secrets, forge DICE attestation chains, or bypass immutable ROM verification.",
+        "hardware_isa_contract": "OpenTitan Earl Grey / Darjeeling / Peppermint / Earl Grey 2 open RTL (dual-core lockstep Ibex RV32IMCB + ePMP, OTBN, Keymgr, Alert Handler, OTP/LC, memory scrambling, plus Earl Grey 2 CHERIoT + CNSA 2.0 PQC) and OCP Caliptra 1.x/2.x integrated RoT specification.",
+        "source_code_anchors": [
+          "github.com/lowRISC/opentitan hw/top_earlgrey",
+          "opentitan.org (Earl Grey / Darjeeling / Peppermint / Earl Grey 2)",
+          "github.com/chipsalliance/Caliptra (Caliptra 1.x & 2.x Spec)"
+        ],
+        "known_bypasses_and_limits": [
+          "Discrete or integrated RoTs anchor verified boot, key isolation, and remote attestation, but do not by themselves prevent runtime memory corruption inside the main host OS kernel without host defenses (SPTM, VBS, Rust, or CHERI)",
+          "Earliest OpenTitan Earl Grey (RV32IMCB) RoT firmware runs in C/Rust without hardware capabilities until Earl Grey 2 introduces CHERIoT support"
+        ],
+        "verification_criteria": "Verify dual-core lockstep fault injection trips the Alert Handler escalation/reset pipeline, verify Keymgr never exposes sideloaded UDS/DICE root keys to software buses, verify OTP PROD lifecycle permanently disables JTAG/debug access, and verify Caliptra DICE/SPDM attestation fails closed on mutated host firmware hashes."
+      },
+      "claim_ids": [
+        "clm_opentitan_1",
+        "clm_opentitan_2",
+        "clm_opentitan_3"
+      ],
+      "source_ids": [
+        "src_opentitan_org",
+        "src_opentitan_github",
+        "src_ocp_caliptra_github"
+      ]
     }
   ],
   "edges": [
@@ -4275,6 +4367,17 @@
         "src_cheriot_sail_repo",
         "src_cheriot_audit_repo"
       ]
+    },
+    {
+      "id": "edg_multics_to_opentitan",
+      "from_node": "anc_multics_rings",
+      "to_node": "cf_opentitan_open_rot",
+      "relation": "evolved_into",
+      "rationale": "OpenTitan and OCP Caliptra push Multics's hardware-enforced root-of-trust boundary beneath the host CPU into transparent, auditable open-source silicon.",
+      "source_ids": [
+        "src_opentitan_org",
+        "src_ocp_caliptra_github"
+      ]
     }
   ],
   "cross_links": [
@@ -4628,6 +4731,55 @@
       "source_ids": [
         "src_cheriot_msr_2023",
         "src_cornucopia_reloaded_2024"
+      ]
+    },
+    {
+      "id": "cl_opentitan_parallel_xnu_sep",
+      "from_node": "cf_opentitan_open_rot",
+      "to_node": "xnu_sep_dart_isolation",
+      "relation": "architectural_parallel",
+      "year": 2024,
+      "rationale": "OpenTitan and OCP Caliptra provide transparent, publicly auditable open-silicon Roots of Trust directly countering Apple's proprietary vertically integrated Secure Enclave Processor (SEP).",
+      "source_ids": [
+        "src_opentitan_org",
+        "src_ocp_caliptra_github"
+      ]
+    },
+    {
+      "id": "cl_opentitan_parallel_win_drtm",
+      "from_node": "cf_opentitan_open_rot",
+      "to_node": "win_dma_secure_launch",
+      "relation": "architectural_parallel",
+      "year": 2024,
+      "rationale": "Discrete and integrated open-silicon Roots of Trust (OpenTitan Earl Grey/Darjeeling and OCP Caliptra DICE/SPDM) parallel Windows TPM, System Guard Secure Launch DRTM, and Pluton hardware roots of trust.",
+      "source_ids": [
+        "src_opentitan_org",
+        "src_ocp_caliptra_github",
+        "src_win_secure_launch_drtm"
+      ]
+    },
+    {
+      "id": "cl_opentitan_parallel_cheriot",
+      "from_node": "cf_opentitan_open_rot",
+      "to_node": "cheri_cheriot_rtos",
+      "relation": "architectural_parallel",
+      "year": 2025,
+      "rationale": "OpenTitan and CHERIoT share lowRISC's open-source Ibex RISC-V core lineage, directly converging in OpenTitan Earl Grey 2's integration of CHERIoT capability memory safety into silicon Root-of-Trust firmware.",
+      "source_ids": [
+        "src_opentitan_org",
+        "src_cheri_alliance_riscv_2025"
+      ]
+    },
+    {
+      "id": "cl_opentitan_inspired_kataos",
+      "from_node": "cf_opentitan_open_rot",
+      "to_node": "cf_google_kataos",
+      "relation": "inspired",
+      "year": 2022,
+      "rationale": "Google Research's Project Sparrow pairs an OpenTitan open-silicon Root of Trust directly with KataOS/CantripOS (seL4 + Rust) to anchor verified boot and runtime security end-to-end.",
+      "source_ids": [
+        "src_google_kataos_2022",
+        "src_opentitan_org"
       ]
     }
   ],
@@ -5617,6 +5769,38 @@
       "source_ids": [
         "src_cheriot_audit_repo"
       ]
+    },
+    {
+      "id": "clm_opentitan_1",
+      "node_id": "cf_opentitan_open_rot",
+      "statement": "Launched in 2019 under lowRISC, OpenTitan achieved Earl Grey discrete RoT RTL freeze in June 2023, tapeout in November 2023, and commercial fabrication via Nuvoton in 2024, expanding into Darjeeling, Peppermint, and CHERIoT/PQC-enabled Earl Grey 2.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_opentitan_org",
+        "src_opentitan_github"
+      ]
+    },
+    {
+      "id": "clm_opentitan_2",
+      "node_id": "cf_opentitan_open_rot",
+      "statement": "OpenTitan Earl Grey hardens its dual-core lockstep RISC-V Ibex (RV32IMCB + ePMP) with OTBN, Keymgr DICE sideloading, OTP/Life Cycle locking, flash/ROM/SRAM/bus scrambling, and a centralized Alert Handler against SCA and fault injection.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_opentitan_github",
+        "src_opentitan_org"
+      ]
+    },
+    {
+      "id": "clm_opentitan_3",
+      "node_id": "cf_opentitan_open_rot",
+      "statement": "OCP Caliptra (CHIPS Alliance: Google, Microsoft, AMD, NVIDIA) standardizes an open-source integrated datacenter Silicon Root of Trust combining TCG DICE UDS/IDevID/LDevID chains, DPE, and DMTF SPDM, adding MCU subsystem mode, OCP L.O.C.K., and ML-DSA/ML-KEM PQC in Caliptra 2.x.",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_ocp_caliptra_github"
+      ]
     }
   ],
   "sources": [
@@ -6329,6 +6513,36 @@
       "url": "https://github.com/CHERIoT-Platform/cheriot-audit",
       "locator": "github.com/CHERIoT-Platform/cheriot-audit (OPA Rego firmware manifest auditing)",
       "accessed_note": "Verified cheriot-audit GitHub repository"
+    },
+    {
+      "id": "src_opentitan_org",
+      "title": "OpenTitan Open-Source Silicon Root of Trust (Earl Grey, Darjeeling, Peppermint and Earl Grey 2)",
+      "authors_or_org": "lowRISC / OpenTitan Project (Google, Nuvoton, ZeroRISC et al.)",
+      "year": 2019,
+      "source_type": "vendor_doc",
+      "url": "https://opentitan.org/",
+      "locator": "opentitan.org (launched Nov 2019; Earl Grey RTL freeze Jun 2023 / tapeout Nov 2023 / commercial production 2024; Darjeeling, Peppermint, Earl Grey 2)",
+      "accessed_note": "Verified OpenTitan official portal URL"
+    },
+    {
+      "id": "src_opentitan_github",
+      "title": "lowRISC/opentitan: Open-Source Silicon Root of Trust RTL, Hardware Blocks and Firmware",
+      "authors_or_org": "lowRISC / OpenTitan Contributors",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/lowRISC/opentitan",
+      "locator": "github.com/lowRISC/opentitan (hw/top_earlgrey, Ibex dual-core lockstep, OTBN, Keymgr, Alert Handler, OTP/Life Cycle)",
+      "accessed_note": "Verified OpenTitan GitHub repository"
+    },
+    {
+      "id": "src_ocp_caliptra_github",
+      "title": "OCP Caliptra Open-Source Integrated Silicon Root of Trust Specification (1.x and 2.x)",
+      "authors_or_org": "Open Compute Project & CHIPS Alliance (Google, Microsoft, AMD, NVIDIA)",
+      "year": 2023,
+      "source_type": "isa_manual",
+      "url": "https://github.com/chipsalliance/Caliptra",
+      "locator": "github.com/chipsalliance/Caliptra (RTM/RTI, TCG DICE UDS/IDevID/LDevID, DPE, DMTF SPDM, Caliptra 2.x ML-DSA/ML-KEM/OCP L.O.C.K.)",
+      "accessed_note": "Verified CHIPS Alliance Caliptra GitHub repository"
     }
   ]
 }
