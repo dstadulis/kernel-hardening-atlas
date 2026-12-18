@@ -236,6 +236,7 @@
   font-weight: 600;
   line-height: 1.25;
   display: block;
+  overflow-wrap: break-word;
 }
 
 .stack-node-meta {
@@ -244,6 +245,7 @@
   color: var(--ink-muted);
   display: block;
   margin-top: 2px;
+  overflow-wrap: break-word;
 }
 
 .stack-empty {

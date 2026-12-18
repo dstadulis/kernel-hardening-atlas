@@ -17,18 +17,29 @@ export const EXHIBITION_ESSAYS = [
     thesis:
       'Why XNU/Darwin, Linux, OpenBSD, and CHERI solved the same C-kernel memory corruption crisis through four incompatible structural philosophies.',
     body:
-      'Between 2015 and 2026, kernel security split along economic and hardware-control fault lines. Apple, owning silicon, boot ROM, compiler, and XNU simultaneously, pushed its Trusted Computing Base beneath the kernel into GL2 (SPTM/TXM), hardware memory tagging (MIE), and compile-time type-isolated heaps (kalloc_type). Linux, maintaining ABI compatibility across dozens of silicon vendors and thousands of out-of-tree drivers, hardened from within via KSPP, FineIBT/KCFI, SLAB_BUCKETS, LSM/Landlock, and incremental memory safety through Rust-for-Linux. OpenBSD rejected complexity altogether via default-on W^X, KARL, pledge/unveil, and pinsyscalls—while CHERI questioned the flat 64-bit pointer model itself.',
+      'Between 2015 and 2026, kernel security split along economic and hardware-control fault lines. Apple, owning silicon, boot ROM, compiler, and XNU simultaneously, pushed its Trusted Computing Base beneath the kernel into GL2 (SPTM/TXM), hardware memory tagging (MIE), and compile-time type-isolated heaps (kalloc_type). Linux, maintaining ABI compatibility across dozens of silicon vendors and thousands of out-of-tree drivers, hardened from within via KSPP, FineIBT/KCFI, SLAB_BUCKETS, LSM/Landlock, and incremental memory safety through Rust-for-Linux. OpenBSD rejected complexity altogether via default-on W^X, KARL, pledge/unveil, and pinsyscalls—while CHERI questioned the flat 64-bit pointer model itself. Most recently, open-silicon Roots of Trust—lowRISC OpenTitan (Earl Grey / Earl Grey 2) and OCP Caliptra—attempt to neutralize Apple’s proprietary vertical-silicon moat (SEP/SPTM) by delivering transparent, formally auditable RoT hardware for Linux, cloud hyperscalers, seL4/KataOS, and CHERIoT.',
     matchers: [
-      /sptm|ktrr|kalloc_type|mie|emte|exclave/,
+      /sptm|ktrr|kalloc_type|mie|emte|exclave|sep_dart/,
       /kspp|rust|slab_buckets|slab_virtual|pkvm|gvisor|fineibt|kcfi|pax/,
       /pledge|pinsyscalls|karl|wx/,
       /cheri_isa|cheriabi|morello|cornucopia|cheriot/,
-      /vbs|kdp|kcet|sel4|kataos|fuchsia/,
+      /vbs|kdp|kcet|sel4|kataos|fuchsia|opentitan|caliptra/,
+    ],
+    spotlightIds: [
+      'xnu_sptm',
+      'xnu_mie_emte',
+      'lin_rust_for_linux',
+      'lin_google_pkvm_avf',
+      'obsd_pinsyscalls',
+      'cheri_morello_silicon',
+      'cf_windows_vbs_hvci',
+      'cf_opentitan_open_rot',
     ],
     keyTakeaways: [
       'XNU assumes full kernel RW compromise and defends page tables & code signing from GL2.',
       'Linux defends commodity hardware via opt-in/distro KSPP flags and language-level Rust ownership.',
       'CHERI replaces probabilistic secrets (KASLR/PAC) with deterministic 128+1 hardware tags.',
+      'OpenTitan & OCP Caliptra counter Apple’s proprietary vertical-silicon moat with auditable open-silicon Roots of Trust.',
     ],
   },
   {
@@ -61,7 +72,17 @@ export const EXHIBITION_ESSAYS = [
     body:
       'Every traditional OS stacks six or more separate defenses—ASLR, stack canaries, CFI/IBT, PAC, heap freelist hardening, and bounds annotations—to probabilistically frustrate forged or out-of-bounds pointers. CHERI resurrects Dennis & Van Horn (1966) and the Cambridge CAP computer at modern silicon density: every pointer becomes a 128-bit architectural capability plus an out-of-band 1-bit hardware validity tag propagated through registers, caches, and DRAM. Any integer-to-pointer forgery or bounds widening strips the tag atomically in hardware. Paired with Cornucopia Reloaded / CheriRevoke temporal sweeps and c18n intra-address-space compartments, CHERI collapses spatial corruption, pointer forging, and ROP/JOP in a single ISA contract.',
     matchers: [
-      /dennis_van_horn|cambridge_cap|cheri|morello|cornucopia|c18n|cheriot|cheriabi/,
+      /dennis_van_horn|cambridge_cap|cheri|morello|cornucopia|c18n|cheriot|cheriabi|opentitan/,
+    ],
+    spotlightIds: [
+      'anc_dennis_van_horn_caps',
+      'cheri_isa_concentrate',
+      'cheri_cheriabi_purecap',
+      'cheri_morello_silicon',
+      'cheri_cornucopia_reloaded',
+      'cheri_cheriot_rtos',
+      'cheri_cheriot_compartments',
+      'cf_opentitan_open_rot',
     ],
     keyTakeaways: [
       'Zero secret entropy required for spatial bounds or pointer provenance — immune to info-leak defeats.',
@@ -118,7 +139,7 @@ export const EXHIBITION_ESSAYS = [
     body:
       'High-level summaries can never substitute for implementable engineering specifications. This exhibition enforces a Clean-Room Specification Bar: click any node—especially any [2026 LEAF]—to open its Clean-Room Dossier containing concrete kernel data structures, hardware register contracts, upstream source-code anchors, documented bypass histories, and primary-source provenance. Open the Z3 Hardening Lab below to toggle hardware primitives live and inspect exact Z3 UNSAT proofs or SAT counterexample exploit chains.',
     matchers: [
-      /sptm|kalloc_type|mie|rust|fineibt|slab_buckets|slab_virtual|pkvm|pinsyscalls|cheri_cornucopia|cheriot|sel4|kataos|vbs|kdp|fuchsia/,
+      /sptm|kalloc_type|mie|rust|fineibt|slab_buckets|slab_virtual|pkvm|pinsyscalls|cheri_cornucopia|cheriot|sel4|kataos|vbs|kdp|fuchsia|opentitan/,
     ],
     keyTakeaways: [
       'Lean 4 proves architectural invariants & live corpus DAG acyclicity with zero sorry axioms.',

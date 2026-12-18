@@ -372,6 +372,22 @@ function renderEssaysPanel() {
   const cardsHtml = EXHIBITION_ESSAYS.map((essay) => {
     const isActive = state.activeEssayId === essay.id;
     const matchedNodes = resolveEssayNodes(essay, graph);
+    const spotlightNodes = [];
+    const seenSpot = new Set();
+    for (const sid of essay.spotlightIds || []) {
+      const node = graph.nodeById.get(sid);
+      if (node && !seenSpot.has(node.id)) {
+        seenSpot.add(node.id);
+        spotlightNodes.push(node);
+      }
+    }
+    for (const n of matchedNodes) {
+      if (spotlightNodes.length >= 8) break;
+      if (!seenSpot.has(n.id)) {
+        seenSpot.add(n.id);
+        spotlightNodes.push(n);
+      }
+    }
     return `
       <article class="essay-card${isActive ? ' is-active' : ''}" data-essay-id="${escapeAttr(essay.id)}">
         <div class="essay-kicker">${escapeHtml(essay.kicker)} · ${matchedNodes.length} mechanisms</div>
@@ -388,7 +404,7 @@ function renderEssaysPanel() {
               <button type="button" class="ctrl-chip" data-clear-essay>Clear Highlight</button>
             </div>
             <ul class="essay-step-list">
-              ${matchedNodes.slice(0, 8).map((n) => `
+              ${spotlightNodes.map((n) => `
                 <li>
                   <button type="button" class="essay-step-btn" data-essay-node="${escapeAttr(n.id)}">
                     <span>${renderTierBadgeSvg(n.hardware_coupling_tier, { size: 12, hue: getLineage(n.os_lineage).hue, coreAlpha: 0.4 })} <strong>${escapeHtml(n.short_label)}</strong></span>

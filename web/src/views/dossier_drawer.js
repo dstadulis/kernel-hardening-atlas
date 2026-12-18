@@ -27,7 +27,7 @@ const Z3_PRIMITIVE_RULES = [
   { id: 'smep_smap', rx: /smep|smap|pan|pxn|uderef/i },
   { id: 'pac', rx: /\bpac\b|ptrauth|arm64e/i },
   { id: 'cet_bti', rx: /cet|ibt|bti|fineibt|kcfi|kcfg|kxfg|kcet|gcs|shstk/i },
-  { id: 'sptm_gl2', rx: /sptm|txm|ppl|ktrr|ctrr|gxf|vbs|hvci|\bkdp\b|pkvm|avf/i },
+  { id: 'sptm_gl2', rx: /sptm|txm|ppl|ktrr|ctrr|gxf|vbs|hvci|\bkdp\b|pkvm|avf|opentitan|caliptra/i },
   { id: 'mte_emte', rx: /\bmie\b|emte|\bmte\b|sparc_adi/i },
   { id: 'kalloc_type', rx: /kalloc_type|zone_sequestering|slab_buckets|slab_virtual|random_kmalloc|zalloc_ro|segment_heap/i },
   { id: 'cheri_cap', rx: /cheri_isa|cheriabi|morello|c18n|cheriot|cheri_riscv/i },

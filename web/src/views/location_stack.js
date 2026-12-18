@@ -59,8 +59,8 @@ const STACK_COLUMNS = [
   },
   {
     id: 'microkernels',
-    label: 'seL4 / Fuchsia / Roots',
-    sub: 'KataOS · Zircon · Ancestral',
+    label: 'seL4 / OpenTitan / Fuchsia',
+    sub: 'KataOS · Open RoT · Zircon · Roots',
     hue: getLineage('microkernel_formal').hue,
     match: (n) => n.os_lineage === 'microkernel_formal' || n.os_lineage === 'ancestral_unix_hw',
   },

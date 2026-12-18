@@ -364,9 +364,9 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
       },
       {
         id: 'sel4_kataos',
-        label: 'seL4 / KataOS',
+        label: 'seL4 / KataOS & OpenTitan',
         hue: getLineage('microkernel_formal').hue,
-        thesis: 'Isabelle/HOL verified microkernel, MCS budgets, Microkit/LionsOS & Google KataOS.',
+        thesis: 'Isabelle/HOL verified microkernel, MCS, Microkit/LionsOS, KataOS & OpenTitan/Caliptra RoT.',
         predicate: isSel4Node,
       },
       {

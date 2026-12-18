@@ -526,6 +526,13 @@
   background: var(--hue-cheri-soft);
 }
 
+.dossier-section .semilattice-tag {
+  white-space: normal;
+  max-width: 100%;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 /* ── Bret Victor Integrated Timeline Scrubber (Bottom of Time View) ── */
 .timeline-scrubber {
   display: flex;
