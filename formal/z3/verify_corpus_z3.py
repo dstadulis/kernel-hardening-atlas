@@ -5,7 +5,7 @@
 Verifies the merged knowledge graph (data/corpus.json) using Z3 SMT constraints:
   1. Lineage DAG acyclicity via strict integer ranking (SAT) + cycle impossibility (UNSAT).
   2. Chronological sanity (end_year >= year, hardware coupling prerequisite ordering).
-  3. Complete Alien Reconstruction specs on all leaf nodes (negation UNSAT).
+  3. Complete Clean-Room Specifications on all leaf nodes (negation UNSAT).
   4. Journalistic claim substantiation (>=1 source, >=2 if corroborated) (negation UNSAT).
   5. Cross-reference referential integrity across nodes, edges, cross_links, claims, hw, sources.
 """

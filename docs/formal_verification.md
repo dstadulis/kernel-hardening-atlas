@@ -3,7 +3,7 @@
 
 The **Kernel Hardening Atlas** pairs historical systems-security journalism with a **4-engine executable formal verification suite** (**Lean 4**, **OCaml LCF HOL Kernel**, **Z3 SMT**, and **TLA+ TLC**), reinforced by a fifth Python schema and journalistic-substantiation layer.
 
-Every claim about *why* architectural choices diverge across **XNU/Darwin (Apple Silicon)**, **Linux (KSPP / PaX / Rust)**, **BSD (OpenBSD / FreeBSD / NetBSD)**, and **CHERI (Morello / CHERI-RISC-V / CHERIoT)** is backed by runnable, zero-cheat mechanized artifacts — and the live knowledge-graph corpus (`data/corpus.json`) itself is machine-checked for DAG acyclicity, Alien Reconstruction completeness, and primary-source substantiation across Lean 4, OCaml HOL, and Z3.
+Every claim about *why* architectural choices diverge across **XNU/Darwin (Apple Silicon)**, **Linux (KSPP / PaX / Google pKVM / Rust)**, **BSD (OpenBSD / FreeBSD / NetBSD)**, **Windows NT (VBS / HVCI / KDP / kCET / Rust)**, **Fuchsia / Zircon & seL4 / KataOS**, and **CHERI (Morello / CHERI-RISC-V / CHERIoT)** is backed by runnable, zero-cheat mechanized artifacts — and the live knowledge-graph corpus (`data/corpus.json`) itself is machine-checked for DAG acyclicity, Clean-Room Specification completeness, and primary-source substantiation across Lean 4, OCaml HOL, and Z3.
 
 ---
 
@@ -57,7 +57,7 @@ Every claim about *why* architectural choices diverge across **XNU/Darwin (Apple
    - Proves the general graph theorem `dag_acyclic_of_strict_rank` (strict vertex ranking implies zero directed cycles `∀ v, ¬ Reachable edges v v`) and applies sound boolean-to-`Prop` lifting lemmas directly against `liveCorpus` exported from `data/corpus.json` (`KernelHardening.GeneratedData`):
      - `live_corpus_acyclic`
      - `live_corpus_indices_aligned`
-     - `live_corpus_leaves_complete` (all 6 Alien Reconstruction fields present on every leaf)
+     - `live_corpus_leaves_complete` (all 6 Clean-Room Specification fields present on every leaf)
      - `live_corpus_claims_substantiated` (`≥1` valid primary source; `≥2` when `corroborated_multi_source`)
      - `live_corpus_hardware_and_sources_valid`
      - `live_corpus_nonempty`
@@ -111,14 +111,14 @@ Outcome sequences are enforced strictly by `formal/z3/verify_smt2.py`.
 - **UNSAT_MITIGATED**: `3,200` cells (deterministic formal mitigation)
 - **PROBABILISTIC_BOUNDED**: `1,536` cells (bounded cryptographic/probabilistic/microarchitectural mitigation with concrete residual model)
 - **SAT_RESIDUAL_ATTACK**: `3,456` cells (concrete Z3 SAT model + step-by-step counterexample attack path)
-- **11 Historical OS Presets (1995–2026)** and **26 Cross-Engine Formal Theorems** exported in `formal_catalog[]` for direct inspection in the web exhibition's Bret Victor Explorable Hardening Lab and Reconstruction Dossier drawer.
+- **16 Historical & 2026 OS Presets (1995–2026)** — including 2026 profiles for XNU Apple Silicon, CheriBSD, CHERIoT RTOS, Windows 11 NT (VBS/HVCI+KDP+kCET+Rust), Google Android GKI + pKVM/AVF, Fuchsia/Zircon, and seL4 MCS/Microkit + KataOS — plus **26 Cross-Engine Formal Theorems** exported in `formal_catalog[]` for direct inspection in the web exhibition's Bret Victor Explorable Hardening Lab and Clean-Room Dossier drawer.
 
 ### 4.3 Live Corpus Z3 Verification (`formal/z3/verify_corpus_z3.py`)
 
 Checks `data/corpus.json` directly via Z3 integer/boolean constraints:
 1. Strict integer topological ranking (`SAT_VALID_TOPO_ORDER` proving DAG acyclicity).
 2. Negation of chronological & hardware-prerequisite validity (`UNSAT_ZERO_VIOLATIONS`).
-3. Negation of 6-field Alien Reconstruction completeness on all leaves (`UNSAT_ZERO_VIOLATIONS`).
+3. Negation of 6-field Clean-Room Specification completeness on all leaves (`UNSAT_ZERO_VIOLATIONS`).
 4. Negation of journalistic claim substantiation (`UNSAT_ZERO_VIOLATIONS`).
 
 ---
@@ -138,15 +138,15 @@ Executed with TLC (`tla2tools.jar`, Version `2026.12.06.053005`, OpenJDK 21) in 
 
 ## 6. Live Corpus Verification Telemetry
 
-All four formal engines verified directly against the live merged corpus (`data/corpus.json` exported to `KernelHardening.GeneratedData` and `formal/hol/generated_corpus.ml`):
+All four formal engines verified directly against the live merged v1.1.0 corpus (`data/corpus.json` exported to `KernelHardening.GeneratedData` and `formal/hol/generated_corpus.ml`):
 
-- **Corpus Scale Verified**: **104 nodes** (**50** 2026 leaves with complete 6-field Alien Reconstruction specs), **116 acyclic lineage edges**, **57 cross-lineage cross-links**, **184 substantiated claims**, **31 hardware primitives**, **6 eras**, **12 exploit classes**, and **138 primary sources**.
-- **Lean 4 (`make verify-lean`)**: `[PASS] formal anti-cheat audit (lean)` + `lake build` (**19/19 jobs**, zero `sorry`, zero custom axioms, zero `native_decide`, zero `maxRecDepth` overrides) proving `live_corpus_acyclic`, `live_corpus_indices_aligned`, `live_corpus_leaves_complete`, `live_corpus_claims_substantiated`, `live_corpus_hardware_and_sources_valid`, and `live_corpus_nonempty`.
-- **OCaml LCF HOL (`make verify-hol`)**: `[PASS] formal anti-cheat audit (hol)` + **12 core security theorems** + **404 closed live-corpus `Hol_kernel.thm` certificates** conjoined into `live_corpus_master_certificate` via **99,962 primitive HOL inferences** with zero axioms.
+- **Corpus Scale Verified**: **125 nodes** (**70** 2026 leaves with complete 6-field Clean-Room Specifications; **113** total nodes with full Clean-Room Specifications), **139 acyclic lineage edges**, **75 cross-lineage cross-links**, **229 substantiated claims**, **34 hardware primitives**, **6 eras**, **12 exploit classes**, and **169 primary sources**.
+- **Lean 4 (`make verify-lean`)**: `[PASS] formal anti-cheat audit (lean)` + `lake build` (**19/19 jobs**, `lakefile.toml` `v1.1.0`, zero `sorry`, zero custom axioms, zero `native_decide`) proving `live_corpus_acyclic`, `live_corpus_indices_aligned`, `live_corpus_leaves_complete`, `live_corpus_claims_substantiated`, `live_corpus_hardware_and_sources_valid`, and `live_corpus_nonempty` (pure kernel reduction via `Nat.blt`/`Nat.beq` with scoped `set_option maxRecDepth 4096`, `#print axioms` audited clean).
+- **OCaml LCF HOL (`make verify-hol`)**: `[PASS] formal anti-cheat audit (hol)` + **12 core security theorems** + **493 closed live-corpus `Hol_kernel.thm` certificates** conjoined into `live_corpus_master_certificate` via **121,857 primitive HOL inferences** with zero axioms.
 - **Z3 SMT (`make verify-z3`)**:
   - `verify_smt2.py`: `wx_sptm_reachability.smt2` (`['unsat', 'sat']`) + `cheri_vs_pac_mte.smt2` (`['unsat', 'sat', 'sat', 'unsat']`).
-  - `verify_corpus_z3.py`: `104 nodes (50 leaves), 116 acyclic edges, 57 cross-links, 184 claims, 31 hw primitives, 138 sources -> ALL INVARIANTS UNSAT-VIOLATION FREE.`
-  - `solve_exploit_matrix.py --check`: `data/z3_exploit_matrix.json` verified identical against a fresh **8,192-query** Z3 solve (`UNSAT=3,200`, `PROB=1,536`, `SAT=3,456`).
+  - `verify_corpus_z3.py`: `125 nodes (70 leaves), 139 acyclic edges, 75 cross-links, 229 claims, 34 hw primitives, 169 sources -> ALL INVARIANTS UNSAT-VIOLATION FREE.`
+  - `solve_exploit_matrix.py --check`: `data/z3_exploit_matrix.json` verified identical against a fresh **8,192-query** Z3 solve (`UNSAT=3,200`, `PROB=1,536`, `SAT=3,456`, **16 historical & 2026 presets**).
 - **TLA+ TLC (`make verify-tla`)**: **9,367,349 states generated**, **992,583 distinct reachable states**, **12 safety invariants**, **0 errors**, **0 deadlocks**.
 
 ---
