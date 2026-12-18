@@ -3,10 +3,11 @@
 A Clean-Room Specification historical knowledge graph, 5-layer formal
 verification suite, and museum-grade interactive exhibition charting the
 structural divergence of operating system kernel hardening across
-**XNU/Darwin/Apple Silicon**, **Linux (PaX/grsecurity/KSPP/Rust)**, **BSD
-(OpenBSD/FreeBSD/NetBSD)**, **CHERI (Morello/CHERI-RISC-V/CheriBSD/CHERIoT)**,
-and comparative counterfactuals (**seL4**, **Windows NT VBS/HVCI**,
-**Fuchsia/Zircon**).
+**XNU/Darwin/Apple Silicon**, **Linux (PaX/grsecurity/KSPP/Rust & Google
+pKVM/SLAB_VIRTUAL/gVisor/Android GKI)**, **BSD (OpenBSD/FreeBSD/NetBSD)**,
+**CHERI (Morello/CHERI-RISC-V/CheriBSD/CHERIoT)**, open-silicon Roots of Trust
+(**OpenTitan** & **OCP Caliptra**), and comparative counterfactuals (**seL4 /
+KataOS**, **Windows NT Kernel / VBS / HVCI**, **Fuchsia / Zircon**).
 
 ## Architecture Overview
 

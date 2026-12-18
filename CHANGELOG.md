@@ -4,6 +4,25 @@ All notable changes to Kernel Hardening Atlas are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning.
 
+## [1.2.0] - 2026-12-18
+
+### Added
+
+- Open-source silicon Root of Trust coverage (`cf_opentitan_open_rot` leaf and
+  `hw_opentitan_rot` hardware primitive) documenting **OpenTitan** (Earl Grey,
+  Darjeeling, Peppermint, Earl Grey 2 CHERIoT/PQC, lockstep Ibex RV32IMCB +
+  ePMP, OTBN, Keymgr/DICE, Alert Handler, OTP/Life Cycle) and **OCP Caliptra**
+  (TCG DICE/DPE, SPDM, Caliptra 2.x MCU subsystem, OCP L.O.C.K., ML-DSA/ML-KEM),
+  bringing the merged corpus to 126 nodes (71 leaves, 114 Clean-Room Specs),
+  140 acyclic edges, 79 cross-links, 232 claims, 172 primary sources, and 35
+  hardware primitives.
+- Four explicit cross-lineage links connecting open-silicon Roots of Trust to
+  Apple SEP/DART (`xnu_sep_dart_isolation`), Windows DRTM/TPM/Pluton
+  (`win_dma_secure_launch`), CHERIoT (`cheri_cheriot_rtos`), and Google KataOS /
+  Project Sparrow (`cf_google_kataos`).
+- Curatorial Essay I callout in the web exhibition analyzing how open-silicon
+  Roots of Trust counter proprietary vertical-silicon enclaves.
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
