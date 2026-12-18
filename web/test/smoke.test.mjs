@@ -306,16 +306,37 @@ test('Chronological DAG and Manuel Lima Radial Tree layouts produce valid non-co
   assert.ok(essaysHit.some((c) => c > 0));
 });
 
-test('web/build.mjs produces clean offline web/dist/ bundle with zero PII and zero external CDNs', () => {
+test('web/build.mjs produces clean offline web/dist/ bundle with zero PII, zero CDNs, and clean header/terminology', () => {
   if (process.env.KHA_WEB_BUILDING !== '1') {
     execFileSync(process.execPath, [path.join(WEB_DIR, 'build.mjs')], {
       stdio: 'pipe',
       env: { ...process.env, KHA_WEB_BUILDING: '1' },
     });
   }
-  assert.ok(fs.existsSync(path.join(DIST_DIR, 'index.html')));
+  const indexHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
   assert.ok(fs.existsSync(path.join(DIST_DIR, 'src/main.js')));
   assert.ok(fs.existsSync(path.join(DIST_DIR, 'build_manifest.json')));
+
+  // Minimal single-element verification seal + hover/focus popover (no verbose engine list in header)
+  assert.ok(indexHtml.includes('id="proof-seal-btn"'), 'Header must expose a single minimal verification seal button');
+  assert.ok(indexHtml.includes('id="proof-popover"'), 'Verification breakdown must live in an accessible popover');
+  assert.ok(!indexHtml.includes('Lean 4'), 'Header HTML must not display verbose Lean 4 text directly');
+  assert.ok(!indexHtml.includes('TLA+'), 'Header HTML must not display verbose TLA+ text directly');
+
+  // Verify zero deprecated terminology across all web source & dist assets
+  const deprecatedRx = new RegExp('\\ba' + 'lien\\b', 'i');
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir)) {
+      const full = path.join(dir, ent);
+      if (full === path.join(DIST_DIR, 'data')) continue;
+      if (fs.statSync(full).isDirectory()) walk(full);
+      else {
+        const body = fs.readFileSync(full, 'utf8');
+        assert.ok(!deprecatedRx.test(body), `Deprecated term found in ${path.relative(WEB_DIR, full)}`);
+      }
+    }
+  };
+  walk(DIST_DIR);
 
   const manifest = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'build_manifest.json'), 'utf8'));
   assert.ok(manifest.js_modules_checked >= 10);
@@ -339,7 +360,7 @@ test('Live merged corpus.json & z3_exploit_matrix.json integration (when generat
     assert.equal(dag.nodePositions.size, graph.nodes.length);
 
     const multiples = graph.buildSmallMultiplesProfiles();
-    assert.equal(multiples.length, 8);
+    assert.equal(multiples.length, 9);
 
     // Every essay should resolve live nodes in the merged corpus
     for (const essay of EXHIBITION_ESSAYS) {

@@ -325,12 +325,22 @@ function renderRadialSvg(graph, visibleIds, state, width) {
   const activeNodeId = state.hoveredNodeId || state.selectedNodeId;
   const rel = activeNodeId ? graph.getAncestorsAndDescendants(activeNodeId) : null;
 
+  // Place chronological ring tick labels along the clean inter-sector axis ray between the
+  // first and second sectors (top-right ~1:00 open gap) so 2026 never collides with outer node labels!
+  const axisAngle = layout.sectors.length >= 2
+    ? layout.sectors[0].endA + 0.027
+    : -Math.PI / 3;
+  const axisCos = Math.cos(axisAngle);
+  const axisSin = Math.sin(axisAngle);
+
   const ringsSvg = ringYears.map((yr) => {
     const t = Math.pow((yr - 1965) / (2026 - 1965), 0.85);
     const r = layout.minR + t * (layout.maxR - layout.minR);
+    const tx = layout.cx + (r - (yr === 2026 ? 9 : 0)) * axisCos;
+    const ty = layout.cy + (r - (yr === 2026 ? 9 : 0)) * axisSin;
     return `
       <circle cx="${layout.cx}" cy="${layout.cy}" r="${r.toFixed(1)}" fill="none" stroke="${yr === 2026 ? '#141412' : '#D4CEC1'}" stroke-width="${yr === 2026 ? 0.9 : 0.7}" stroke-dasharray="${yr === 2026 ? 'none' : '3 3'}" />
-      <text x="${(layout.cx + 4).toFixed(1)}" y="${(layout.cy - r - 3).toFixed(1)}" font-family="var(--font-mono)" font-size="8.8" fill="#6A655A">${yr}</text>
+      <text x="${tx.toFixed(1)}" y="${(ty + 3).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" font-weight="${yr === 2026 ? '700' : '500'}" fill="${yr === 2026 ? '#141412' : '#6A655A'}" style="paint-order:stroke;stroke:#FBF9F4;stroke-width:3.2px;stroke-linejoin:round;">${yr}</text>
     `;
   }).join('');
 

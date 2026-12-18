@@ -48,7 +48,7 @@ export function renderCategoryMatrixView(container, graph, state, callbacks) {
   }).join('');
 
   // ── Part 2: Full Exploit-Class × OS Cohort Matrix with Otto Neurath ISOTYPE Repetition ──
-  const matrixCohorts = profiles.slice(0, 7); // XNU, Linux KSPP, Linux PaX, OpenBSD, FreeBSD, CHERI, seL4
+  const matrixCohorts = profiles.filter((p) => p.id !== 'linux_pax'); // 8 primary architectures incl. Windows NT, seL4, Fuchsia, CHERI
   const cohortHeaders = matrixCohorts.map((c) => `
     <th>
       <div style="display:flex;align-items:center;gap:5px;">
@@ -114,7 +114,7 @@ export function renderCategoryMatrixView(container, graph, state, callbacks) {
         <div>
           <h2 class="view-title">Threat Taxonomy &amp; Edward Tufte Small Multiples</h2>
           <p class="view-lead">
-            Identically scaled defense-profile glyphs across all 8 exploit classes (0–5 blast-radius reduction scale) and 1995–2026 cumulative trajectories — designed so architectural asymmetries between XNU, Linux, PaX, OpenBSD, FreeBSD, CHERI, seL4, and Windows VBS jump out immediately.
+            Identically scaled defense-profile glyphs across all 8 exploit classes (0–5 blast-radius reduction scale) and 1995–2026 cumulative trajectories — designed so architectural asymmetries between XNU, Linux/Google, PaX, OpenBSD, FreeBSD, CHERI/CHERIoT, seL4/KataOS, Fuchsia/Zircon, and Windows NT jump out immediately.
           </p>
         </div>
         <div class="mono" style="font-size:10px;color:var(--ink-muted);white-space:nowrap;">
@@ -124,7 +124,7 @@ export function renderCategoryMatrixView(container, graph, state, callbacks) {
 
       <section class="small-multiples-section">
         <div class="section-subhead">
-          <h3>Defense Profile Small Multiples (8 Architectures · Identical Scales)</h3>
+          <h3>Defense Profile Small Multiples (9 Architectures · Identical Scales)</h3>
           <span>Bar length = max blast-radius reduction (0–5) · Diamond/Hex mark = CHERI / Below-Kernel Silicon</span>
         </div>
         <div class="multiples-grid">
@@ -135,7 +135,7 @@ export function renderCategoryMatrixView(container, graph, state, callbacks) {
       <section>
         <div class="section-subhead">
           <h3>Exploit-Class Coverage Matrix (ISOTYPE Shield Repetition)</h3>
-          <span>Each shield icon = 1 substantiated mitigation in corpus · Click any mechanism to open Alien Reconstruction Dossier</span>
+          <span>Each shield icon = 1 substantiated mitigation in corpus · Click any mechanism to open Clean-Room Dossier</span>
         </div>
         <div style="overflow-x:auto;">
           <table class="category-matrix-table">

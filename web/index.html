@@ -20,8 +20,12 @@
       </div>
 
       <div class="masthead-telemetry">
-        <div class="proof-strip" id="proof-strip" title="Four-engine formal verification status">
-          <span>Lean 4 ✓ · HOL ✓ · Z3 ✓ · TLA+ ✓</span>
+        <div class="proof-seal-wrap" id="proof-seal-wrap">
+          <button type="button" class="proof-seal-btn" id="proof-seal-btn" aria-describedby="proof-popover" aria-expanded="false">
+            <span class="proof-seal-icon" aria-hidden="true"></span>
+            <span class="proof-seal-label" id="proof-seal-label">Verified</span>
+          </button>
+          <div class="proof-popover" id="proof-popover" role="tooltip"></div>
         </div>
         <span class="corpus-stat-pill" id="corpus-stats">Loading archival corpus…</span>
       </div>
@@ -71,8 +75,8 @@
         <section class="z3-lab-bench is-hidden" id="z3-lab-bench" aria-label="Z3 Explorable Hardening Lab"></section>
       </main>
 
-      <!-- Ben Shneiderman Alien Reconstruction Dossier Drawer -->
-      <aside class="dossier-drawer is-hidden" id="dossier-drawer" aria-label="Alien Reconstruction Dossier"></aside>
+      <!-- Ben Shneiderman Clean-Room Dossier Drawer -->
+      <aside class="dossier-drawer is-hidden" id="dossier-drawer" aria-label="Clean-Room Dossier"></aside>
     </div>
   </div>
 

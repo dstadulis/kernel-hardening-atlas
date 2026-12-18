@@ -20,9 +20,10 @@ export const EXHIBITION_ESSAYS = [
       'Between 2015 and 2026, kernel security split along economic and hardware-control fault lines. Apple, owning silicon, boot ROM, compiler, and XNU simultaneously, pushed its Trusted Computing Base beneath the kernel into GL2 (SPTM/TXM), hardware memory tagging (MIE), and compile-time type-isolated heaps (kalloc_type). Linux, maintaining ABI compatibility across dozens of silicon vendors and thousands of out-of-tree drivers, hardened from within via KSPP, FineIBT/KCFI, SLAB_BUCKETS, LSM/Landlock, and incremental memory safety through Rust-for-Linux. OpenBSD rejected complexity altogether via default-on W^X, KARL, pledge/unveil, and pinsyscalls—while CHERI questioned the flat 64-bit pointer model itself.',
     matchers: [
       /sptm|ktrr|kalloc_type|mie|emte|exclave/,
-      /kspp|rust|slab_buckets|fineibt|kcfi|pax/,
+      /kspp|rust|slab_buckets|slab_virtual|pkvm|gvisor|fineibt|kcfi|pax/,
       /pledge|pinsyscalls|karl|wx/,
-      /cheri_isa|cheriabi|morello|cornucopia/,
+      /cheri_isa|cheriabi|morello|cornucopia|cheriot/,
+      /vbs|kdp|kcet|sel4|kataos|fuchsia/,
     ],
     keyTakeaways: [
       'XNU assumes full kernel RW compromise and defends page tables & code signing from GL2.',
@@ -79,7 +80,7 @@ export const EXHIBITION_ESSAYS = [
     body:
       'Linux’s hardening arc begins outside mainline: PaX coined ASLR (2001) and pioneered PAGEEXEC, KERNEXEC, UDEREF, RANDSTRUCT, and RAP. Kees Cook’s Kernel Self Protection Project (2015) systematically upstreamed hardening onto commodity x86-64 and ARM64 CPUs—CULMINATING in KCFI, FineIBT-BHI, RANDOM_KMALLOC_CACHES, SLAB_BUCKETS, and Landlock. Yet Linux faces an inherent paradox: container isolation via unprivileged user namespaces exposed vast legacy kernel subsystems (netfilter/nf_tables, io_uring) to unprivileged callers. Without vertical control over every CPU vendor, Linux turned to compile-time ownership via Rust-for-Linux to eliminate spatial/temporal memory bugs before code ever ships.',
     matchers: [
-      /pax|grsec|kspp|slub|slab_buckets|random_kmalloc|fineibt|kcfi|userns|namespace|landlock|seccomp|ebpf|rust/,
+      /pax|grsec|kspp|slub|slab_buckets|slab_virtual|random_kmalloc|fineibt|kcfi|userns|namespace|landlock|seccomp|ebpf|rust|pkvm|gvisor|gki/,
     ],
     keyTakeaways: [
       'Linux balances multi-vendor performance, backward ABI stability, and distro-configurable Kconfig trade-offs.',
@@ -107,17 +108,17 @@ export const EXHIBITION_ESSAYS = [
     ],
   },
   {
-    id: 'alien_reconstruction',
+    id: 'clean_room_protocol',
     kicker: 'Essay VI · Exhibition Methodology',
-    title: 'The Alien Reconstruction Protocol & 4-Engine Formal Proof Bar',
+    title: 'The Clean-Room Specification Protocol & 4-Engine Formal Proof Bar',
     recommendedView: 'alphabet',
     showCrossLinks: false,
     thesis:
       'Every 2026 leaf in this atlas specifies exact algorithms, data structures, ISA contracts, source anchors, and bypass limits — verified by Lean 4, LCF HOL, Z3 SMT, and TLA+.',
     body:
-      'If civilization lost every operating system binary tomorrow, marketing summaries could never reconstruct modern kernel defense. This exhibition enforces an Alien Reconstruction Bar: click any node—especially any [2026 LEAF]—to open its Dossier Drawer containing concrete kernel data structures, hardware register contracts, upstream source-code anchors, documented bypass histories, and primary-source provenance. Open the Z3 Hardening Lab below to toggle hardware primitives live and inspect exact Z3 UNSAT proofs or SAT counterexample exploit chains.',
+      'High-level summaries can never substitute for implementable engineering specifications. This exhibition enforces a Clean-Room Specification Bar: click any node—especially any [2026 LEAF]—to open its Clean-Room Dossier containing concrete kernel data structures, hardware register contracts, upstream source-code anchors, documented bypass histories, and primary-source provenance. Open the Z3 Hardening Lab below to toggle hardware primitives live and inspect exact Z3 UNSAT proofs or SAT counterexample exploit chains.',
     matchers: [
-      /sptm|kalloc_type|mie|rust|fineibt|slab_buckets|pinsyscalls|cheri_cornucopia|cheriot|sel4|vbs/,
+      /sptm|kalloc_type|mie|rust|fineibt|slab_buckets|slab_virtual|pkvm|pinsyscalls|cheri_cornucopia|cheriot|sel4|kataos|vbs|kdp|fuchsia/,
     ],
     keyTakeaways: [
       'Lean 4 proves architectural invariants & live corpus DAG acyclicity with zero sorry axioms.',

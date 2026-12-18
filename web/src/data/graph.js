@@ -9,7 +9,6 @@ import { OS_LINEAGES, EXPLOIT_CATEGORIES, getLineage, getCategoryLabel } from '.
  */
 export function isLinuxPaxNode(node) {
   if (!node || node.os_lineage !== 'linux') return false;
-  if (node.adoption_status === 'out_of_tree') return true;
   if (String(node.id || '').startsWith('pax_')) return true;
   const title = `${node.name || ''} ${node.short_label || ''}`.toLowerCase();
   return /^(pax|grsec|grsecurity)\b/.test(title);
@@ -313,10 +312,13 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
   }
 
   /**
-   * Computes Edward Tufte Small Multiples defense profiles for 8 canonical OS architectures
-   * across all 8 exploit categories and 6 historical eras.
+   * Computes Edward Tufte Small Multiples defense profiles for 9 canonical OS architectures
+   * across all 8 exploit categories and 6 historical eras (balanced 3×3 grid).
    */
   function buildSmallMultiplesProfiles() {
+    const isFuchsiaNode = (n) => n.os_lineage === 'microkernel_formal' && /fuchsia|zircon|starnix/i.test(`${n.id} ${n.name}`);
+    const isSel4Node = (n) => n.os_lineage === 'microkernel_formal' && !isFuchsiaNode(n);
+
     const cohorts = [
       {
         id: 'xnu_darwin',
@@ -327,9 +329,9 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
       },
       {
         id: 'linux_mainline',
-        label: 'Linux (Mainline / KSPP)',
+        label: 'Linux (KSPP / Google / Rust)',
         hue: getLineage('linux').hue,
-        thesis: 'Horizontal multi-arch KSPP, LSM/Landlock, FineIBT/KCFI, SLAB_BUCKETS & Rust.',
+        thesis: 'Multi-arch KSPP, FineIBT/KCFI, SLAB_BUCKETS/SLAB_VIRTUAL, pKVM, gVisor & Rust.',
         predicate: (n) => n.os_lineage === 'linux' && !isLinuxPaxNode(n),
       },
       {
@@ -355,23 +357,30 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
       },
       {
         id: 'cheri',
-        label: 'CheriBSD (CHERI)',
+        label: 'CHERI (CheriBSD / CHERIoT)',
         hue: getLineage('cheri').hue,
-        thesis: '128+1 hardware-tagged capabilities: deterministic spatial safety, c18n & Cornucopia.',
+        thesis: '128+1 & 64+1 hardware-tagged capabilities: spatial safety, compartments & revokers.',
         predicate: (n) => n.os_lineage === 'cheri',
       },
       {
-        id: 'microkernel_formal',
-        label: 'seL4 / Microkernels',
+        id: 'sel4_kataos',
+        label: 'seL4 / KataOS',
         hue: getLineage('microkernel_formal').hue,
-        thesis: 'Machine-checked Isabelle/HOL proofs + capability-based minimal microkernel TCB.',
-        predicate: (n) => n.os_lineage === 'microkernel_formal',
+        thesis: 'Isabelle/HOL verified microkernel, MCS budgets, Microkit/LionsOS & Google KataOS.',
+        predicate: isSel4Node,
+      },
+      {
+        id: 'fuchsia_zircon',
+        label: 'Fuchsia / Zircon (Google)',
+        hue: '#1B7A72',
+        thesis: 'Object-capability microkernel, CFv2 routing, DFv2 userspace drivers & Starnix.',
+        predicate: isFuchsiaNode,
       },
       {
         id: 'windows_nt',
         label: 'Windows NT / VBS',
         hue: getLineage('windows_nt').hue,
-        thesis: 'Hyper-V VTL1 Secure Kernel isolating code integrity & credentials below NT kernel.',
+        thesis: 'Hyper-V VTL1 HVCI/KDP, kCFG/kXFG, kCET shadow stack, Segment Heap & Rust in NT.',
         predicate: (n) => n.os_lineage === 'windows_nt',
       },
     ];

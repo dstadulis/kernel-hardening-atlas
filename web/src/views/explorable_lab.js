@@ -215,11 +215,12 @@ export function renderExplorableLab(container, z3Matrix, state, callbacks) {
 
 function selectQuickPresets(presets) {
   if (!presets || presets.length === 0) return [];
-  const wanted = [/^unix_1995$/, /^xnu_2026$/, /^linux_kspp_2024$/, /^cheribsd_2026$/, /^synthesis_future$/];
+  const wanted = [/^unix_1995$/, /^xnu_2026$/, /^linux_kspp_2024$/, /^android_pkvm_2026$/, /^windows_2026$/, /^cheribsd_2026$/, /^cheriot_2026$/, /^synthesis_future$/];
   const picked = [];
   for (const rx of wanted) {
     const hit = presets.find((p) => rx.test(p.id) && !picked.includes(p));
     if (hit) picked.push(hit);
+    if (picked.length >= 5) break;
   }
   if (picked.length < 4) {
     for (const p of presets) {
@@ -234,7 +235,12 @@ function shortenPresetLabel(lbl) {
   const s = String(lbl || '');
   if (/1995/.test(s)) return '1995 UNIX';
   if (/XNU.*2026|2026 XNU/i.test(s)) return '2026 XNU+MIE';
+  if (/Android.*pKVM|pKVM/i.test(s)) return '2026 pKVM+MTE';
   if (/Linux.*KSPP|2024 Linux/i.test(s)) return '2024 Linux+Rust';
+  if (/Windows.*2026|2026 Windows/i.test(s)) return '2026 Win VBS';
+  if (/Fuchsia|Zircon/i.test(s)) return '2026 Fuchsia';
+  if (/seL4|KataOS/i.test(s)) return '2026 seL4/KataOS';
+  if (/CHERIoT/i.test(s)) return '2026 CHERIoT';
   if (/CheriBSD/i.test(s)) return '2026 CheriBSD';
   if (/Synthesis/i.test(s)) return 'Synthesis (All)';
   return s.replace(/\s*\([^)]*\)/g, '').slice(0, 18);

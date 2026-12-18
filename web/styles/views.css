@@ -280,11 +280,11 @@
 
 .multiples-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1060px) {
   .multiples-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -432,7 +432,7 @@
   stroke-width: 1.8px;
 }
 
-/* ── LATCH 5: Alphabet — Alien Reconstruction A–Z Lexicon ── */
+/* ── LATCH 5: Alphabet — Clean-Room A–Z Lexicon ── */
 .alpha-jump-bar {
   display: flex;
   align-items: center;

@@ -24,6 +24,7 @@ const PII_PATTERNS = [
   /\/Users\/[A-Za-z0-9._-]+\//,
   /\.gemini\//,
 ];
+const DISALLOWED_TERM_PATTERN = new RegExp('\\b' + 'al' + 'ien\\b', 'i');
 
 function copyRecursive(src, dst) {
   const stat = fs.statSync(src);
@@ -95,6 +96,9 @@ function main() {
       if (rx.test(text)) {
         throw new Error(`Workstation path/PII pattern ${rx} detected in ${path.relative(REPO_ROOT, file)}`);
       }
+    }
+    if (DISALLOWED_TERM_PATTERN.test(text)) {
+      throw new Error(`Deprecated terminology detected in ${path.relative(REPO_ROOT, file)}`);
     }
   }
 

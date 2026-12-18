@@ -25,7 +25,7 @@ const STACK_COLUMNS = [
   {
     id: 'linux_mainline',
     label: 'Linux Mainline',
-    sub: 'KSPP · LSM · Rust',
+    sub: 'KSPP · Google · Rust',
     hue: getLineage('linux').hue,
     match: (n) => n.os_lineage === 'linux' && !isLinuxPaxNode(n),
   },
@@ -52,17 +52,24 @@ const STACK_COLUMNS = [
   },
   {
     id: 'cheri',
-    label: 'CHERI / CheriBSD',
-    sub: '128+1 Capability ISA & ABI',
+    label: 'CHERI / CHERIoT',
+    sub: '128+1 & 64+1 Capability HW',
     hue: getLineage('cheri').hue,
     match: (n) => n.os_lineage === 'cheri',
   },
   {
-    id: 'counterfactuals',
-    label: 'seL4 / VBS / Roots',
-    sub: 'Formal · VTL1 · Ancestral',
+    id: 'microkernels',
+    label: 'seL4 / Fuchsia / Roots',
+    sub: 'KataOS · Zircon · Ancestral',
     hue: getLineage('microkernel_formal').hue,
-    match: (n) => n.os_lineage === 'microkernel_formal' || n.os_lineage === 'windows_nt' || n.os_lineage === 'ancestral_unix_hw',
+    match: (n) => n.os_lineage === 'microkernel_formal' || n.os_lineage === 'ancestral_unix_hw',
+  },
+  {
+    id: 'windows_nt',
+    label: 'Windows NT / VBS',
+    sub: 'VTL1 · KDP · kCET · Rust',
+    hue: getLineage('windows_nt').hue,
+    match: (n) => n.os_lineage === 'windows_nt',
   },
 ];
 

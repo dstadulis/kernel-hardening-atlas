@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-/* Kernel Hardening Atlas — Ben Shneiderman Details-on-Demand & Alien Reconstruction Dossier
+/* Kernel Hardening Atlas — Ben Shneiderman Details-on-Demand & Clean-Room Dossier
  *
  * Also integrates:
  *  - Christopher Alexander Semi-Lattice multi-parent membership card
  *  - Otto Neurath ISOTYPE quantitative repetition strips
- *  - Complete Alien Reconstruction spec (algorithm, data structures, ISA contract,
+ *  - Complete Clean-Room Specification (algorithm, data structures, ISA contract,
  *    source anchors, known bypasses, verification criteria)
  *  - Linked Lean 4 / HOL / Z3 / TLA+ formal theorems
  *  - Substantiated journalistic claims & primary-source citations
@@ -26,14 +26,14 @@ import { isLinuxPaxNode } from '../data/graph.js';
 const Z3_PRIMITIVE_RULES = [
   { id: 'smep_smap', rx: /smep|smap|pan|pxn|uderef/i },
   { id: 'pac', rx: /\bpac\b|ptrauth|arm64e/i },
-  { id: 'cet_bti', rx: /cet|ibt|bti|fineibt|kcfi|gcs|shstk/i },
-  { id: 'sptm_gl2', rx: /sptm|txm|ppl|ktrr|ctrr|gxf|vbs|hvci/i },
+  { id: 'cet_bti', rx: /cet|ibt|bti|fineibt|kcfi|kcfg|kxfg|kcet|gcs|shstk/i },
+  { id: 'sptm_gl2', rx: /sptm|txm|ppl|ktrr|ctrr|gxf|vbs|hvci|\bkdp\b|pkvm|avf/i },
   { id: 'mte_emte', rx: /\bmie\b|emte|\bmte\b|sparc_adi/i },
-  { id: 'kalloc_type', rx: /kalloc_type|zone_sequestering|slab_buckets|random_kmalloc|zalloc_ro/i },
+  { id: 'kalloc_type', rx: /kalloc_type|zone_sequestering|slab_buckets|slab_virtual|random_kmalloc|zalloc_ro|segment_heap/i },
   { id: 'cheri_cap', rx: /cheri_isa|cheriabi|morello|c18n|cheriot|cheri_riscv/i },
   { id: 'cheri_revocation', rx: /cornucopia|revok/i },
-  { id: 'rust_safety', rx: /rust/i },
-  { id: 'pledge_landlock', rx: /pledge|unveil|landlock|capsicum|seccomp|seatbelt|pinsyscalls/i },
+  { id: 'rust_safety', rx: /rust|kataos|gvisor/i },
+  { id: 'pledge_landlock', rx: /pledge|unveil|landlock|capsicum|seccomp|seatbelt|pinsyscalls|cfv2|starnix/i },
 ];
 
 function inferZ3PrimitiveId(node) {
@@ -133,11 +133,11 @@ export function renderDossierDrawer(container, graph, nodeId, callbacks) {
     </div>
   ` : '';
 
-  // Complete Alien Reconstruction Specification
+  // Complete Clean-Room Specification
   const spec = node.reconstruction_spec;
   const specHtml = spec ? `
     <div class="dossier-section">
-      <h4 class="dossier-section-title">Alien Reconstruction Specification</h4>
+      <h4 class="dossier-section-title">Clean-Room Specification</h4>
       <div class="spec-block">
         <div class="spec-subhead">1. Mechanism Algorithm</div>
         <p class="spec-prose">${escapeHtml(spec.mechanism_algorithm)}</p>
@@ -170,7 +170,7 @@ export function renderDossierDrawer(container, graph, nodeId, callbacks) {
   ` : `
     <div class="dossier-section">
       <h4 class="dossier-section-title">Historical Milestone Note</h4>
-      <p class="spec-prose" style="color:var(--ink-secondary);">Intermediate historical node. Follow downstream evolutionary edges to inspect its 2026 leaf Alien Reconstruction specification.</p>
+      <p class="spec-prose" style="color:var(--ink-secondary);">Intermediate historical node. Follow downstream evolutionary edges to inspect its 2026 leaf Clean-Room Specification.</p>
     </div>
   `;
 
@@ -269,7 +269,7 @@ export function renderDossierDrawer(container, graph, nodeId, callbacks) {
 
   container.innerHTML = `
     <div class="panel-header">
-      <span class="mono" style="font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-secondary);">Alien Reconstruction Dossier</span>
+      <span class="mono" style="font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-secondary);">Clean-Room Dossier</span>
       <div style="display:flex;gap:5px;">
         ${linkedZ3Prim ? `<button type="button" class="panel-close" data-test-z3="${escapeAttr(linkedZ3Prim)}" title="Open Bret Victor Z3 Lab with this primitive toggled ON">Test in Z3 →</button>` : ''}
         <button type="button" class="panel-close" data-locate-node="${escapeAttr(node.id)}">Timeline</button>

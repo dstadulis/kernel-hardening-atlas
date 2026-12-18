@@ -12,6 +12,7 @@
 
 /* ── Masthead (Museum Exhibition Title + Formal Proof Telemetry + Quick Tools) ── */
 .masthead {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -20,7 +21,7 @@
   min-height: 50px;
   background: var(--paper-surface);
   border-bottom: 1px solid var(--ink-primary);
-  z-index: var(--z-chrome);
+  z-index: 45;
   flex-shrink: 0;
 }
 
@@ -58,28 +59,152 @@
   flex-shrink: 0;
 }
 
-.proof-strip {
+.proof-seal-wrap {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+}
+
+.proof-seal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 3px 9px;
   background: var(--paper-band);
   border: 0.75px solid var(--rule-hairline);
+  border-radius: var(--radius-micro);
   font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--ink-secondary);
+  font-weight: 600;
+  color: var(--ink-primary);
   white-space: nowrap;
+  transition: background 120ms ease, border-color 120ms ease;
 }
 
-.proof-badge {
+.proof-seal-btn:hover,
+.proof-seal-wrap:focus-within .proof-seal-btn,
+.proof-seal-wrap.is-open .proof-seal-btn {
+  background: var(--status-unsat-bg);
+  border-color: var(--status-unsat);
+  color: var(--status-unsat);
+}
+
+.proof-seal-icon {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  color: var(--status-unsat);
 }
 
-.proof-check {
-  color: var(--status-unsat);
+.proof-popover {
+  display: none;
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 392px;
+  max-width: min(392px, 88vw);
+  padding: 11px 13px;
+  background: var(--paper-surface);
+  border: 1px solid var(--ink-primary);
+  color: var(--ink-primary);
+  z-index: 65;
+  text-align: left;
+  box-shadow: 0 2px 0 rgba(20, 20, 18, 0.14);
+}
+
+.proof-seal-wrap:hover .proof-popover,
+.proof-seal-wrap:focus-within .proof-popover,
+.proof-seal-wrap.is-open .proof-popover {
+  display: block;
+}
+
+.proof-popover::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+.proof-popover::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  background: var(--paper-surface);
+  border-top: 1px solid var(--ink-primary);
+  border-left: 1px solid var(--ink-primary);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.proof-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 7px;
+  border-bottom: 0.75px solid var(--rule-hairline);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
   font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--status-unsat);
+}
+
+.proof-pop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.proof-pop-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  padding: 5px 7px;
+  background: var(--paper-bg);
+  border: 0.75px solid var(--rule-subtle);
+}
+
+.proof-pop-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.proof-pop-metric {
+  color: var(--status-unsat);
+  font-size: 9.5px;
+}
+
+.proof-pop-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-secondary);
+}
+
+.proof-pop-foot {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 0.75px solid var(--rule-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .corpus-stat-pill {
@@ -594,7 +719,7 @@
   background: var(--paper-recessed);
 }
 
-/* ── Ben Shneiderman Alien Reconstruction Dossier Drawer (Right Slide-In) ── */
+/* ── Ben Shneiderman Clean-Room Dossier Drawer (Right Slide-In) ── */
 .dossier-drawer {
   width: 470px;
   max-width: 46vw;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-/* Kernel Hardening Atlas — LATCH 5: Alphabet ("Alien Reconstruction" A–Z Lexicon & Concordance) */
+/* Kernel Hardening Atlas — LATCH 5: Alphabet (Clean-Room A–Z Lexicon & Concordance) */
 
 import {
   getLineage,
@@ -199,7 +199,7 @@ export function renderAlphabetLexiconView(container, graph, state, callbacks) {
     <div class="view-padded">
       <div class="view-intro-bar">
         <div>
-          <h2 class="view-title">“Alien Reconstruction” A–Z Archival Lexicon &amp; Formal Concordance</h2>
+          <h2 class="view-title">Clean-Room A–Z Archival Lexicon &amp; Formal Concordance</h2>
           <p class="view-lead">
             Complete alphabetical concordance of every kernel hardening mechanism, 2026 state-of-the-art leaf, hardware ISA contract, exploit class, and machine-checked theorem (Lean 4 · OCaml LCF HOL · Z3 · TLA+).
           </p>
