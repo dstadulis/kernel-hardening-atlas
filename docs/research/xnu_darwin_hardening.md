@@ -84,7 +84,7 @@ XNU/Darwin's kernel hardening trajectory diverges structurally from both Linux a
 
 ---
 
-## 4. Alien-Reconstruction Summary of 2026 XNU Leaves
+## 4. Clean-Room Specification Summary of 2026 XNU Leaves
 
 1. **`xnu_sptm`:** GL2 monitor invoked via `genter` (`0x00201420`); maintains per-physical-frame type table (`SPTM_DOMAIN`, `XNU_DOMAIN`, `TXM_DOMAIN`, `SK_DOMAIN`); enforces monotonic retype rules and hardware `SPRR` mapping permissions so EL1 XNU cannot alter page tables or write executable frames.
 2. **`xnu_txm`:** Isolated `TXM_DOMAIN` verifier owning Trust Caches, Mach-O CDHash validation, and entitlement policy, decoupled from XNU memory via SPTM frame typing.

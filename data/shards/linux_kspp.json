@@ -257,6 +257,26 @@
         "src_lin_riscv_cfi_spec",
         "src_lin_doc_riscv_cfi"
       ]
+    },
+    {
+      "id": "hw_arm64_el2_pkvm",
+      "name": "ARM64 EL2 nVHE Stage-2 Virtualization & SMMU Isolation",
+      "architecture_family": "arm64",
+      "introduced_year": 2013,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "ARMv8-A EL2 non-VHE Stage-2 page tables (VTTBR_EL2, HCR_EL2.VM) and SMMU stage-2 DMA translation allow a minimal EL2 hypervisor to deprivilege the EL1 host kernel and fence protected VM memory.",
+      "registers_and_instructions": [
+        "VTTBR_EL2",
+        "HCR_EL2",
+        "VTCR_EL2",
+        "HVC",
+        "SMMU Stage-2"
+      ],
+      "description": "Commodity ARM64 hypervisor and IOMMU hardware primitives repurposed by Google pKVM to enforce below-kernel isolation without proprietary silicon.",
+      "source_ids": [
+        "src_lin_arm_arm",
+        "src_lin_git_pkvm"
+      ]
     }
   ],
   "exploit_classes": [],
@@ -2129,6 +2149,260 @@
         "tla_linux_kspp_boundaries",
         "lean_live_corpus_invariants"
       ]
+    },
+    {
+      "id": "lin_google_pkvm_avf",
+      "name": "Google pKVM & Android Virtualization Framework (AVF)",
+      "short_label": "Google pKVM & AVF",
+      "scent_tags": [
+        "EL2 Deprivilege",
+        "Protected VMs",
+        "AVF & pvmfw"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "el3_gl2_hypervisor",
+      "categories": [
+        "kernel_immutability",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper",
+        "ec_ambient_priv_esc",
+        "ec_dma_peripheral_escape"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_arm64_el2_pkvm",
+        "hw_arm64_pxn_pan"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 4,
+      "blast_radius_reduction": 5,
+      "summary": "Built atop upstream ARM64 nVHE KVM plumbing (5.13\u20136.x, kvm-arm.mode=protected) and deployed via Android AVF with pvmfw, pKVM deprivileges the EL1 host Linux kernel under a minimal EL2 hypervisor enforcing Stage-2 memory, SMMU DMA, and GIC boundaries for protected VMs.",
+      "divergence_note": "Linux/Android's closest architectural counterpart to Apple GL2/SPTM and Windows VBS/HVCI\u2014achieving below-kernel isolation on standard ARMv8.0+ SoCs without custom Apple silicon or ARM CCA RME.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "With kvm-arm.mode=protected, early boot installs the decoupled nVHE hypervisor in EL2, builds an EL2-owned Stage-2 identity map over the host Linux kernel, locks EL2 code/data, and drops the host to EL1. Protected VMs (KVM_VM_TYPE_ARM_PROTECTED) are verified by pvmfw; EL2 mem_protect.c enforces an ownership state machine (OWNED, SHARED_OWNED, SHARED_BORROWED) unmapping donated pVM pages from the host Stage-2 and SMMU tables.",
+        "data_structures_and_invariants": "EL2-private pkvm_page_state metadata and Stage-2 PGD trees per VM/host/SMMU; invariant guarantees a compromised EL1 host kernel or host-controlled DMA device cannot read or modify private EL2 or pVM memory.",
+        "hardware_isa_contract": "Standard ARMv8-A EL2 nVHE Stage-2 MMU (VTTBR_EL2, HCR_EL2.VM), HVC hypercalls, and SMMU Stage-2 DMA translation.",
+        "source_code_anchors": [
+          "arch/arm64/kvm/hyp/nvhe/mem_protect.c",
+          "arch/arm64/kvm/hyp/nvhe/pkvm.c",
+          "arch/arm64/kvm/hyp/nvhe/setup.c"
+        ],
+        "known_bypasses_and_limits": [
+          "Protects confidential pVM workloads from a compromised EL1 host, rather than making the host Linux kernel itself memory-safe.",
+          "Requires SoC firmware to boot Linux at EL2 and expose SMMU/IOMMU isolation for peripheral DMA."
+        ],
+        "verification_criteria": "Verify host boots with kvm-arm.mode=protected, EL2 rejects host Stage-2 accesses to donated pVM pages, and AVF pvmfw validates protected VM images before launch."
+      },
+      "claim_ids": [
+        "clm_lin_69",
+        "clm_lin_70",
+        "clm_lin_71"
+      ],
+      "source_ids": [
+        "src_lin_android_avf",
+        "src_lin_git_pkvm",
+        "src_lin_arm_arm"
+      ],
+      "formal_theorem_refs": [
+        "lean_tcb_divergence_separation",
+        "z3_wx_sptm_reachability",
+        "hol_wx_mutual_exclusion"
+      ]
+    },
+    {
+      "id": "lin_google_slab_virtual_kernelctf",
+      "name": "Google SLAB_VIRTUAL & kernelCTF Hardened Baseline",
+      "short_label": "SLAB_VIRTUAL & kernelCTF",
+      "scent_tags": [
+        "Virtual Slab VA",
+        "Cross-Cache Fix",
+        "kernelCTF Lab"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "temporal_uaf",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf",
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "out_of_tree",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Authored by Matteo Rizzo and Jann Horn (2023) and deployed in Google's adversarial kernelCTF mitigation environment, CONFIG_SLAB_VIRTUAL binds virtual address ranges permanently to individual SLUB caches\u2014defeating buddy-allocator cross-cache UAF reclamation while serving as a live exploit-mitigation benchmark.",
+      "divergence_note": "Bridges the exact gap between upstream Linux SLAB_BUCKETS (which still recycles freed slab pages through the buddy allocator) and Apple XNU Zone Sequestering, demonstrating both the power of virtual slab pinning and why upstream MM resisted its arch-specific VA/TLB complexity.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Reserves a dedicated kernel virtual-address arena for SLUB decoupled from the direct physical map. When a slab is allocated to a cache, it receives virtual pages tagged to that kmem_cache; when emptied, physical backing frames return to the buddy allocator while virtual addresses remain permanently reserved for the same cache (or unmapped with guard gaps), blocking dangling pointers from aliasing objects of another cache.",
+        "data_structures_and_invariants": "Dedicated virtual slab address pool plus per-cache VA metadata decoupling virtual address reuse from physical page reclamation; invariant guarantees no virtual address ever hosts objects from two distinct slab caches across boot lifetime.",
+        "hardware_isa_contract": "Software MMU virtual-address reservation over standard 64-bit page tables (x86-64 initial target); no special ISA extensions required.",
+        "source_code_anchors": [
+          "google/security-research kernelctf/ mitigation branch (CONFIG_SLAB_VIRTUAL)",
+          "mm/slub.c (SLAB_VIRTUAL RFC, LWN 944647)"
+        ],
+        "known_bypasses_and_limits": [
+          "Remains out-of-tree in Google's kernelCTF/mitigation branch after upstream MM resistance over page-table/TLB overhead and arch plumbing.",
+          "Does not prevent same-cache UAF reuse within the same slab cache."
+        ],
+        "verification_criteria": "Verify CONFIG_SLAB_VIRTUAL=y maps slab objects outside the physmap and prevents reclaimed physical pages from mapping back at the same virtual address under a different kmem_cache."
+      },
+      "claim_ids": [
+        "clm_lin_72",
+        "clm_lin_73",
+        "clm_lin_74"
+      ],
+      "source_ids": [
+        "src_lin_lwn_slab_virtual",
+        "src_lin_google_kernelctf",
+        "src_lin_google_sec_repo"
+      ],
+      "formal_theorem_refs": [
+        "lean_kalloc_type_cross_type_uaf",
+        "tla_linux_kspp_boundaries"
+      ]
+    },
+    {
+      "id": "lin_google_gvisor",
+      "name": "Google gVisor Application Kernel (Sentry, Gofer & Systrap)",
+      "short_label": "Google gVisor Sentry",
+      "scent_tags": [
+        "Go User Kernel",
+        "Systrap 2023",
+        "Container Isolation"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2018,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_spatial_oob",
+        "ec_temporal_uaf"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "opt_in",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Open-sourced by Google in 2018 (runsc / GKE Sandbox) and upgraded to the high-performance systrap platform by default in 2023, gVisor intercepts Linux syscalls inside a memory-safe Go userspace kernel (Sentry) paired with a Gofer filesystem proxy to shield the host Linux kernel from multi-tenant containers.",
+      "divergence_note": "Solves Linux's monolithic ring-0 container-escape problem without altering the host kernel or requiring nested VMs: replacing raw host syscalls with a memory-safe Go kernel boundary analogous to Fuchsia's Starnix runner.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "OCI runtime runsc launches a seccomp-bpf-confined Go Sentry process and isolated Gofer file proxy. Under the default systrap platform (SECCOMP_RET_TRAP + shared-memory fast-path stubs) or KVM platform, untrusted container syscalls trap to Sentry, which emulates Linux VFS, networking (netstack), signals, and MM in memory-safe Go while issuing only a minimal allowlisted host syscall set.",
+        "data_structures_and_invariants": "Strict process privilege separation between untrusted guest threads, seccomp-jailed Sentry (no direct host filesystem access), and Gofer (9P/LISAFS proxy); memory-safe Go runtime eliminates C-style spatial/temporal corruption inside the syscall handler.",
+        "hardware_isa_contract": "Software-only over standard Linux seccomp-bpf/SIGSYS (systrap) or optional hardware virtualization (/dev/kvm) on x86-64 and ARM64.",
+        "source_code_anchors": [
+          "github.com/google/gvisor: pkg/sentry/kernel/",
+          "pkg/sentry/platform/systrap/",
+          "runsc/"
+        ],
+        "known_bypasses_and_limits": [
+          "Syscall-heavy and I/O-intensive workloads incur emulation overhead compared to native containers.",
+          "Logic bugs in Sentry or the minimal host syscall surface remain the residual escape boundary."
+        ],
+        "verification_criteria": "Verify runsc boots with --platform=systrap, container syscalls terminate inside Sentry without reaching disallowed host syscalls, and Sentry's own seccomp policy rejects direct host opens."
+      },
+      "claim_ids": [
+        "clm_lin_75",
+        "clm_lin_76",
+        "clm_lin_77"
+      ],
+      "source_ids": [
+        "src_lin_gvisor_platforms",
+        "src_lin_gvisor_repo",
+        "src_lin_doc_seccomp"
+      ],
+      "formal_theorem_refs": [
+        "lean_confinement_monotonic",
+        "hol_capability_lattice_monotonicity",
+        "tla_linux_kspp_boundaries"
+      ]
+    },
+    {
+      "id": "lin_google_android_gki_safe_coding",
+      "name": "Google Android GKI, Safe Coding & Kernel Fuzzing (syzkaller / MTE / KCFI)",
+      "short_label": "Android GKI & Safe Coding",
+      "scent_tags": [
+        "Safe Coding 76->24%",
+        "syzkaller Fuzz",
+        "GKI KCFI/MTE/Rust"
+      ],
+      "os_lineage": "linux",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2024,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_arm64_mte",
+        "hw_arm64_bti",
+        "hw_arm64_pac"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Unifies Google's ecosystem-scale Linux hardening: Android Generic Kernel Image (GKI) enforcing production KCFI/SCS/BTI/PAC/MTE across SoCs, continuous coverage-guided syzkaller fuzzing, GPU/vendor ioctl attack-surface reduction, and the Safe Coding transition (Rust for new code including Binder) driving memory-safety bugs from 76% down to 24%.",
+      "divergence_note": "Demonstrates how a downstream platform steward overcomes Linux's opt-in fragmentation\u2014mandating hardened GKI kernels, continuous fuzzing, and new-code memory safety across billions of heterogeneous ARM64 devices without owning every SoC microarchitecture.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "GKI splits a Google-maintained core kernel (built with Clang KCFI, SCS, BTI/PAC, FORTIFY_SOURCE, INIT_ON_ALLOC, and optional ARM64 MTE) from loadable vendor modules via a stable KMI. New high-risk components (e.g., Rust Binder in 6.18) adopt memory-safe Rust ('Safe Coding'), while syzkaller/syzbot continuously generates grammar-guided syscall/ioctl corpora under KASAN/KCSAN to drain legacy C defects and shrink GPU/vendor ioctl surface.",
+        "data_structures_and_invariants": "Stable KMI separates core kernel security patches from vendor SoC forks; exponential vulnerability decay means halting new unsafe C/C++ code steadily collapses total memory-safety share over release cycles.",
+        "hardware_isa_contract": "Commodity ARM64 security extensions (PAC, BTI, ARMv8.5-A MTE on Pixel/ARMv9 SoCs) combined with Clang compiler CFI and Rust static safety.",
+        "source_code_anchors": [
+          "source.android.com GKI defconfig (CONFIG_CFI_CLANG, CONFIG_SHADOW_CALL_STACK, CONFIG_KASAN_HW_TAGS)",
+          "github.com/google/syzkaller",
+          "drivers/android/binder/"
+        ],
+        "known_bypasses_and_limits": [
+          "Vendor-supplied closed GPU and modem kernel modules outside core GKI remain the primary residual attack surface.",
+          "Hardware MTE adoption still varies across non-Pixel Android SoC tiers."
+        ],
+        "verification_criteria": "Verify GKI builds enable CONFIG_CFI_CLANG and CONFIG_SHADOW_CALL_STACK by default, syzkaller reproduces/regresses syscall corpus crashes, and Android vulnerability metrics track declining memory-safety share."
+      },
+      "claim_ids": [
+        "clm_lin_78",
+        "clm_lin_79",
+        "clm_lin_80"
+      ],
+      "source_ids": [
+        "src_lin_android_gki",
+        "src_lin_google_safe_coding",
+        "src_lin_google_syzkaller",
+        "src_lin_doc_arm64_mte"
+      ],
+      "formal_theorem_refs": [
+        "lean_rust_aliasing_safety",
+        "lean_pac_unauthenticated_branch",
+        "z3_cheri_vs_pac_mte"
+      ]
     }
   ],
   "edges": [
@@ -2528,6 +2802,72 @@
         "src_lin_doc_rust",
         "src_lin_doc_kasan"
       ]
+    },
+    {
+      "id": "edge_lin_39",
+      "from_node": "lin_arm64_pac_bti_scs",
+      "to_node": "lin_google_pkvm_avf",
+      "relation": "evolved_into",
+      "rationale": "Extended ARM64 kernel protection below EL1 by deprivileging the host kernel under an EL2 nVHE hypervisor.",
+      "source_ids": [
+        "src_lin_android_avf",
+        "src_lin_git_pkvm"
+      ]
+    },
+    {
+      "id": "edge_lin_40",
+      "from_node": "lin_slub_freelist_hardening",
+      "to_node": "lin_google_slab_virtual_kernelctf",
+      "relation": "evolved_into",
+      "rationale": "Progressed from freelist obfuscation to virtual-address slab pinning defeating buddy-allocator cross-cache UAF.",
+      "source_ids": [
+        "src_lin_lwn_slab_virtual",
+        "src_lin_google_sec_repo"
+      ]
+    },
+    {
+      "id": "edge_lin_41",
+      "from_node": "lin_userns_paradox",
+      "to_node": "lin_google_gvisor",
+      "relation": "hardened_by",
+      "rationale": "Interposed a memory-safe Go Sentry userspace kernel to insulate the host kernel from multi-tenant container syscalls.",
+      "source_ids": [
+        "src_lin_gvisor_platforms",
+        "src_lin_gvisor_repo"
+      ]
+    },
+    {
+      "id": "edge_lin_42",
+      "from_node": "lin_kcfi",
+      "to_node": "lin_google_android_gki_safe_coding",
+      "relation": "evolved_into",
+      "rationale": "Deployed KCFI universally in Android GKI kernels alongside SCS, MTE, syzkaller fuzzing, and Safe Coding.",
+      "source_ids": [
+        "src_lin_android_gki",
+        "src_lin_google_safe_coding"
+      ]
+    },
+    {
+      "id": "edge_lin_43",
+      "from_node": "lin_kasan_kfence",
+      "to_node": "lin_google_android_gki_safe_coding",
+      "relation": "evolved_into",
+      "rationale": "Operationalized MTE tagging and continuous KASAN/syzkaller fuzzing across Android GKI fleets.",
+      "source_ids": [
+        "src_lin_doc_arm64_mte",
+        "src_lin_google_syzkaller"
+      ]
+    },
+    {
+      "id": "edge_lin_44",
+      "from_node": "lin_rust_for_linux",
+      "to_node": "lin_google_android_gki_safe_coding",
+      "relation": "hardened_by",
+      "rationale": "Applied Rust-for-Linux (including Android Binder) as the kernel pillar of Android's Safe Coding transition.",
+      "source_ids": [
+        "src_lin_google_safe_coding",
+        "src_lin_rust_site"
+      ]
     }
   ],
   "cross_links": [
@@ -2719,6 +3059,90 @@
       "rationale": "FreeBSD Jails require host root creation, whereas Linux unprivileged user namespaces broaden kernel attack surface to unprivileged local users.",
       "source_ids": [
         "src_lin_kspp_doc"
+      ]
+    },
+    {
+      "id": "xlink_lin_18",
+      "from_node": "lin_google_pkvm_avf",
+      "to_node": "xnu_sptm",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Google pKVM (EL2) and Apple SPTM (GL2) both deprivilege the main OS kernel under a small hardware-enforced monitor, using commodity ARMv8 EL2 vs custom Apple silicon.",
+      "source_ids": [
+        "src_lin_android_avf",
+        "src_lin_git_pkvm"
+      ]
+    },
+    {
+      "id": "xlink_lin_19",
+      "from_node": "lin_google_pkvm_avf",
+      "to_node": "cf_windows_vbs_hvci",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Both pKVM/AVF (ARM64 EL2 Stage-2) and Windows VBS/HVCI (Hyper-V VTL1 SLAT) isolate sensitive execution from a potentially compromised host kernel.",
+      "source_ids": [
+        "src_lin_android_avf",
+        "src_lin_git_pkvm"
+      ]
+    },
+    {
+      "id": "xlink_lin_20",
+      "from_node": "lin_google_slab_virtual_kernelctf",
+      "to_node": "xnu_zone_sequestering",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Both SLAB_VIRTUAL and XNU Zone Sequestering bind virtual address ranges permanently to one cache/zone to eliminate cross-cache page-reuse UAF.",
+      "source_ids": [
+        "src_lin_lwn_slab_virtual",
+        "src_lin_google_kernelctf"
+      ]
+    },
+    {
+      "id": "xlink_lin_21",
+      "from_node": "lin_google_slab_virtual_kernelctf",
+      "to_node": "lin_slab_buckets_random_kmalloc",
+      "relation": "contrasts_with",
+      "year": 2024,
+      "rationale": "SLAB_VIRTUAL blocks buddy-level cross-cache reuse out-of-tree in kernelCTF, whereas upstream Linux chose lower-complexity SLAB_BUCKETS segregation.",
+      "source_ids": [
+        "src_lin_lwn_slab_virtual",
+        "src_lin_lwn_slab_buckets"
+      ]
+    },
+    {
+      "id": "xlink_lin_22",
+      "from_node": "lin_seccomp_bpf",
+      "to_node": "lin_google_gvisor",
+      "relation": "inspired",
+      "year": 2018,
+      "rationale": "gVisor builds its default systrap interception and Sentry containment directly on Linux seccomp-bpf (SECCOMP_RET_TRAP).",
+      "source_ids": [
+        "src_lin_gvisor_platforms",
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "xlink_lin_23",
+      "from_node": "lin_google_gvisor",
+      "to_node": "fuchsia_starnix",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Both gVisor (Go Sentry on Linux) and Fuchsia Starnix (Rust runner on Zircon) implement the Linux syscall ABI in memory-safe userspace code.",
+      "source_ids": [
+        "src_lin_gvisor_platforms",
+        "src_lin_gvisor_repo"
+      ]
+    },
+    {
+      "id": "xlink_lin_24",
+      "from_node": "lin_google_android_gki_safe_coding",
+      "to_node": "xnu_mie_emte",
+      "relation": "competitive_response",
+      "year": 2024,
+      "rationale": "Android pairs opt-in ARM64 MTE with GKI KCFI, syzkaller fuzzing, and Rust Safe Coding against Apple's vertically integrated synchronous MIE.",
+      "source_ids": [
+        "src_lin_google_safe_coding",
+        "src_lin_doc_arm64_mte"
       ]
     }
   ],
@@ -3448,6 +3872,136 @@
         "src_lin_doc_rust",
         "src_lin_git_rust_lib"
       ]
+    },
+    {
+      "id": "clm_lin_69",
+      "node_id": "lin_google_pkvm_avf",
+      "statement": "Booting ARM64 Linux with kvm-arm.mode=protected initializes Google's pKVM nVHE hypervisor in EL2 (arch/arm64/kvm/hyp/nvhe/) and deprivileges the host kernel into EL1 behind a Stage-2 map.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_pkvm",
+        "src_lin_android_avf"
+      ]
+    },
+    {
+      "id": "clm_lin_70",
+      "node_id": "lin_google_pkvm_avf",
+      "statement": "Android Virtualization Framework (AVF) pairs pKVM with pvmfw firmware and SMMU Stage-2 isolation so protected VMs remain fenced off from a compromised host Android kernel.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_android_avf",
+        "src_lin_arm_arm"
+      ]
+    },
+    {
+      "id": "clm_lin_71",
+      "node_id": "lin_google_pkvm_avf",
+      "statement": "pKVM enforces EL2-private page-ownership tracking in mem_protect.c across standard ARMv8.0+ SoCs without requiring ARM CCA Realm Management Extension hardware.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_git_pkvm",
+        "src_lin_android_avf"
+      ]
+    },
+    {
+      "id": "clm_lin_72",
+      "node_id": "lin_google_slab_virtual_kernelctf",
+      "statement": "Matteo Rizzo and Jann Horn proposed CONFIG_SLAB_VIRTUAL (2023) to bind SLUB virtual-address ranges permanently per slab cache and eliminate cross-cache buddy-page UAF reclamation.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_lwn_slab_virtual",
+        "src_lin_google_sec_repo"
+      ]
+    },
+    {
+      "id": "clm_lin_73",
+      "node_id": "lin_google_slab_virtual_kernelctf",
+      "statement": "Google deploys CONFIG_SLAB_VIRTUAL=y inside its kernelCTF hardened mitigation kernel target to empirically stress-test cross-cache exploit defenses.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_google_kernelctf",
+        "src_lin_google_sec_repo"
+      ]
+    },
+    {
+      "id": "clm_lin_74",
+      "node_id": "lin_google_slab_virtual_kernelctf",
+      "statement": "SLAB_VIRTUAL decouples slab virtual-address lifetimes from physical page frames so returned buddy frames never re-alias dangling pointers of another slab cache.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_lwn_slab_virtual"
+      ]
+    },
+    {
+      "id": "clm_lin_75",
+      "node_id": "lin_google_gvisor",
+      "statement": "Google's gVisor implements an application kernel (Sentry) in memory-safe Go paired with a Gofer filesystem proxy to isolate multi-tenant container workloads from the host Linux kernel.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_gvisor_platforms",
+        "src_lin_gvisor_repo"
+      ]
+    },
+    {
+      "id": "clm_lin_76",
+      "node_id": "lin_google_gvisor",
+      "statement": "In mid-2023 gVisor replaced ptrace with the SECCOMP_RET_TRAP-based systrap platform as its default syscall interception engine alongside an optional KVM platform.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_gvisor_platforms",
+        "src_lin_doc_seccomp"
+      ]
+    },
+    {
+      "id": "clm_lin_77",
+      "node_id": "lin_google_gvisor",
+      "statement": "gVisor runs Sentry inside a strict seccomp-bpf sandbox with no direct host filesystem access, confining file operations through Gofer over 9P/LISAFS.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_gvisor_repo",
+        "src_lin_gvisor_platforms"
+      ]
+    },
+    {
+      "id": "clm_lin_78",
+      "node_id": "lin_google_android_gki_safe_coding",
+      "statement": "Google's September 2024 Safe Coding report documented Android's share of memory-safety vulnerabilities dropping from 76% to 24% over six years by shifting new code to memory-safe languages.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_lin_google_safe_coding"
+      ]
+    },
+    {
+      "id": "clm_lin_79",
+      "node_id": "lin_google_android_gki_safe_coding",
+      "statement": "Android Generic Kernel Image (GKI) unifies core Linux kernel security updates across SoCs while mandating compiler and ARM64 defenses including KCFI, SCS, and optional MTE.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_android_gki",
+        "src_lin_doc_arm64_mte"
+      ]
+    },
+    {
+      "id": "clm_lin_80",
+      "node_id": "lin_google_android_gki_safe_coding",
+      "statement": "Google pairs Android Safe Coding and Rust Binder adoption with continuous coverage-guided kernel fuzzing via syzkaller to drain legacy C/ioctl vulnerabilities.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lin_google_syzkaller",
+        "src_lin_google_safe_coding"
+      ]
     }
   ],
   "sources": [
@@ -3960,6 +4514,96 @@
       "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/rust/kernel/lib.rs",
       "locator": "rust/kernel/lib.rs",
       "accessed_note": "Verified Torvalds mainline tree path"
+    },
+    {
+      "id": "src_lin_android_avf",
+      "title": "Android Virtualization Framework (AVF) and Protected KVM (pKVM) Architecture",
+      "authors_or_org": "Google / Android Open Source Project",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://source.android.com/docs/core/virtualization",
+      "locator": "source.android.com/docs/core/virtualization (AVF, pKVM, pvmfw)",
+      "accessed_note": "Verified AOSP AVF/pKVM architecture documentation"
+    },
+    {
+      "id": "src_lin_git_pkvm",
+      "title": "Linux Mainline Source: ARM64 nVHE and Protected KVM (pKVM) EL2 Hypervisor",
+      "authors_or_org": "Will Deacon / Quentin Perret / Marc Zyngier / Linux Kernel Organization",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/arch/arm64/kvm/hyp/nvhe",
+      "locator": "arch/arm64/kvm/hyp/nvhe/ (mem_protect.c, pkvm.c)",
+      "accessed_note": "Verified Torvalds mainline nVHE/pKVM tree path"
+    },
+    {
+      "id": "src_lin_google_kernelctf",
+      "title": "Google kernelCTF Vulnerability Research and Mitigation Program",
+      "authors_or_org": "Google Security Research",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://google.github.io/security-research/kernelctf",
+      "locator": "google.github.io/security-research/kernelctf",
+      "accessed_note": "Verified Google kernelCTF program documentation"
+    },
+    {
+      "id": "src_lin_google_sec_repo",
+      "title": "Google Security Research Repository: kernelCTF and SLAB_VIRTUAL Mitigation Kernel",
+      "authors_or_org": "Matteo Rizzo / Jann Horn / Google Security Research",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/google/security-research",
+      "locator": "github.com/google/security-research (kernelctf/ mitigation branch)",
+      "accessed_note": "Verified Google security-research GitHub repository"
+    },
+    {
+      "id": "src_lin_gvisor_platforms",
+      "title": "gVisor Architecture Guide: Sentry, Gofer, Systrap and KVM Platforms",
+      "authors_or_org": "Google gVisor Maintainers",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://gvisor.dev/docs/architecture_guide/platforms/",
+      "locator": "gvisor.dev/docs/architecture_guide/platforms/ (systrap default 2023)",
+      "accessed_note": "Verified gVisor official platform documentation"
+    },
+    {
+      "id": "src_lin_gvisor_repo",
+      "title": "gVisor Application Kernel Source Repository",
+      "authors_or_org": "Google",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/google/gvisor",
+      "locator": "pkg/sentry/ (Go Sentry kernel & systrap platform)",
+      "accessed_note": "Verified gVisor GitHub source repository"
+    },
+    {
+      "id": "src_lin_android_gki",
+      "title": "Android Generic Kernel Image (GKI) Architecture and Security Model",
+      "authors_or_org": "Google / Android Open Source Project",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://source.android.com/docs/core/architecture/kernel/generic-kernel-image",
+      "locator": "source.android.com/docs/core/architecture/kernel/generic-kernel-image",
+      "accessed_note": "Verified AOSP GKI canonical documentation"
+    },
+    {
+      "id": "src_lin_google_safe_coding",
+      "title": "Eliminating Memory Safety Vulnerabilities at the Source",
+      "authors_or_org": "Jeff Vander Stoep / Alex Rebert / Google Online Security Blog",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://security.googleblog.com/2024/09/eliminating-memory-safety-vulnerabilities-Android.html",
+      "locator": "Google Online Security Blog (2024-09-25, 76% to 24% drop)",
+      "accessed_note": "Verified Google Safe Coding memory-safety report"
+    },
+    {
+      "id": "src_lin_google_syzkaller",
+      "title": "syzkaller: Unsupervised Coverage-Guided Kernel Fuzzer",
+      "authors_or_org": "Dmitry Vyukov / Google",
+      "year": 2025,
+      "source_type": "kernel_source",
+      "url": "https://github.com/google/syzkaller",
+      "locator": "github.com/google/syzkaller (syzbot continuous fuzzing)",
+      "accessed_note": "Verified syzkaller official repository"
     }
   ]
 }

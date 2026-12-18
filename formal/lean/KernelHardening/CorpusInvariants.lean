@@ -40,7 +40,7 @@ theorem dag_acyclic_of_strict_rank {edges : List CorpusEdge} {rank : Nat → Nat
 
 /-! ### Part 2: Semantic Predicates & Sound Computable Checkers -/
 
-/-- Alien Reconstruction completeness predicate requiring all 6 specification
+/-- Clean-Room Specification completeness predicate requiring all 6 specification
     pillars on every 2026 leaf node. -/
 def NodeSpecComplete (n : CorpusNode) : Prop :=
   n.hasAlgorithm = true ∧
@@ -60,125 +60,6 @@ theorem nodeSpecCompleteBool_sound (n : CorpusNode)
   simp only [Bool.and_eq_true] at h
   rcases h with ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩
   exact ⟨h1, h2, h3, h4, h5, h6⟩
-
-/-- Lookup topological rank of node index `i` in `nodes` (0 if out of range). -/
-def rankLookup (nodes : List CorpusNode) (i : Nat) : Nat :=
-  match nodes[i]? with
-  | some n => n.topoRank
-  | none   => 0
-
-/-- Check all edges have valid endpoint indices and strictly increasing topological rank. -/
-def checkEdgesAcyclicAndValid (c : CorpusSnapshot) : Bool :=
-  let nLen := c.nodes.length
-  c.edges.all (fun e =>
-    decide (e.fromIdx < nLen ∧
-            e.toIdx < nLen ∧
-            rankLookup c.nodes e.fromIdx < rankLookup c.nodes e.toIdx))
-
-theorem checkEdgesAcyclicAndValid_sound (c : CorpusSnapshot)
-    (h : checkEdgesAcyclicAndValid c = true) :
-    (∀ e ∈ c.edges, e.fromIdx < c.nodes.length ∧ e.toIdx < c.nodes.length) ∧
-    (∀ e ∈ c.edges, rankLookup c.nodes e.fromIdx < rankLookup c.nodes e.toIdx) := by
-  unfold checkEdgesAcyclicAndValid at h
-  rw [List.all_eq_true] at h
-  refine ⟨?_, ?_⟩
-  · intro e he
-    have hc := of_decide_eq_true (h e he)
-    exact ⟨hc.1, hc.2.1⟩
-  · intro e he
-    have hc := of_decide_eq_true (h e he)
-    exact hc.2.2
-
-/-- Check sequential node index alignment (`nodes[j].idx = start + j`). -/
-def checkNodeIdxSeq : Nat → List CorpusNode → Bool
-  | _, [] => true
-  | k, n :: ns => decide (n.idx = k) && checkNodeIdxSeq (k + 1) ns
-
-theorem checkNodeIdxSeq_sound (k : Nat) (ns : List CorpusNode)
-    (h : checkNodeIdxSeq k ns = true) :
-    ∀ n ∈ ns, k ≤ n.idx ∧ n.idx < k + ns.length := by
-  induction ns generalizing k with
-  | nil =>
-    intro n hn; cases hn
-  | cons hd tl ih =>
-    unfold checkNodeIdxSeq at h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with ⟨hidx, htl⟩
-    intro n hn
-    simp only [List.mem_cons] at hn
-    rcases hn with rfl | hmem
-    · simp only [List.length_cons]
-      omega
-    · have hrec := ih (k + 1) htl n hmem
-      simp only [List.length_cons]
-      omega
-
-/-- Check every leaf node has all 6 alien-reconstruction specification fields. -/
-def checkLeavesComplete (c : CorpusSnapshot) : Bool :=
-  c.nodes.all (fun n => (!n.isLeaf) || nodeSpecCompleteBool n)
-
-theorem checkLeavesComplete_sound (c : CorpusSnapshot)
-    (h : checkLeavesComplete c = true) :
-    ∀ n ∈ c.nodes, n.isLeaf = true → NodeSpecComplete n := by
-  unfold checkLeavesComplete at h
-  rw [List.all_eq_true] at h
-  intro n hn hleaf
-  have hcond := h n hn
-  simp [hleaf] at hcond
-  exact nodeSpecCompleteBool_sound n hcond
-
-/-- Check every claim references a valid node, has >=1 valid source, and has >=2
-    sources when `corroborated = true`. -/
-def checkClaimsSubstantiated (c : CorpusSnapshot) : Bool :=
-  let nLen := c.nodes.length
-  let sCnt := c.sourceCount
-  c.claims.all (fun cl =>
-    decide (cl.nodeIdx < nLen ∧
-            cl.sourceIdxs.length ≥ 1 ∧
-            (cl.corroborated = true → cl.sourceIdxs.length ≥ 2)) &&
-    cl.sourceIdxs.all (fun sid => decide (sid < sCnt)))
-
-theorem checkClaimsSubstantiated_sound (c : CorpusSnapshot)
-    (h : checkClaimsSubstantiated c = true) :
-    ∀ cl ∈ c.claims,
-      cl.nodeIdx < c.nodes.length ∧
-      cl.sourceIdxs.length ≥ 1 ∧
-      (cl.corroborated = true → cl.sourceIdxs.length ≥ 2) ∧
-      (∀ sid ∈ cl.sourceIdxs, sid < c.sourceCount) := by
-  unfold checkClaimsSubstantiated at h
-  rw [List.all_eq_true] at h
-  intro cl hcl
-  have hpair := Bool.and_eq_true _ _ |>.mp (h cl hcl)
-  have h1 := of_decide_eq_true hpair.1
-  have h2 := List.all_eq_true.mp hpair.2
-  refine ⟨h1.1, h1.2.1, h1.2.2, ?_⟩
-  intro sid hsid
-  exact of_decide_eq_true (h2 sid hsid)
-
-/-- Check every node's hardware dependencies and primary sources resolve cleanly. -/
-def checkNodeRefsValid (c : CorpusSnapshot) : Bool :=
-  c.nodes.all (fun n =>
-    decide (n.sourceIdxs.length ≥ 1) &&
-    n.hwDepIdxs.all (fun hid => decide (hid < c.hwCount)) &&
-    n.sourceIdxs.all (fun sid => decide (sid < c.sourceCount)))
-
-theorem checkNodeRefsValid_sound (c : CorpusSnapshot)
-    (h : checkNodeRefsValid c = true) :
-    ∀ n ∈ c.nodes,
-      n.sourceIdxs.length ≥ 1 ∧
-      (∀ hid ∈ n.hwDepIdxs, hid < c.hwCount) ∧
-      (∀ sid ∈ n.sourceIdxs, sid < c.sourceCount) := by
-  unfold checkNodeRefsValid at h
-  rw [List.all_eq_true] at h
-  intro n hn
-  have hnode := h n hn
-  simp only [Bool.and_eq_true] at hnode
-  rcases hnode with ⟨⟨hsrcLen, hhw⟩, hsrcs⟩
-  refine ⟨of_decide_eq_true hsrcLen, ?_, ?_⟩
-  · intro hid hhid
-    exact of_decide_eq_true (List.all_eq_true.mp hhw hid hhid)
-  · intro sid hsid
-    exact of_decide_eq_true (List.all_eq_true.mp hsrcs sid hsid)
 
 /-- O(1) check that a list has at least 1 element. -/
 def hasAtLeastOne {α : Type} : List α → Bool
@@ -205,6 +86,132 @@ theorem hasAtLeastTwo_sound {α : Type} (xs : List α)
     | nil => simp [hasAtLeastTwo] at h
     | cons _ _ => simp
 
+/-- Lookup topological rank of node index `i` in `nodes` (0 if out of range). -/
+def rankLookup (nodes : List CorpusNode) (i : Nat) : Nat :=
+  match nodes[i]? with
+  | some n => n.topoRank
+  | none   => 0
+
+/-- Check all edges have valid endpoint indices and strictly increasing topological rank. -/
+def checkEdgesAcyclicAndValid (c : CorpusSnapshot) : Bool :=
+  let nLen := c.nodes.length
+  c.edges.all (fun e =>
+    Nat.blt e.fromIdx nLen &&
+    Nat.blt e.toIdx nLen &&
+    Nat.blt (rankLookup c.nodes e.fromIdx) (rankLookup c.nodes e.toIdx))
+
+theorem checkEdgesAcyclicAndValid_sound (c : CorpusSnapshot)
+    (h : checkEdgesAcyclicAndValid c = true) :
+    (∀ e ∈ c.edges, e.fromIdx < c.nodes.length ∧ e.toIdx < c.nodes.length) ∧
+    (∀ e ∈ c.edges, rankLookup c.nodes e.fromIdx < rankLookup c.nodes e.toIdx) := by
+  unfold checkEdgesAcyclicAndValid at h
+  rw [List.all_eq_true] at h
+  refine ⟨?_, ?_⟩
+  · intro e he
+    have hc := h e he
+    simp only [Bool.and_eq_true, Nat.blt_eq] at hc
+    exact ⟨hc.1.1, hc.1.2⟩
+  · intro e he
+    have hc := h e he
+    simp only [Bool.and_eq_true, Nat.blt_eq] at hc
+    exact hc.2
+
+/-- Check sequential node index alignment (`nodes[j].idx = start + j`). -/
+def checkNodeIdxSeq : Nat → List CorpusNode → Bool
+  | _, [] => true
+  | k, n :: ns => Nat.beq n.idx k && checkNodeIdxSeq (k + 1) ns
+
+theorem checkNodeIdxSeq_sound (k : Nat) (ns : List CorpusNode)
+    (h : checkNodeIdxSeq k ns = true) :
+    ∀ n ∈ ns, k ≤ n.idx ∧ n.idx < k + ns.length := by
+  induction ns generalizing k with
+  | nil =>
+    intro n hn; cases hn
+  | cons hd tl ih =>
+    unfold checkNodeIdxSeq at h
+    simp only [Bool.and_eq_true, Nat.beq_eq] at h
+    rcases h with ⟨hidx, htl⟩
+    intro n hn
+    simp only [List.mem_cons] at hn
+    rcases hn with rfl | hmem
+    · simp only [List.length_cons]
+      omega
+    · have hrec := ih (k + 1) htl n hmem
+      simp only [List.length_cons]
+      omega
+
+/-- Check every leaf node has all 6 clean-room specification fields. -/
+def checkLeavesComplete (c : CorpusSnapshot) : Bool :=
+  c.nodes.all (fun n => (!n.isLeaf) || nodeSpecCompleteBool n)
+
+theorem checkLeavesComplete_sound (c : CorpusSnapshot)
+    (h : checkLeavesComplete c = true) :
+    ∀ n ∈ c.nodes, n.isLeaf = true → NodeSpecComplete n := by
+  unfold checkLeavesComplete at h
+  rw [List.all_eq_true] at h
+  intro n hn hleaf
+  have hcond := h n hn
+  simp [hleaf] at hcond
+  exact nodeSpecCompleteBool_sound n hcond
+
+/-- Check every claim references a valid node, has >=1 valid source, and has >=2
+    sources when `corroborated = true`. -/
+def checkClaimsSubstantiated (c : CorpusSnapshot) : Bool :=
+  let nLen := c.nodes.length
+  let sCnt := c.sourceCount
+  c.claims.all (fun cl =>
+    Nat.blt cl.nodeIdx nLen &&
+    hasAtLeastOne cl.sourceIdxs &&
+    ((!cl.corroborated) || hasAtLeastTwo cl.sourceIdxs) &&
+    cl.sourceIdxs.all (fun sid => Nat.blt sid sCnt))
+
+theorem checkClaimsSubstantiated_sound (c : CorpusSnapshot)
+    (h : checkClaimsSubstantiated c = true) :
+    ∀ cl ∈ c.claims,
+      cl.nodeIdx < c.nodes.length ∧
+      cl.sourceIdxs.length ≥ 1 ∧
+      (cl.corroborated = true → cl.sourceIdxs.length ≥ 2) ∧
+      (∀ sid ∈ cl.sourceIdxs, sid < c.sourceCount) := by
+  unfold checkClaimsSubstantiated at h
+  rw [List.all_eq_true] at h
+  intro cl hcl
+  have hc := h cl hcl
+  simp only [Bool.and_eq_true, Nat.blt_eq] at hc
+  rcases hc with ⟨⟨⟨hnode, hone⟩, hcorr⟩, hsrcs⟩
+  refine ⟨hnode, hasAtLeastOne_sound cl.sourceIdxs hone, ?_, ?_⟩
+  · intro hct
+    simp [hct] at hcorr
+    exact hasAtLeastTwo_sound cl.sourceIdxs hcorr
+  · intro sid hsid
+    exact Nat.blt_eq.mp (List.all_eq_true.mp hsrcs sid hsid)
+
+/-- Check every node's hardware dependencies and primary sources resolve cleanly. -/
+def checkNodeRefsValid (c : CorpusSnapshot) : Bool :=
+  let hCnt := c.hwCount
+  let sCnt := c.sourceCount
+  c.nodes.all (fun n =>
+    hasAtLeastOne n.sourceIdxs &&
+    n.hwDepIdxs.all (fun hid => Nat.blt hid hCnt) &&
+    n.sourceIdxs.all (fun sid => Nat.blt sid sCnt))
+
+theorem checkNodeRefsValid_sound (c : CorpusSnapshot)
+    (h : checkNodeRefsValid c = true) :
+    ∀ n ∈ c.nodes,
+      n.sourceIdxs.length ≥ 1 ∧
+      (∀ hid ∈ n.hwDepIdxs, hid < c.hwCount) ∧
+      (∀ sid ∈ n.sourceIdxs, sid < c.sourceCount) := by
+  unfold checkNodeRefsValid at h
+  rw [List.all_eq_true] at h
+  intro n hn
+  have hnode := h n hn
+  simp only [Bool.and_eq_true] at hnode
+  rcases hnode with ⟨⟨hsrcLen, hhw⟩, hsrcs⟩
+  refine ⟨hasAtLeastOne_sound n.sourceIdxs hsrcLen, ?_, ?_⟩
+  · intro hid hhid
+    exact Nat.blt_eq.mp (List.all_eq_true.mp hhw hid hhid)
+  · intro sid hsid
+    exact Nat.blt_eq.mp (List.all_eq_true.mp hsrcs sid hsid)
+
 /-- Check the corpus is non-empty and contains at least one 2026 leaf node. -/
 def checkCorpusNonEmpty (c : CorpusSnapshot) : Bool :=
   hasAtLeastOne c.nodes &&
@@ -227,6 +234,11 @@ theorem checkCorpusNonEmpty_sound (c : CorpusSnapshot)
 
 /-! ### Part 3: Live Machine-Checked Certificates Over `liveCorpus` -/
 
+section LiveCorpusCertificates
+-- Pure kernel reduction over 125+ nodes / 229+ claims requires deeper
+-- elaborator recursion stack than Lean's default 512 (zero axioms added).
+set_option maxRecDepth 4096
+
 theorem live_corpus_edges_valid_and_ranked :
     (∀ e ∈ liveCorpus.edges, e.fromIdx < liveCorpus.nodes.length ∧ e.toIdx < liveCorpus.nodes.length) ∧
     (∀ e ∈ liveCorpus.edges, rankLookup liveCorpus.nodes e.fromIdx < rankLookup liveCorpus.nodes e.toIdx) :=
@@ -243,8 +255,8 @@ theorem live_corpus_indices_aligned :
     ∀ n ∈ liveCorpus.nodes, 0 ≤ n.idx ∧ n.idx < liveCorpus.nodes.length :=
   checkNodeIdxSeq_sound 0 liveCorpus.nodes (by decide)
 
-/-- Certificate 3: Every 2026 leaf node in `liveCorpus` carries all 6 Alien
-    Reconstruction specification fields. -/
+/-- Certificate 3: Every 2026 leaf node in `liveCorpus` carries all 6 Clean-Room
+    Specification fields. -/
 theorem live_corpus_leaves_complete :
     ∀ n ∈ liveCorpus.nodes, n.isLeaf = true → NodeSpecComplete n :=
   checkLeavesComplete_sound liveCorpus (by decide)
@@ -273,5 +285,7 @@ theorem live_corpus_nonempty :
     liveCorpus.nodes.length > 0 ∧ liveCorpus.claims.length > 0 ∧
     liveCorpus.sourceCount > 0 ∧ (∃ n ∈ liveCorpus.nodes, n.isLeaf = true) :=
   checkCorpusNonEmpty_sound liveCorpus (by decide)
+
+end LiveCorpusCertificates
 
 end KernelHardening

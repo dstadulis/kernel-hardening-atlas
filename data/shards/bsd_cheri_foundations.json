@@ -298,6 +298,45 @@
       "source_ids": [
         "src_openbsd_73_mimmutable_xonly"
       ]
+    },
+    {
+      "id": "hw_x86_slat_drtm",
+      "name": "Dynamic Root of Trust for Measurement (Intel TXT / AMD SKINIT) & Platform IOMMU (VT-d / AMD-Vi)",
+      "architecture_family": "x86_64",
+      "introduced_year": 2019,
+      "coupling_tier": "commodity_isa",
+      "isa_contract": "CPU instruction GETSEC[SENTER] (Intel TXT) or SKINIT (AMD-V) resets dynamic TPM PCRs 17-22, disables DMA via VT-d/AMD-Vi IOMMU, and launches a hardware-measured Secure Loader independent of pre-boot UEFI/BIOS firmware.",
+      "registers_and_instructions": [
+        "GETSEC[SENTER]",
+        "AMD SKINIT",
+        "TPM PCR 17..22",
+        "Intel VT-d DMAR",
+        "AMD-Vi IVRS"
+      ],
+      "description": "Hardware late-launch measurement and peripheral DMA-isolation primitives underpinning Windows System Guard Secure Launch and Kernel DMA Protection.",
+      "source_ids": [
+        "src_win_secure_launch_drtm",
+        "src_win_kernel_dma_learn"
+      ]
+    },
+    {
+      "id": "hw_cheriot_shadow_revoker",
+      "name": "CHERIoT Hardware Capability Load Filter & 1-Bit/8-Byte SRAM Shadow Revoker",
+      "architecture_family": "cheri",
+      "introduced_year": 2023,
+      "coupling_tier": "hardware_capability",
+      "isa_contract": "Every capability load instruction checks the loaded pointer's base address against a dedicated 1-bit-per-8-byte SRAM revocation shadow bitmap in hardware; if the shadow bit is set, the load pipeline atomically clears the capability's validity tag (tag=0) without trapping.",
+      "registers_and_instructions": [
+        "1-bit/8B SRAM shadow bitmap",
+        "Hardware Cap-Load Filter",
+        "shw_base CSR",
+        "Background Revoker Sweeper"
+      ],
+      "description": "Low-overhead silicon load-barrier primitive enabling deterministic heap temporal safety on MMU-less CHERIoT microcontrollers without stop-the-world pauses.",
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_cheriot_rtos_repo"
+      ]
     }
   ],
   "exploit_classes": [
@@ -2618,6 +2657,1009 @@
         "src_fuchsia_zircon_2016",
         "src_thunderclap_ndss_2019"
       ]
+    },
+    {
+      "id": "cf_sel4_mcs",
+      "name": "seL4 Mixed-Criticality Systems (MCS) Scheduling-Context Capabilities",
+      "short_label": "seL4 MCS Budgets",
+      "scent_tags": [
+        "time capabilities",
+        "SchedulingContext",
+        "WCET isolation",
+        "EuroSys 2018"
+      ],
+      "os_lineage": "microkernel_formal",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2018,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "privilege_sandboxing",
+        "side_channel_speculative"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_speculative_side_channel"
+      ],
+      "hardware_coupling_tier": "formal_proof",
+      "hardware_deps": [],
+      "adoption_status": "research_production",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Introduced by Lyons, McLeod, Almatary, and Heiser (EuroSys 2018), seL4 MCS elevates CPU time itself into a first-class revocable SchedulingContext capability enforcing sporadic-server (budget, period) isolation across untrusted and safety-critical domains.",
+      "divergence_note": "Extends capability-based least privilege from spatial memory to temporal availability—preventing priority-inversion and CPU-starvation attacks impossible to express via Linux cgroups or POSIX scheduling priorities.",
+      "formal_theorem_refs": [
+        "hol_capability_lattice_monotonicity"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Decouple thread execution rights from TCB objects into dedicated SchedulingContext capabilities holding (budget, period) sporadic-server replenishment queues; bind a SchedulingContext to a thread or passive server and donate caller budget across synchronous seL4_Call IPC so servers execute strictly on the client's time budget. When a thread exhausts its budget, preempt it immediately and schedule the next replenishment without starving higher-criticality domains.",
+        "data_structures_and_invariants": "struct sched_context (scPeriod, scRefillMax, sporadic refill head/tail ring, scConsumed), passive server TCB flag, Reply capability object. Invariant: no untrusted thread or compromised driver can consume CPU cycles beyond its bounded (budget, period) SchedulingContext capability.",
+        "hardware_isa_contract": "Commodity monotonic hardware tickless timer interrupts (ARM Generic Timer / RISC-V mtime / x86 APIC) mediated strictly by the verified seL4 kernel.",
+        "source_code_anchors": [
+          "seL4/seL4 src/kernel/sporadic.c",
+          "seL4/seL4 src/object/schedcontext.c",
+          "Lyons et al. EuroSys 2018"
+        ],
+        "known_bypasses_and_limits": [
+          "Temporal budget isolation bounds CPU starvation, but physical microarchitectural cache/bus contention still requires cache coloring or bandwidth partitioning",
+          "Formal Isabelle/HOL proof coverage for MCS extensions tracked behind baseline non-MCS kernels as proofs matured across architectures"
+        ],
+        "verification_criteria": "Verify a malicious infinite-loop thread bound to a (budget=1ms, period=10ms) SchedulingContext never exceeds 10% CPU utilization and never delays a higher-criticality hard-real-time protection domain."
+      },
+      "claim_ids": [
+        "clm_sel4_mcs_1",
+        "clm_sel4_mcs_2"
+      ],
+      "source_ids": [
+        "src_sel4_mcs_eurosys_2018",
+        "src_sel4_tocs_2014"
+      ]
+    },
+    {
+      "id": "cf_sel4_microkit",
+      "name": "seL4 Microkit & LionsOS Verified Modular Driver Isolation",
+      "short_label": "seL4 Microkit / LionsOS",
+      "scent_tags": [
+        "Protection Domains",
+        "static Channels",
+        "LionsOS drivers",
+        "SMT verified"
+      ],
+      "os_lineage": "microkernel_formal",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2024,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_dma_peripheral_escape"
+      ],
+      "hardware_coupling_tier": "formal_proof",
+      "hardware_deps": [],
+      "adoption_status": "research_production",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "seL4 Microkit (formally verified via SMT in Weibel et al. 2024) provides a minimal static abstraction of Protection Domains, Channels, and Memory Regions atop seL4, powering LionsOS (Heiser et al. 2025) to run isolated, Linux-speed userspace network/storage drivers with a tiny TCB.",
+      "divergence_note": "Directly answers the microkernel performance critique: LionsOS isolates every device driver and protocol stack in separate seL4 Microkit Protection Domains communicating over lock-free shared-memory SPSC rings while matching or beating monolithic Linux networking throughput.",
+      "formal_theorem_refs": [
+        "hol_capability_lattice_monotonicity"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Compile a declarative XML System Description File (SDF) into a static capDL/boot image via the Microkit tool defining fixed Protection Domains (single-threaded VSpace + CSpace + SchedulingContext), explicit point-to-point Channels (seL4 Notifications or synchronous Protected Procedure Calls), and mapped Memory Regions. LionsOS structures drivers (NIC, block, multiplexer, client) as isolated PDs exchanging descriptors over shared-memory single-producer single-consumer lock-free queues, verified by SMT against Microkit's abstract isolation semantics.",
+        "data_structures_and_invariants": "Static SDF topology (protection_domain, channel, memory_region, irq); Microkit monitor/libmicrokit event loop (notified(), protected()); LionsOS SPSC ring buffers. Invariant: zero dynamic memory allocation or capability minting after boot—communication and MMIO access strictly follow the static verified topology.",
+        "hardware_isa_contract": "Commodity ARM64/RISC-V/x86_64 MMU + SMMU/IOMMU enforcing per-PD virtual address and DMA boundaries managed by seL4.",
+        "source_code_anchors": [
+          "github.com/seL4/microkit tool/microkit",
+          "Weibel et al. 2024 (Verifying the seL4 Microkit)",
+          "Heiser et al. arXiv:2501.06234 (LionsOS)"
+        ],
+        "known_bypasses_and_limits": [
+          "Static post-boot topology targets embedded, automotive, avionics, and edge gateways rather than dynamic general-purpose desktop workloads",
+          "Individual C device drivers inside a PD remain vulnerable to intra-PD bugs unless written in Rust, though blast radius stays confined to that single PD"
+        ],
+        "verification_criteria": "Verify SMT proof checks of SDF-to-seL4 capability configuration, verify a compromised NIC driver PD cannot access unrelated PDs or kernel memory, and verify zero dynamic capability expansion at runtime."
+      },
+      "claim_ids": [
+        "clm_sel4_microkit_1",
+        "clm_sel4_microkit_2"
+      ],
+      "source_ids": [
+        "src_sel4_microkit_repo",
+        "src_sel4_microkit_verify_2024",
+        "src_lionsos_arxiv_2025"
+      ]
+    },
+    {
+      "id": "cf_google_kataos",
+      "name": "Google Research KataOS / CantripOS (seL4 + Rust Embedded OS)",
+      "short_label": "Google KataOS / Cantrip",
+      "scent_tags": [
+        "seL4 + Rust",
+        "CantripOS",
+        "Project Sparrow",
+        "OpenTitan RoT"
+      ],
+      "os_lineage": "microkernel_formal",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2022,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "userspace_abi",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf",
+        "privilege_sandboxing",
+        "code_signing_supply_chain"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_ambient_priv_esc",
+        "ec_unsigned_code_driver"
+      ],
+      "hardware_coupling_tier": "formal_proof",
+      "hardware_deps": [],
+      "adoption_status": "research_production",
+      "maturity_score": 4,
+      "blast_radius_reduction": 5,
+      "summary": "Announced by Google Research in October 2022 alongside Project Sparrow (RISC-V + OpenTitan root of trust), KataOS (and its CantripOS runtime) pairs the formally verified seL4 microkernel with an almost 100% Rust userspace and CAmkES-isolated system services for ambient-ML embedded hardware.",
+      "divergence_note": "Combines two distinct high-assurance axes—formal C kernel proof (seL4) plus compile-time borrow-checked Rust userspace—offering an open-hardware software-verified alternative to CHERIoT's hardware-capability silicon for low-power IoT/ML edge devices.",
+      "formal_theorem_refs": [
+        "hol_capability_lattice_monotonicity",
+        "lean_rust_aliasing_safety"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Boot seL4 on a hardware root-of-trust platform (Project Sparrow: RISC-V core paired with OpenTitan verified secure boot); assemble core OS services (MemoryManager, ProcessManager, SecurityCoordinator, DebugConsole) as statically isolated CAmkES components written in memory-safe Rust interfacing with seL4 via sel4-sys crates; dynamically load and run third-party ML applications inside constrained seL4 CSpace/VSpace containers whose bundles are cryptographically verified by the SecurityCoordinator before execution.",
+        "data_structures_and_invariants": "CAmkES static component graph; Rust-owned seL4 capability wrappers; OpenTitan measured boot root of trust; per-application isolated VSpace/CSpace. Invariant: kernel memory safety and isolation derive from seL4 Isabelle/HOL proofs while OS service memory safety derives from Rust's borrow checker.",
+        "hardware_isa_contract": "Commodity RISC-V / ARM MMU paired with an open-source OpenTitan cryptographic root-of-trust coprocessor (no tagged capability DRAM required).",
+        "source_code_anchors": [
+          "Google Open Source Blog (Oct 2022) Announcing KataOS & Sparrow",
+          "CantripOS CAmkES Rust services (sel4-sys)"
+        ],
+        "known_bypasses_and_limits": [
+          "Targeted at ambient-ML embedded microcontrollers/SoCs rather than full POSIX/Linux desktop or server compatibility",
+          "Unsafe Rust FFI boundaries calling sel4-sys and raw MMIO registers require targeted auditing"
+        ],
+        "verification_criteria": "Verify unsigned application bundles are rejected by SecurityCoordinator, verify Rust OS services compile with minimal audited unsafe blocks, and verify CAmkES capability graph denies cross-service memory sharing."
+      },
+      "claim_ids": [
+        "clm_kataos_1",
+        "clm_kataos_2"
+      ],
+      "source_ids": [
+        "src_google_kataos_2022",
+        "src_sel4_tocs_2014"
+      ]
+    },
+    {
+      "id": "win_kpp_patchguard",
+      "name": "Windows x64 Kernel Patch Protection (PatchGuard / KPP)",
+      "short_label": "Windows PatchGuard",
+      "scent_tags": [
+        "periodic integrity",
+        "Bug Check 0x109",
+        "x64 anti-rootkit",
+        "VBS precursor"
+      ],
+      "os_lineage": "windows_nt",
+      "era_id": "era_3_first_mitigations",
+      "year": 2005,
+      "end_year": null,
+      "is_leaf": false,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 2,
+      "summary": "Introduced on 64-bit Windows in 2005 (Windows Server 2003 SP1 / XP x64), Kernel Patch Protection (PatchGuard) periodically checksums critical kernel code, SSDT, IDT, GDT, and processor MSRs from obfuscated DPC/timer contexts, bug-checking (0x109) on unauthorized patching.",
+      "divergence_note": "Same-privilege periodic detection ancestor to Windows VBS/HVCI—directly mirroring how Apple's periodic EL3 KPP preceded hardware KTRR/PPL/SPTM, proving that security-by-obscurity inside ring 0 cannot survive a persistent kernel adversary without hypervisor SLAT.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "At kernel initialization, spawn multiple obfuscated, encrypted validation contexts triggered asynchronously via randomized DPC timers, APCs, and worker threads; compute checksums over ntoskrnl.exe/hal.dll/ci.dll code sections, System Service Descriptor Table (SSDT), Interrupt/Global Descriptor Tables (IDT/GDT), and critical MSRs (LSTAR); on any mismatch, immediately halt the system with Bug Check 0x109 (CRITICAL_STRUCTURE_CORRUPTION).",
+        "data_structures_and_invariants": "Obfuscated PG_CONTEXT verification blocks scattered across non-paged pool; expected cryptographic/rolling digests of kernel tables. Invariant: unauthorized third-party driver hooks or rootkit patches to core NT tables trigger fatal system halt within a randomized interval.",
+        "hardware_isa_contract": "Software-only x64 ring-0 execution relying on obscurity and timing rather than a higher hardware privilege level.",
+        "source_code_anchors": [
+          "Microsoft Learn Bug Check 0x109 (CRITICAL_STRUCTURE_CORRUPTION)",
+          "Windows x64 ntoskrnl.exe (KeInitAmd64SpecificState)"
+        ],
+        "known_bypasses_and_limits": [
+          "Runs at the exact same ring-0 privilege level as attackers; kernel exploits can disarm PatchGuard contexts or restore patches between periodic checks",
+          "Detection is asynchronous (reactive bug check) rather than synchronous hardware prevention like VBS/HVCI/KDP"
+        ],
+        "verification_criteria": "Verify live modification of SSDT or ntoskrnl.exe .text bytes reliably triggers Bug Check 0x109 on x64 Windows without VBS enabled."
+      },
+      "claim_ids": [
+        "clm_win_kpp_1"
+      ],
+      "source_ids": [
+        "src_win_patchguard_kpp"
+      ]
+    },
+    {
+      "id": "win_kdp_slat",
+      "name": "Windows Kernel Data Protection (KDP / VTL1 SLAT Read-Only Data)",
+      "short_label": "Windows KDP (SLAT RO)",
+      "scent_tags": [
+        "VTL1 read-only data",
+        "SLAT write-once",
+        "anti-data-only",
+        "zalloc_ro cousin"
+      ],
+      "os_lineage": "windows_nt",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2020,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "el3_gl2_hypervisor",
+      "categories": [
+        "kernel_immutability",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_kernel_text_ro_tamper",
+        "ec_unsigned_code_driver"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_slat_mbec"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Introduced by Microsoft in July 2020 atop VBS/Hyper-V, Kernel Data Protection (KDP) exposes WDK APIs allowing the Windows kernel and security drivers to mark write-once policy and dispatch data strictly read-only via VTL1-controlled SLAT/EPT page tables.",
+      "divergence_note": "Extends below-kernel immutability from code (HVCI) to critical kernel data—the exact Windows architectural counterpart to Apple XNU's PPL/SPTM-backed zalloc_ro read-only zones.",
+      "formal_theorem_refs": [
+        "lean_tcb_divergence_separation",
+        "z3_wx_sptm_reachability"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "A driver or kernel subsystem initializes sensitive read-mostly structures inside a dedicated PE section or KDP pool allocation, then invokes MmProtectDriverSection(..., MM_PROTECT_DRIVER_SECTION_ALLOW_UNLOAD) or allocates from a KDP read-only pool. VTL0 issues a VSM hypercall to VTL1 securekernel.exe, which strips the EPT/SLAT write bit on the underlying guest-physical pages. Subsequent VTL0 kernel writes (even from an arbitrary kernel R/W exploit or malicious signed driver) trigger a hardware EPT violation trapped by Hyper-V.",
+        "data_structures_and_invariants": "Hyper-V VTL1 SLAT/EPT read-only guest-physical page descriptors; WDAC/CI policy tables and Windows Defender security-state structures mapped read-only. Invariant: once sealed by VTL1, VTL0 ring-0 code cannot flip page-table write bits or mutate protected data in place.",
+        "hardware_isa_contract": "Intel VT-x EPT / AMD-V RVI SLAT enforcing read-only guest-physical permissions beneath ring 0.",
+        "source_code_anchors": [
+          "Microsoft Security Blog (July 2020) Introducing Kernel Data Protection",
+          "WDK MmProtectDriverSection / POOL_FLAG_READ_ONLY"
+        ],
+        "known_bypasses_and_limits": [
+          "Protects explicitly opted-in write-once structures (e.g., WDAC policies, security callbacks), not dynamically mutated objects like EPROCESS tokens",
+          "Requires VBS/Hyper-V enabled to enforce hardware SLAT write blocking"
+        ],
+        "verification_criteria": "Verify attempting to overwrite a MmProtectDriverSection-sealed driver structure from a ring-0 test driver triggers an immediate Hyper-V EPT access violation / bug check."
+      },
+      "claim_ids": [
+        "clm_win_kdp_1",
+        "clm_win_kdp_2"
+      ],
+      "source_ids": [
+        "src_win_kdp_2020",
+        "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "win_kcfg_kxfg",
+      "name": "Windows Kernel Control Flow Guard (kCFG) & Extended Flow Guard (kXFG)",
+      "short_label": "Windows kCFG / kXFG",
+      "scent_tags": [
+        "VTL1 CFG bitmap",
+        "XFG type hashes",
+        "forward-edge CFI",
+        "MSVC /guard:cf"
+      ],
+      "os_lineage": "windows_nt",
+      "era_id": "era_4_hw_assist_kspp",
+      "year": 2016,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_slat_mbec"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Windows Kernel Control Flow Guard (kCFG, Windows 10 RS1 2016) validates every indirect kernel call against a VTL1-protected bitmap of valid function entrypoints, while Extended Flow Guard (XFG/kXFG) narrows valid targets by checking 64-bit compiler-generated function-prototype hashes embedded before each target.",
+      "divergence_note": "Parallels Linux's Clang KCFI/FineIBT trajectory (coarse entry checks -> fine-grained type-signature hashes) while using VBS/SLAT to keep the kCFG dispatch bitmap tamper-proof from ring-0 attackers.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Compile ntoskrnl.exe and WDK drivers with /guard:cf (and /guard:xfg where enabled) so every indirect call invokes _guard_dispatch_icall / _guard_xfg_dispatch_icall. Under kCFG, the dispatch stub checks a 2-bit-per-16-byte global read-only bitmap (protected via VTL1 SLAT under VBS) confirming the target is an authorized function entry. Under XFG/kXFG, the caller loads an expected 55-bit masked SHA-256 prototype hash into R10 and compares it against the 8-byte type hash stored at [target - 8], faulting on signature mismatch.",
+        "data_structures_and_invariants": "PE Load Config GuardCFFunctionTable, kernel CFG bitmap (VTL1 read-only under VBS), pre-function 64-bit XFG type-signature hash. Invariant: indirect calls cannot jump mid-function (kCFG) or across incompatible function prototypes (XFG).",
+        "hardware_isa_contract": "Software compiler instrumentation whose kernel bitmap and dispatch pointers rely on VBS/HVCI SLAT read-only protection against ring-0 tampering.",
+        "source_code_anchors": [
+          "Microsoft Learn Control Flow Guard",
+          "ntoskrnl.exe _guard_dispatch_icall / _guard_xfg_dispatch_icall"
+        ],
+        "known_bypasses_and_limits": [
+          "Coarse kCFG allows redirecting an indirect call to any valid function entry in the bitmap (e.g., Zw/Nt or pool-control primitives)",
+          "Fine-grained kXFG faces third-party legacy driver ABI compatibility friction and does not protect backward-edge returns (handled by kCET)"
+        ],
+        "verification_criteria": "Verify indirect kernel call targeting a non-entry offset fails kCFG check, and verify cross-prototype call fails XFG hash comparison before transfer."
+      },
+      "claim_ids": [
+        "clm_win_kcfg_1",
+        "clm_win_kcfg_2"
+      ],
+      "source_ids": [
+        "src_win_cfg_learn",
+        "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "win_kcet_shadow_stack",
+      "name": "Windows Kernel-Mode Hardware-Enforced Stack Protection (kCET)",
+      "short_label": "Windows kCET Shadow",
+      "scent_tags": [
+        "Intel CET SHSTK",
+        "AMD Shadow Stack",
+        "VBS shadow pages",
+        "kills kernel ROP"
+      ],
+      "os_lineage": "windows_nt",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_cet_ibt_shstk",
+        "hw_x86_slat_mbec"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Deployed in Windows 11 (2021–2026), Kernel-Mode Hardware-Enforced Stack Protection (kCET) leverages Intel CET / AMD Zen 3+ supervisor shadow stacks isolated by VBS/SLAT to verify every kernel RET instruction in silicon, deterministically eliminating kernel ROP.",
+      "divergence_note": "Demonstrates how Windows pairs commodity x86 CET shadow-stack hardware with Hyper-V VBS isolation—achieving hardware backward-edge CFI in the kernel ahead of mainline Linux x86 kernel shadow stacks, shifting Windows kernel exploits almost entirely toward data-only attacks.",
+      "formal_theorem_refs": [
+        "lean_tcb_divergence_separation"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Enable supervisor shadow stacks in IA32_S_CET (SH_STK_EN) with per-thread kernel shadow stack pointers (IA32_PL0_SSP) mapped with hardware shadow-stack PTE attributes (Dirty=1, Write=0) and protected from VTL0 page-table tampering by VBS/HVCI. Every hardware CALL pushes the return address to both the data stack and the protected shadow stack; every RET pops both and raises a #CP (Control Protection) fault immediately if they diverge, terminating any kernel ROP chain or stack pivot.",
+        "data_structures_and_invariants": "IA32_S_CET MSR, IA32_PL0_SSP / Interrupt SSP Table (IA32_INTERRUPT_SSP_TABLE_ADDR), VBS-protected shadow-stack PTEs, driver CET-compatibility PE opt-in flags. Invariant: ordinary MOV/STOS kernel writes cannot modify shadow-stack return addresses.",
+        "hardware_isa_contract": "Intel CET / AMD Zen 3+ Supervisor Shadow Stack (IA32_S_CET, IA32_PL0_SSP, #CP exception) combined with Hyper-V SLAT/VBS shadow-stack page protection.",
+        "source_code_anchors": [
+          "Microsoft Learn Kernel-Mode Hardware-Enforced Stack Protection",
+          "Windows 11 ntoskrnl.exe CET Shadow Stack setup"
+        ],
+        "known_bypasses_and_limits": [
+          "Does not stop pure data-only attacks (e.g., EPROCESS token copying or ACL/callback corruption via arbitrary kernel R/W)",
+          "Incompatible legacy third-party drivers manipulating return addresses directly can block system-wide kCET enablement via driver blocklists"
+        ],
+        "verification_criteria": "Verify overwriting a kernel stack return address on a kCET-enabled Windows 11 system immediately triggers hardware #CP bug check upon RET."
+      },
+      "claim_ids": [
+        "clm_win_kcet_1",
+        "clm_win_kcet_2"
+      ],
+      "source_ids": [
+        "src_win_kcet_learn",
+        "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "win_segment_heap_pool",
+      "name": "Windows Kernel Segment Heap, ExAllocatePool2 & NonPagedPoolNx",
+      "short_label": "Windows Segment Heap",
+      "scent_tags": [
+        "_SEGMENT_HEAP",
+        "ExAllocatePool2",
+        "auto zero-init",
+        "NonPagedPoolNx"
+      ],
+      "os_lineage": "windows_nt",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2020,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf",
+        "info_leak",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_uninit_stack_heap",
+        "ec_code_injection"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_nx_xd"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 3,
+      "summary": "Integrated into the Windows 10 2004 (2020) kernel and mandated across modern WDK drivers, the Kernel Segment Heap (_SEGMENT_HEAP: VS + kLFH backends) pairs XOR-encoded chunk metadata, randomized slot selection, mandatory NonPagedPoolNx (NX) pages, and zero-initialized ExAllocatePool2 allocations.",
+      "divergence_note": "Eliminates whole classes of uninitialized kernel pool leaks (by zeroing in ExAllocatePool2 by default) and executable pool shellcode (NonPagedPoolNx), while retaining shared-page size-class backends that remain softer against cross-object heap grooming than XNU kalloc_type or CHERI hardware bounds.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Route kernel pool requests through ExAllocatePool2(Flags, NumberOfBytes, Tag) enforcing explicit POOL_FLAG_NON_PAGED (NX/XD backing) and mandatory zero-initialization unless POOL_FLAG_UNINITIALIZED is explicitly requested; dispatch sub-page allocations into the Kernel Segment Heap's Low Fragmentation Heap (kLFH, with randomized bucket slot selection and guard subsegments) and Variable Size (VS) allocator (with XOR-obfuscated _HEAP_VS_CHUNK_HEADER metadata keyed by per-boot RtlpHpHeapGlobals secret).",
+        "data_structures_and_invariants": "_SEGMENT_HEAP, _HEAP_LFH_SUBSEGMENT (randomized bitmap allocation), _HEAP_VS_CHUNK_HEADER (XOR-encoded size/flags), POOL_FLAG_NON_PAGED (hardware NX PTE). Invariant: newly allocated ExAllocatePool2 memory contains zero stale kernel bytes and non-paged pool mappings are strictly non-executable.",
+        "hardware_isa_contract": "Commodity x86_64/ARM64 hardware NX/XD page-table enforcement on all NonPagedPoolNx pool regions.",
+        "source_code_anchors": [
+          "Microsoft Learn ExAllocatePool2 (wdm.h)",
+          "Windows ntoskrnl.exe ExAllocateHeapPool / RtlpHpLfhSlotAllocate"
+        ],
+        "known_bypasses_and_limits": [
+          "Cross-object adjacent overflows within the same kLFH/VS size class remain exploitable without per-type pool segregation (unlike XNU kalloc_type or CHERI bounds)",
+          "Legacy drivers still calling deprecated ExAllocatePoolWithTag with NonPagedPool executable flags undermine pool hardening unless blocked by HVCI"
+        ],
+        "verification_criteria": "Verify ExAllocatePool2 returns zeroed memory and maps non-paged pools without execute PTE bits, and verify forged _HEAP_VS_CHUNK_HEADER triggers fast-fail corruption check."
+      },
+      "claim_ids": [
+        "clm_win_segheap_1",
+        "clm_win_segheap_2"
+      ],
+      "source_ids": [
+        "src_win_exallocatepool2"
+      ]
+    },
+    {
+      "id": "win_rust_nt_kernel",
+      "name": "Rust in the Windows NT Kernel (win32kbase_rs.sys & WDK Rust Drivers)",
+      "short_label": "Rust in Windows NT",
+      "scent_tags": [
+        "win32kbase_rs.sys",
+        "GDI in Rust",
+        "windows-drivers-rs",
+        "Win32k lockdown"
+      ],
+      "os_lineage": "windows_nt",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_pointer_forging"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Announced by Microsoft OS Security VP David Weston at BlueHat IL 2023 and shipped into Windows 11 (23H2/24H2+), Microsoft integrated safe Rust directly into the historically exploit-dense Win32k graphics kernel (win32kbase_rs.sys for GDI regions, alongside DirectWrite Core) and open-sourced official WDK Rust bindings (windows-drivers-rs).",
+      "divergence_note": "Marks a landmark strategic convergence with Rust-for-Linux and Google Android/KataOS: rather than rewriting 30 years of NT C/C++ wholesale, Microsoft surgically replaces high-risk ring-0 parsers (Win32k GDI) with borrow-checked Rust while keeping VBS/HVCI/kCET beneath legacy C++ components.",
+      "formal_theorem_refs": [
+        "lean_rust_aliasing_safety"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Port self-contained, high-attack-surface Win32k kernel subsystems (starting with GDI region geometry/clipping types in win32kbase_rs.sys) into #![no_std] Rust compiled into native PE kernel drivers linked against kernel allocators (wdk-alloc) and WDK FFI bindings (wdk-sys); enforce compile-time bounds checking, ownership/lifetime safety, and integer overflow checks across untrusted user-mode syscall data before invoking legacy C/C++ Win32k internals, paired with Win32k syscall filtering/lockdown.",
+        "data_structures_and_invariants": "win32kbase_rs.sys kernel binary; windows-drivers-rs crates (wdk, wdk-sys, wdk-alloc, wdk-build); Rust borrow-checker aliasing invariants over GDI region buffers. Invariant: safe Rust kernel modules guarantee spatial and temporal memory safety at compile time without GC or hardware tags.",
+        "hardware_isa_contract": "Language-level compile-time memory safety executing on standard x86_64 and ARM64 CPUs.",
+        "source_code_anchors": [
+          "Windows 11 System32\\win32kbase_rs.sys",
+          "github.com/microsoft/windows-drivers-rs",
+          "David Weston BlueHat IL 2023"
+        ],
+        "known_bypasses_and_limits": [
+          "Legacy C/C++ NT kernel and third-party WDM/KMDF drivers remain dominant by line count, preserving a large unsafe FFI boundary",
+          "Unsafe Rust blocks interfacing with raw NT pool pointers and IRP buffers still require manual verification"
+        ],
+        "verification_criteria": "Verify win32kbase_rs.sys loads and handles GDI region syscalls natively in Windows 11 and verify windows-drivers-rs KMDF samples build cleanly against WDK with zero memory-safety violations."
+      },
+      "claim_ids": [
+        "clm_win_rust_1",
+        "clm_win_rust_2"
+      ],
+      "source_ids": [
+        "src_win_rust_drivers_rs"
+      ]
+    },
+    {
+      "id": "win_dma_secure_launch",
+      "name": "Windows Kernel DMA Protection & System Guard Secure Launch (DRTM)",
+      "short_label": "Windows DMA + DRTM",
+      "scent_tags": [
+        "Intel TXT / SKINIT",
+        "IOMMU hotplug lock",
+        "anti-Thunderclap",
+        "Secure Launch"
+      ],
+      "os_lineage": "windows_nt",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2019,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "el3_gl2_hypervisor",
+      "categories": [
+        "privilege_sandboxing",
+        "code_signing_supply_chain",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_dma_peripheral_escape",
+        "ec_unsigned_code_driver",
+        "ec_kernel_text_ro_tamper"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_x86_slat_drtm",
+        "hw_x86_slat_mbec"
+      ],
+      "adoption_status": "default_configurable",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Windows Kernel DMA Protection (2019) blocks untrusted Thunderbolt/USB4/PCIe peripherals from accessing memory via IOMMU remapping until authorized, while System Guard Secure Launch uses Intel TXT / AMD SKINIT DRTM to measure and launch VBS/Hyper-V cleanly without trusting early UEFI firmware.",
+      "divergence_note": "Directly closes the Thunderclap/Thunderspy physical-DMA and UEFI-rootkit gaps across heterogeneous PC OEMs using standardized x86 DRTM + VT-d/AMD-Vi silicon—paralleling Apple's vertically integrated DART IOMMU and Secure Boot chain.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "At boot, System Guard Secure Launch executes CPU hardware late-launch (Intel GETSEC[SENTER] or AMD SKINIT), resetting dynamic TPM PCRs 17-22, halting APs, locking out DMA via IOMMU, and cryptographically measuring the Hyper-V launch module before entering VBS—excluding legacy BIOS/UEFI drivers from the runtime TCB. Throughout OS uptime, Kernel DMA Protection programs VT-d/AMD-Vi IOMMU tables to deny all DMA from external PCIe/Thunderbolt/USB4 ports at lock screen and permits only explicitly DMA-remapping-compatible drivers to allocate scoped scatter-gather DMA mappings.",
+        "data_structures_and_invariants": "ACPI DMAR/IVRS IOMMU remapping tables, per-device IOMMU domain page tables, TPM dynamic PCRs 17-22, DmaRemappingCompatible driver INF attribute. Invariant: no hot-plugged external peripheral can read/write host RAM outside explicitly mapped driver DMA buffers, and pre-boot UEFI tampering cannot subvert measured VBS launch.",
+        "hardware_isa_contract": "Intel TXT (GETSEC[SENTER]) / AMD SKINIT DRTM + Intel VT-d / AMD-Vi IOMMU hardware translation and TPM 2.0 dynamic PCRs.",
+        "source_code_anchors": [
+          "Microsoft Learn Kernel DMA Protection (OEM)",
+          "Microsoft Learn System Guard Secure Launch (DRTM)",
+          "Markettos et al. NDSS 2019 (Thunderclap)"
+        ],
+        "known_bypasses_and_limits": [
+          "Legacy external PCIe devices with non-DMA-remapping drivers remain blocked at lock screen or require administrative policy exceptions",
+          "Internal non-removable PCIe devices lacking strict ACS isolation may still share IOMMU groups on poorly wired motherboards"
+        ],
+        "verification_criteria": "Verify plugging an unauthenticated Thunderbolt/PCIe DMA device at the lock screen produces zero host RAM access (IOMMU fault) and verify TPM PCR 17-18 measurements match the signed System Guard Secure Launch binary."
+      },
+      "claim_ids": [
+        "clm_win_dma_1",
+        "clm_win_dma_2"
+      ],
+      "source_ids": [
+        "src_win_kernel_dma_learn",
+        "src_win_secure_launch_drtm",
+        "src_thunderclap_ndss_2019"
+      ]
+    },
+    {
+      "id": "fuchsia_cfv2_routing",
+      "name": "Fuchsia Component Framework v2 (CFv2) Declarative Capability Routing",
+      "short_label": "Fuchsia CFv2 (.cml)",
+      "scent_tags": [
+        "declarative .cml",
+        "routing DAG",
+        "zero ambient ns",
+        "Component Manager"
+      ],
+      "os_lineage": "microkernel_formal",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2020,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "Fuchsia's Component Framework v2 (CFv2) governs every system service and application through compiled declarative .cml manifests specifying explicit expose/offer/use capability edges—letting Component Manager construct an auditable least-privilege routing DAG with zero ambient filesystem or network namespace.",
+      "divergence_note": "Solves capability usability at full OS scale: unlike POSIX sandboxes (pledge/unveil/Landlock/Seatbelt) that restrict an ambient environment after startup, CFv2 starts every component with an empty namespace and injects strictly the FIDL protocol, directory, and storage handles declared in its static topology.",
+      "formal_theorem_refs": [
+        "hol_capability_lattice_monotonicity"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Author per-component .cml manifests declaring capabilities (protocol, directory, storage, runner, resolver) via expose (upward to parent), offer (downward to child), and use (mounted into component incoming namespace). At build time, Scrutiny/cmc statically validates acyclicity and policy allowlists across the component tree; at runtime, Component Manager resolves every use->offer->expose route and binds scoped Zircon channel handles directly between provider and consumer without exposing global paths.",
+        "data_structures_and_invariants": "Compiled .cm FIDL manifests, Component Topology tree, per-component incoming namespace table of Zircon channels, Scrutiny static audit rules. Invariant: component A can obtain a handle to capability C if and only if an unbroken authorized expose/offer/use path exists in the component topology.",
+        "hardware_isa_contract": "Software userspace orchestration enforced via Zircon kernel capability handles over commodity ARM64/x86_64 MMUs.",
+        "source_code_anchors": [
+          "fuchsia.dev/fuchsia-src/concepts/components/v2/capabilities/routing",
+          "fuchsia src/sys/component_manager"
+        ],
+        "known_bypasses_and_limits": [
+          "Overly broad directory or protocol capabilities offered to a component still create logical confused-deputy exposure if not audited via Scrutiny",
+          "Component Manager itself is a privileged userspace TCB component (written in Rust) whose bugs could violate routing invariants"
+        ],
+        "verification_criteria": "Verify Scrutiny static verification rejects unauthorized capability routes at build time and verify a component lacking a declared 'use' edge receives ZX_ERR_PEER_CLOSED/ENOENT when attempting access."
+      },
+      "claim_ids": [
+        "clm_fuchsia_cfv2_1",
+        "clm_fuchsia_cfv2_2"
+      ],
+      "source_ids": [
+        "src_fuchsia_cfv2_routing",
+        "src_fuchsia_zircon_2016"
+      ]
+    },
+    {
+      "id": "fuchsia_dfv2_drivers",
+      "name": "Fuchsia Driver Framework v2 (DFv2) Isolated Userspace Driver Hosts",
+      "short_label": "Fuchsia DFv2 Drivers",
+      "scent_tags": [
+        "userspace drivers",
+        "FIDL + BTI/IOMMU",
+        "DriverKit cousin",
+        "fault containment"
+      ],
+      "os_lineage": "microkernel_formal",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "userspace_abi",
+      "categories": [
+        "privilege_sandboxing",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_dma_peripheral_escape",
+        "ec_ambient_priv_esc",
+        "ec_unsigned_code_driver"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 5,
+      "summary": "Fuchsia Driver Framework v2 (DFv2) treats every device driver as an isolated CFv2 userspace component hosted in dedicated driver-host processes, communicating strictly via typed FIDL channels and accessing hardware MMIO/DMA solely through scoped Zircon BTI/IOMMU capability handles.",
+      "divergence_note": "Direct microkernel parallel to Apple DriverKit and LionsOS: removes third-party device driver memory corruption from ring 0/EL1 completely, contrasting with monolithic Linux and Windows kernels where buggy in-kernel drivers grant immediate ring-0 compromise.",
+      "formal_theorem_refs": [
+        "hol_capability_lattice_monotonicity"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Driver Manager discovers hardware nodes and binds matching DFv2 driver components using declarative bind rules, spawning each driver inside an isolated userspace driver_host process (colocated only when explicitly declared). Grant hardware access strictly through scoped Zircon handles: MMIO VMO handles restricted to the device's physical BAR range, IRQ handles, and a Bus Transaction Initiator (BTI) handle backed by hardware IOMMU translation so a compromised driver can DMA only into VMOs explicitly pinned via zx_bti_pin(). Restart crashed driver hosts transparently without kernel panic.",
+        "data_structures_and_invariants": "DFv2 Node topology, FIDL typed driver protocols, Zircon BTI/PMT (Pinned Memory Token) and IOMMU kernel objects. Invariant: zero third-party driver code executes in kernel mode, and a compromised driver cannot DMA into arbitrary physical RAM or read sibling drivers' address spaces.",
+        "hardware_isa_contract": "Commodity ARM64/x86_64 MMU + hardware IOMMU/SMMU mediated by Zircon BTI/PMT handles.",
+        "source_code_anchors": [
+          "fuchsia.dev/fuchsia-src/development/drivers/concepts/driver_framework",
+          "fuchsia src/devices/bin/driver_manager & zircon/kernel/object/bus_transaction_initiator_dispatcher.cc"
+        ],
+        "known_bypasses_and_limits": [
+          "Drivers colocated into a shared driver_host for IPC latency share one userspace address space",
+          "Platforms lacking a functional hardware IOMMU fall back to dummy/identity IOMMU mappings weakening physical DMA containment"
+        ],
+        "verification_criteria": "Verify crashing or corrupting a DFv2 userspace driver host leaves Zircon and sibling drivers intact, and verify zx_bti_pin() rejects unowned VMOs and revokes DMA mappings upon PMT unpin/quarantine."
+      },
+      "claim_ids": [
+        "clm_fuchsia_dfv2_1",
+        "clm_fuchsia_dfv2_2"
+      ],
+      "source_ids": [
+        "src_fuchsia_dfv2_drivers",
+        "src_thunderclap_ndss_2019"
+      ]
+    },
+    {
+      "id": "fuchsia_starnix",
+      "name": "Fuchsia Starnix Userspace Linux Binary Runner",
+      "short_label": "Fuchsia Starnix",
+      "scent_tags": [
+        "Linux ABI in Rust",
+        "no Linux kernel",
+        "Zircon restricted mode",
+        "RFC-0082"
+      ],
+      "os_lineage": "microkernel_formal",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "research_production",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Specified in Fuchsia RFC-0082 (2021), Starnix is a memory-safe Rust userspace runner implementing the Linux syscall ABI directly atop Zircon's restricted-mode execution and VMOs—running unmodified Android/Linux binaries inside a capability-confined Fuchsia component without any Linux kernel or hypervisor VM.",
+      "divergence_note": "Architectural sibling to Google's gVisor (Go Sentry over Linux) pushed onto a capability microkernel: replaces ~30M lines of C Linux syscall/VFS/netfilter kernel code with a memory-safe Rust userspace translation layer strictly confined by CFv2 capabilities.",
+      "formal_theorem_refs": [
+        "lean_rust_aliasing_safety",
+        "hol_capability_lattice_monotonicity"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Execute unmodified Linux ELF user processes inside Zircon's restricted execution mode (zx_restricted_enter), which shares the same address space boundary while routing every Linux syscall instruction back to the Starnix userspace kernel (written in Rust) instead of Zircon's native syscall table. Starnix emulates Linux VFS, epoll, futex, binder, and sockets in safe Rust using strictly the Fuchsia FIDL capabilities granted to the Starnix container component by CFv2.",
+        "data_structures_and_invariants": "Zircon restricted-mode thread state (zx_restricted_state_t), Starnix Rust Task/FileTable/MemoryManager structures, CFv2 container capability set. Invariant: a Linux binary exploiting a bug inside Starnix cannot exceed the CFv2 capabilities granted to its container and never touches a monolithic ring-0 Linux kernel.",
+        "hardware_isa_contract": "Uses standard ARM64/x86_64 user-mode trap redirection via Zircon's zx_restricted_enter without requiring hardware virtualization (KVM/VT-x).",
+        "source_code_anchors": [
+          "fuchsia.dev/contribute/governance/rfcs/0082_starnix",
+          "fuchsia src/starnix/kernel"
+        ],
+        "known_bypasses_and_limits": [
+          "Re-implementing the vast Linux syscall/ioctl ABI in userspace introduces semantic edge-case bugs and translation latency relative to native Zircon components",
+          "Still relies on Zircon's C++ microkernel beneath zx_restricted_enter for address-space enforcement"
+        ],
+        "verification_criteria": "Verify unmodified Linux ELF binaries execute via Starnix without any Linux kernel image and verify Linux syscall escapes remain strictly bounded by the Starnix component's CFv2 capability manifest."
+      },
+      "claim_ids": [
+        "clm_fuchsia_starnix_1",
+        "clm_fuchsia_starnix_2"
+      ],
+      "source_ids": [
+        "src_fuchsia_starnix_rfc",
+        "src_fuchsia_cfv2_routing"
+      ]
+    },
+    {
+      "id": "fuchsia_verified_exec_cfi",
+      "name": "Zircon SafeStack / ShadowCallStack / CFI, Immutable VMOs & Verified Execution",
+      "short_label": "Zircon SCS + Verified Exec",
+      "scent_tags": [
+        "ShadowCallStack",
+        "SafeStack x86",
+        "Merkle packages",
+        "W^X immutable VMO"
+      ],
+      "os_lineage": "microkernel_formal",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2020,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "control_flow",
+        "code_signing_supply_chain",
+        "kernel_immutability",
+        "spatial_memory"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_cfi_rop_jop",
+        "ec_code_injection",
+        "ec_unsigned_code_driver",
+        "ec_spatial_oob"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 5,
+      "blast_radius_reduction": 4,
+      "summary": "Fuchsia hardens both Zircon and userspace with compiler-enforced SafeStack (x86_64) and ShadowCallStack (ARM64/RISC-V), strict W^X immutable executable VMOs (ZX_RIGHT_EXECUTE requires explicit ambient/verified-exec policy), extensive Rust platform components, and Merkle-tree Verified Execution from boot to every dynamic package blob.",
+      "divergence_note": "Pairs content-addressed Merkle-tree code integrity (parallel to Apple SSV) with default-on compiler stack-separation across both microkernel and userspace—raising exploitation cost dramatically even on commodity CPUs lacking CHERI or Intel CET.",
+      "formal_theorem_refs": [
+        "hol_wx_mutual_exclusion",
+        "lean_rust_aliasing_safety"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Compile Zircon and Fuchsia userspace with ShadowCallStack on ARM64/RISC-V (saving return addresses onto a separate x18/gp-indexed shadow stack away from addressable buffers) and SafeStack on x86_64 (splitting safe control/register spills from an unsafe addressable data stack). Enforce Verified Execution end-to-end: verified boot authenticates Zircon + bootfs, while blobfs verifies every executable package blob against signed Merkle-tree roots before minting immutable VMOs with ZX_RIGHT_EXECUTE (forbidding writable+executable mappings via zx_vmo_replace_as_executable).",
+        "data_structures_and_invariants": "Per-thread ShadowCallStack / SafeStack dual-stack mappings; immutable content-addressed blobfs Merkle trees; Zircon ZX_RIGHT_EXECUTE capability gate. Invariant: no unsigned or writable VMO can acquire execute permission without an explicitly audited ambient-exec capability, and linear buffer overflows on the unsafe stack cannot overwrite return addresses.",
+        "hardware_isa_contract": "Software Clang compiler instrumentation (ShadowCallStack/SafeStack) + standard hardware MMU NX/W^X page enforcement.",
+        "source_code_anchors": [
+          "fuchsia.dev/fuchsia-src/concepts/security/verified_execution",
+          "fuchsia.dev/fuchsia-src/development/kernel/shadow_call_stack",
+          "fuchsia.dev/fuchsia-src/development/kernel/safe_stack"
+        ],
+        "known_bypasses_and_limits": [
+          "ShadowCallStack and SafeStack rely on hiding the secondary stack address via ASLR/register secrecy (vulnerable to arbitrary kernel/user read disclosures unlike hardware CET or CHERI)",
+          "Zircon's core kernel remains C++ rather than Rust or formally verified Isabelle/HOL"
+        ],
+        "verification_criteria": "Verify stack buffer overflow on the unsafe/data stack cannot corrupt saved return addresses on ShadowCallStack/SafeStack, and verify mutating a single byte of a package blob fails Merkle verification before VMO execution."
+      },
+      "claim_ids": [
+        "clm_fuchsia_verexec_1",
+        "clm_fuchsia_verexec_2"
+      ],
+      "source_ids": [
+        "src_fuchsia_verified_exec",
+        "src_fuchsia_scs_doc",
+        "src_fuchsia_safestack_doc"
+      ]
+    },
+    {
+      "id": "cheri_cheriot_compartments",
+      "name": "CHERIoT Compartmentalizer & Low-Latency Fault-Recovering Switcher",
+      "short_label": "CHERIoT Switcher",
+      "scent_tags": [
+        "tens-of-cycles switch",
+        "trusted stack",
+        "compartment recovery",
+        "zero MMU"
+      ],
+      "os_lineage": "cheri",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "userspace_abi",
+      "categories": [
+        "privilege_sandboxing",
+        "spatial_memory",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_spatial_oob",
+        "ec_cfi_rop_jop"
+      ],
+      "hardware_coupling_tier": "hardware_capability",
+      "hardware_deps": [
+        "hw_cheriot_64_rv32e"
+      ],
+      "adoption_status": "research_production",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "The CHERIoT Compartmentalizer and audited assembly switcher (cheriot-rtos sdk/core/switcher) enforce fine-grained mutual distrust across firmware compartments on MMU-less RV32E microcontrollers—switching compartments in tens of cycles via sealed capabilities while trapping, unwinding, and recovering faulted compartments without rebooting the device.",
+      "divergence_note": "Brings sub-microsecond, zero-MMU hardware fault containment and live compartment recovery to sub-256 KiB embedded firmware—solving the classic RTOS flat-memory failure mode where one bug in a Wi-Fi/BLE/TLS parser compromises the entire microcontroller.",
+      "formal_theorem_refs": [
+        "lean_cheri_compartment_isolation",
+        "hol_capability_lattice_monotonicity"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "At link time, isolate each firmware compartment's code, globals (PCC/CGP), and sealed import/export tables; route cross-compartment calls through sealed sentry entries into the tiny audited switcher (sdk/core/switcher/entry.S). The switcher pushes caller state onto a hardware-protected per-thread Trusted Stack, shrinks the stack capability strictly to the unused sub-range (preventing callee stack snooping), clears caller-private registers, installs the callee's PCC/CGP, and executes the callee. On any hardware capability fault inside the callee, the trap handler consults the Trusted Stack to invoke the compartment's registered error handler or cleanly unwind back to the caller with an error code and reclaimed stack.",
+        "data_structures_and_invariants": "Per-thread Trusted Stack (sealed from all compartments), sealed Import/Export capability tables, Store-Local (SL) permission blocking stack-pointer escape to globals/heap. Invariant: a compromised compartment cannot read/write caller stack frames, sibling compartment globals, or unauthorized MMIO registers, and fatal memory faults unwind cleanly without halting the MCU.",
+        "hardware_isa_contract": "CHERIoT 64-bit+1 RV32E sealed sentries, Store-Local (SL) capability permission, and hardware tag/bounds trap vectors.",
+        "source_code_anchors": [
+          "github.com/CHERIoT-Platform/cheriot-rtos sdk/core/switcher/entry.S",
+          "Microsoft Research MSR-TR-2023-6 Sec. 4-5"
+        ],
+        "known_bypasses_and_limits": [
+          "Cross-compartment call arguments passing mutable heap pointers still require explicit capability bounds/permission checks (e.g., check_pointer) to prevent confused-deputy writes",
+          "Switcher assembly itself sits inside the minimal firmware TCB and must remain strictly audited"
+        ],
+        "verification_criteria": "Verify forced out-of-bounds or null-tag fault inside a worker compartment triggers clean Trusted-Stack unwind back to the caller with zero corruption of caller registers, stack, or sibling compartments."
+      },
+      "claim_ids": [
+        "clm_cheriot_comp_1",
+        "clm_cheriot_comp_2"
+      ],
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_cheriot_rtos_repo"
+      ]
+    },
+    {
+      "id": "cheri_cheriot_temporal_revoker",
+      "name": "CHERIoT Hardware Load-Filter & Shadow-Bit SRAM Temporal Revoker",
+      "short_label": "CHERIoT Revoker",
+      "scent_tags": [
+        "1-bit/8B shadow",
+        "hardware load filter",
+        "instant UAF kill",
+        "MMU-less heap"
+      ],
+      "os_lineage": "cheri",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2023,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "temporal_uaf"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_temporal_uaf"
+      ],
+      "hardware_coupling_tier": "hardware_capability",
+      "hardware_deps": [
+        "hw_cheriot_64_rv32e",
+        "hw_cheriot_shadow_revoker"
+      ],
+      "adoption_status": "research_production",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "CHERIoT closes heap use-after-free deterministically on tiny MMU-less microcontrollers by pairing a 1-bit-per-8-byte SRAM shadow revocation bitmap with an inline hardware capability load filter that strips the validity tag (tag=0) immediately whenever any stale pointer to freed memory is loaded.",
+      "divergence_note": "Achieves Cornucopia Reloaded's deterministic temporal safety without virtual memory page tables or PTE load-barrier faults—eliminating both heap UAF and double-free in C/C++ firmware with ~1.56% SRAM shadow overhead and deterministic real-time latency.",
+      "formal_theorem_refs": [
+        "lean_cornucopia_sweep_prevents_uaf",
+        "tla_cheri_capability_machine"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Maintain a 1-bit-per-8-byte shadow bitmap covering SRAM heap space (accessible only to the allocator compartment and hardware load filter). On free(cap), the allocator sets the shadow bits corresponding to [cap.base, cap.top) and places the chunk into quarantine. Whenever ANY instruction loads a tagged capability from SRAM, the hardware load filter checks the shadow bit at the capability's base; if set, hardware clears tag=0 inline before delivering the register value. A background/idle revoker sweeps SRAM clearing tagged stale capabilities across one full epoch, after which the allocator clears the shadow bits and safely reallocates the quarantined chunk.",
+        "data_structures_and_invariants": "1-bit/8-byte SRAM revocation shadow bitmap, hardware capability load filter pipeline stage, allocator quarantine list and revocation epoch counter. Invariant: no freed heap granule is ever reused while any valid (tag=1) pointer referencing its prior lifetime can be loaded or held in registers.",
+        "hardware_isa_contract": "CHERIoT-Ibex hardware capability load filter checking the SRAM shadow bitmap inline on every clc (capability load) instruction.",
+        "source_code_anchors": [
+          "github.com/CHERIoT-Platform/cheriot-rtos sdk/core/allocator/revoker.h",
+          "Microsoft Research MSR-TR-2023-6 Sec. 3.4"
+        ],
+        "known_bypasses_and_limits": [
+          "Shadow bitmap consumes 1/64th (1.56%) of protected heap SRAM plus bounded quarantine overhead until a sweep epoch completes",
+          "Requires register-file scrubbing across compartment switches/preemptions (handled by switcher/scheduler) so stale capabilities cannot hide exclusively in live CPU registers"
+        ],
+        "verification_criteria": "Verify storing a heap capability to RAM, calling free(), and reloading it deterministically returns tag=0 via the hardware load filter and traps on dereference prior to chunk reuse."
+      },
+      "claim_ids": [
+        "clm_cheriot_rev_1",
+        "clm_cheriot_rev_2"
+      ],
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_cheriot_rtos_repo"
+      ]
+    },
+    {
+      "id": "cheri_cheriot_audit_sail",
+      "name": "CHERIoT Sail Formal ISA Specification & cheriot-audit Rego Verification",
+      "short_label": "CHERIoT Sail + Audit",
+      "scent_tags": [
+        "Sail-to-RTL proof",
+        "cheriot-audit Rego",
+        "JSON firmware graph",
+        "policy CI gate"
+      ],
+      "os_lineage": "cheri",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2024,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "privilege_sandboxing",
+        "code_signing_supply_chain",
+        "kernel_immutability"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_unsigned_code_driver",
+        "ec_pointer_forging"
+      ],
+      "hardware_coupling_tier": "hardware_capability",
+      "hardware_deps": [
+        "hw_cheriot_64_rv32e"
+      ],
+      "adoption_status": "research_production",
+      "maturity_score": 5,
+      "blast_radius_reduction": 5,
+      "summary": "CHERIoT combines a mechanized Sail formal ISA model (cheriot-sail, enabling formal Sail-to-RTL verification of CHERIoT-Ibex silicon) with cheriot-audit—which evaluates Open Policy Agent Rego policies against linker-emitted JSON firmware manifests to prove compartment isolation, MMIO boundaries, and heap quotas before deployment.",
+      "divergence_note": "Closes the gap between hardware capability semantics and real firmware supply-chain governance: just as seL4 verifies C-to-binary refinement and Fuchsia Scrutiny audits .cml routes, CHERIoT pairs formal Sail-to-RTL silicon verification with machine-checkable Rego authority proofs over final linked firmware binaries.",
+      "formal_theorem_refs": [
+        "lean_cheri_bounds_monotonicity",
+        "lean_cheri_tag_unforgeability",
+        "hol_cheri_provenance_preservation"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Define the complete CHERIoT 1.0 ISA semantics in Sail (cheriot-sail), compiling executable golden simulators and formal SMT/proof targets verifying observational equivalence against CHERIoT-Ibex SystemVerilog RTL. During firmware builds, the CHERIoT linker emits a machine-readable JSON manifest recording every compartment's code/data hashes, exported/imported capability edges, MMIO register ranges, thread stacks, and allocator quotas. Execute cheriot-audit with declarative OPA Rego security policies asserting exact least-privilege invariants (e.g., only the network compartment accesses MAC MMIO, only the TLS compartment invokes socket send) as a mandatory pre-flash CI gate.",
+        "data_structures_and_invariants": "Sail formal ISA specification (cheriot-sail), linker-generated firmware report JSON, board MMIO description JSON, OPA Rego policy bundle. Invariant: hardware RTL faithfully enforces Sail capability monotonicity, and deployed firmware binaries provably grant zero undeclared MMIO or cross-compartment authority.",
+        "hardware_isa_contract": "CHERIoT 1.0 Sail Formal ISA Specification verified against CHERIoT-Ibex RTL (lowRISC Sonata / SCI ICENI silicon).",
+        "source_code_anchors": [
+          "github.com/CHERIoT-Platform/cheriot-sail",
+          "github.com/CHERIoT-Platform/cheriot-audit",
+          "CHERI Alliance CHERIoT 1.0 Specification"
+        ],
+        "known_bypasses_and_limits": [
+          "Rego audits are only as strong as the policy assertions authored for each firmware product; omitted policy rules leave unreviewed edges",
+          "Formal Sail-to-RTL proofs cover architectural functional behavior rather than physical fault-injection or power/EM side channels"
+        ],
+        "verification_criteria": "Verify cheriot-audit fails CI when a compartment is granted an undeclared MMIO range or forbidden export import, and verify compiled binaries pass golden Sail simulator reference checks."
+      },
+      "claim_ids": [
+        "clm_cheriot_audit_1",
+        "clm_cheriot_audit_2"
+      ],
+      "source_ids": [
+        "src_cheriot_sail_repo",
+        "src_cheriot_audit_repo",
+        "src_cheri_alliance_riscv_2025"
+      ]
     }
   ],
   "edges": [
@@ -3046,14 +4088,192 @@
       ]
     },
     {
-      "id": "edg_multics_to_win_vbs",
-      "from_node": "anc_multics_rings",
-      "to_node": "cf_windows_vbs_hvci",
+      "id": "edg_sel4_to_mcs",
+      "from_node": "cf_sel4_verified",
+      "to_node": "cf_sel4_mcs",
       "relation": "evolved_into",
-      "rationale": "Windows VBS/HVCI re-instantiated Multics's multi-ring kernel separation using Hyper-V VTL1 beneath ring-0 VTL0.",
+      "rationale": "seL4 MCS extended seL4's capability model from memory and IPC to explicit SchedulingContext time capabilities.",
       "source_ids": [
-        "src_schroeder_saltzer_1972",
+        "src_sel4_mcs_eurosys_2018"
+      ]
+    },
+    {
+      "id": "edg_sel4_mcs_to_microkit",
+      "from_node": "cf_sel4_mcs",
+      "to_node": "cf_sel4_microkit",
+      "relation": "evolved_into",
+      "rationale": "seL4 Microkit and LionsOS build static Protection Domains, Channels, and Memory Regions directly over seL4 MCS.",
+      "source_ids": [
+        "src_sel4_microkit_repo",
+        "src_lionsos_arxiv_2025"
+      ]
+    },
+    {
+      "id": "edg_sel4_to_kataos",
+      "from_node": "cf_sel4_verified",
+      "to_node": "cf_google_kataos",
+      "relation": "evolved_into",
+      "rationale": "Google Research built KataOS/CantripOS by layering a memory-safe Rust OS and CAmkES services directly over seL4.",
+      "source_ids": [
+        "src_google_kataos_2022"
+      ]
+    },
+    {
+      "id": "edg_multics_to_win_kpp",
+      "from_node": "anc_multics_rings",
+      "to_node": "win_kpp_patchguard",
+      "relation": "evolved_into",
+      "rationale": "Windows x64 PatchGuard attempted in-kernel integrity protection of ring-0 tables before hardware virtualization enabled multi-level VTL isolation.",
+      "source_ids": [
+        "src_win_patchguard_kpp"
+      ]
+    },
+    {
+      "id": "edg_win_kpp_to_vbs",
+      "from_node": "win_kpp_patchguard",
+      "to_node": "cf_windows_vbs_hvci",
+      "relation": "replaced_by",
+      "rationale": "Windows VBS/HVCI superseded reactive ring-0 PatchGuard checks with proactive Hyper-V VTL1 SLAT/MBEC hardware enforcement.",
+      "source_ids": [
+        "src_win_patchguard_kpp",
         "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "edg_win_vbs_to_kdp",
+      "from_node": "cf_windows_vbs_hvci",
+      "to_node": "win_kdp_slat",
+      "relation": "evolved_into",
+      "rationale": "Kernel Data Protection extended VBS/HVCI's VTL1 SLAT immutability from executable code pages to read-only kernel data structures.",
+      "source_ids": [
+        "src_win_kdp_2020",
+        "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "edg_win_vbs_to_kcfg",
+      "from_node": "cf_windows_vbs_hvci",
+      "to_node": "win_kcfg_kxfg",
+      "relation": "hardened_by",
+      "rationale": "kCFG and kXFG relied on VBS/VTL1 to protect forward-edge CFI bitmaps and dispatch integrity against kernel tampering.",
+      "source_ids": [
+        "src_win_cfg_learn",
+        "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "edg_win_vbs_to_kcet",
+      "from_node": "cf_windows_vbs_hvci",
+      "to_node": "win_kcet_shadow_stack",
+      "relation": "hardened_by",
+      "rationale": "Kernel-mode Hardware-enforced Stack Protection combined VBS/SLAT protection with hardware CET shadow stacks to eliminate kernel ROP.",
+      "source_ids": [
+        "src_win_kcet_learn"
+      ]
+    },
+    {
+      "id": "edg_win_kpp_to_segheap",
+      "from_node": "win_kpp_patchguard",
+      "to_node": "win_segment_heap_pool",
+      "relation": "hardened_by",
+      "rationale": "Windows hardened kernel pool allocations with the Segment Heap, mandatory zeroing in ExAllocatePool2, and NonPagedPoolNx.",
+      "source_ids": [
+        "src_win_exallocatepool2"
+      ]
+    },
+    {
+      "id": "edg_win_segheap_to_rust",
+      "from_node": "win_segment_heap_pool",
+      "to_node": "win_rust_nt_kernel",
+      "relation": "hardened_by",
+      "rationale": "Beyond C/C++ pool hardening, Microsoft introduced memory-safe Rust directly into Win32k (win32kbase_rs.sys) and WDK drivers.",
+      "source_ids": [
+        "src_win_rust_drivers_rs"
+      ]
+    },
+    {
+      "id": "edg_win_vbs_to_dma_drtm",
+      "from_node": "cf_windows_vbs_hvci",
+      "to_node": "win_dma_secure_launch",
+      "relation": "hardened_by",
+      "rationale": "System Guard Secure Launch (DRTM) and Kernel DMA Protection anchored VBS against UEFI boot rootkits and external PCIe/Thunderbolt DMA attacks.",
+      "source_ids": [
+        "src_win_secure_launch_drtm",
+        "src_win_kernel_dma_learn"
+      ]
+    },
+    {
+      "id": "edg_zircon_to_cfv2",
+      "from_node": "cf_fuchsia_zircon",
+      "to_node": "fuchsia_cfv2_routing",
+      "relation": "evolved_into",
+      "rationale": "Component Framework v2 built declarative .cml capability routing atop Zircon's low-level handle primitives.",
+      "source_ids": [
+        "src_fuchsia_cfv2_routing"
+      ]
+    },
+    {
+      "id": "edg_cfv2_to_dfv2",
+      "from_node": "fuchsia_cfv2_routing",
+      "to_node": "fuchsia_dfv2_drivers",
+      "relation": "evolved_into",
+      "rationale": "Driver Framework v2 unified hardware drivers as isolated CFv2 userspace components with FIDL channels and IOMMU/BTI tokens.",
+      "source_ids": [
+        "src_fuchsia_dfv2_drivers"
+      ]
+    },
+    {
+      "id": "edg_zircon_to_starnix",
+      "from_node": "cf_fuchsia_zircon",
+      "to_node": "fuchsia_starnix",
+      "relation": "evolved_into",
+      "rationale": "Starnix implemented the Linux syscall ABI in safe Rust atop Zircon restricted-mode execution without booting a Linux kernel.",
+      "source_ids": [
+        "src_fuchsia_starnix_rfc"
+      ]
+    },
+    {
+      "id": "edg_zircon_to_verexec",
+      "from_node": "cf_fuchsia_zircon",
+      "to_node": "fuchsia_verified_exec_cfi",
+      "relation": "hardened_by",
+      "rationale": "Fuchsia layered ShadowCallStack/SafeStack, immutable W^X VMOs, and Merkle Verified Execution over Zircon.",
+      "source_ids": [
+        "src_fuchsia_verified_exec",
+        "src_fuchsia_scs_doc"
+      ]
+    },
+    {
+      "id": "edg_cheriot_to_comp",
+      "from_node": "cheri_cheriot_rtos",
+      "to_node": "cheri_cheriot_compartments",
+      "relation": "evolved_into",
+      "rationale": "CHERIoT RTOS realized sub-microsecond MMU-less compartment isolation and fault recovery via its audited switcher and Trusted Stack.",
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_cheriot_rtos_repo"
+      ]
+    },
+    {
+      "id": "edg_cheriot_to_revoker",
+      "from_node": "cheri_cheriot_rtos",
+      "to_node": "cheri_cheriot_temporal_revoker",
+      "relation": "hardened_by",
+      "rationale": "CHERIoT paired its 64-bit+1 capability ISA with an inline 1-bit/8B shadow-bit hardware load filter for deterministic embedded temporal safety.",
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_cheriot_rtos_repo"
+      ]
+    },
+    {
+      "id": "edg_cheriot_to_audit",
+      "from_node": "cheri_cheriot_rtos",
+      "to_node": "cheri_cheriot_audit_sail",
+      "relation": "hardened_by",
+      "rationale": "CHERIoT combined Sail formal ISA verification with cheriot-audit Rego policy gates verifying linked firmware capability graphs.",
+      "source_ids": [
+        "src_cheriot_sail_repo",
+        "src_cheriot_audit_repo"
       ]
     }
   ],
@@ -3285,6 +4505,129 @@
       "rationale": "OpenBSD mimmutable(2) applies irreversible VMA-permission locking in userland paralleling Linux's strict W^X/RO_AFTER_INIT kernel immutability and inspiring Linux mseal(2).",
       "source_ids": [
         "src_openbsd_73_mimmutable_xonly"
+      ]
+    },
+    {
+      "id": "cl_win_kpp_parallel_xnu_kpp",
+      "from_node": "win_kpp_patchguard",
+      "to_node": "xnu_kpp_watchtower",
+      "relation": "architectural_parallel",
+      "year": 2015,
+      "rationale": "Windows x64 PatchGuard (2005) and Apple EL3 KPP/Watchtower (2015) both relied on periodic integrity hashing before both platforms pivoted to synchronous below-kernel hardware TCBs (VBS/HVCI and KTRR/SPTM).",
+      "source_ids": [
+        "src_win_patchguard_kpp"
+      ]
+    },
+    {
+      "id": "cl_win_kdp_parallel_xnu_zalloc_ro",
+      "from_node": "win_kdp_slat",
+      "to_node": "xnu_zalloc_ro",
+      "relation": "architectural_parallel",
+      "year": 2020,
+      "rationale": "Windows KDP (VTL1 SLAT read-only kernel sections) and Apple XNU zalloc_ro (PPL/SPTM read-only zones) converge on below-kernel hardware write-protection of critical kernel data.",
+      "source_ids": [
+        "src_win_kdp_2020"
+      ]
+    },
+    {
+      "id": "cl_win_kcfg_parallel_lin_kcfi",
+      "from_node": "win_kcfg_kxfg",
+      "to_node": "lin_kcfi",
+      "relation": "architectural_parallel",
+      "year": 2022,
+      "rationale": "Windows kXFG and Linux Clang KCFI both embed compiler-generated function-prototype signature hashes immediately before indirect call targets to narrow forward-edge CFI.",
+      "source_ids": [
+        "src_win_cfg_learn"
+      ]
+    },
+    {
+      "id": "cl_win_kcet_parallel_lin_hw_cfi",
+      "from_node": "win_kcet_shadow_stack",
+      "to_node": "lin_hw_cfi_lass_fred",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Windows kCET deployed Intel/AMD hardware shadow stacks in kernel mode while Linux deployed hardware shadow stacks (CET/GCS/Zicfiss) alongside LASS and FRED.",
+      "source_ids": [
+        "src_win_kcet_learn"
+      ]
+    },
+    {
+      "id": "cl_win_segheap_contrasts_lin_slab_virtual",
+      "from_node": "win_segment_heap_pool",
+      "to_node": "lin_google_slab_virtual_kernelctf",
+      "relation": "contrasts_with",
+      "year": 2023,
+      "rationale": "Windows Kernel Segment Heap hardens size-class pools via randomization and ExAllocatePool2 zeroing, whereas Google SLAB_VIRTUAL isolates virtual slab addresses to block cross-cache UAF reclamation.",
+      "source_ids": [
+        "src_win_exallocatepool2"
+      ]
+    },
+    {
+      "id": "cl_win_rust_parallel_lin_rust",
+      "from_node": "win_rust_nt_kernel",
+      "to_node": "lin_rust_for_linux",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Microsoft (win32kbase_rs.sys and windows-drivers-rs) and Linux (Rust-for-Linux) converged on incremental compile-time Rust adoption inside legacy C/C++ monolithic kernels.",
+      "source_ids": [
+        "src_win_rust_drivers_rs"
+      ]
+    },
+    {
+      "id": "cl_fuchsia_dfv2_parallel_xnu_driverkit",
+      "from_node": "fuchsia_dfv2_drivers",
+      "to_node": "xnu_driverkit",
+      "relation": "architectural_parallel",
+      "year": 2023,
+      "rationale": "Fuchsia DFv2 isolated userspace driver hosts (with FIDL + BTI/IOMMU tokens) and Apple DriverKit both evict third-party device drivers out of kernel mode to contain driver memory corruption.",
+      "source_ids": [
+        "src_fuchsia_dfv2_drivers"
+      ]
+    },
+    {
+      "id": "cl_fuchsia_verexec_parallel_xnu_ssv",
+      "from_node": "fuchsia_verified_exec_cfi",
+      "to_node": "xnu_ssv_merkle",
+      "relation": "architectural_parallel",
+      "year": 2020,
+      "rationale": "Fuchsia Verified Execution (blobfs Merkle-tree package verification) and Apple Signed System Volume (APFS Merkle tree) both enforce cryptographic content integrity prior to code execution.",
+      "source_ids": [
+        "src_fuchsia_verified_exec"
+      ]
+    },
+    {
+      "id": "cl_kataos_parallel_google_android_safe",
+      "from_node": "cf_google_kataos",
+      "to_node": "lin_google_android_gki_safe_coding",
+      "relation": "architectural_parallel",
+      "year": 2022,
+      "rationale": "Google applied its memory-safe Rust strategy across both greenfield formally verified embedded systems (KataOS/seL4) and brownfield production Linux/Android kernels (Android GKI Safe Coding).",
+      "source_ids": [
+        "src_google_kataos_2022"
+      ]
+    },
+    {
+      "id": "cl_cheriot_comp_contrasts_sel4_microkit",
+      "from_node": "cheri_cheriot_compartments",
+      "to_node": "cf_sel4_microkit",
+      "relation": "contrasts_with",
+      "year": 2024,
+      "rationale": "CHERIoT isolates embedded compartments in tens of cycles using 64-bit+1 hardware capabilities without an MMU, whereas seL4 Microkit/LionsOS achieves verified driver isolation on commodity MMU silicon.",
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_sel4_microkit_repo"
+      ]
+    },
+    {
+      "id": "cl_cheriot_revoker_parallel_cornucopia",
+      "from_node": "cheri_cheriot_temporal_revoker",
+      "to_node": "cheri_cornucopia_reloaded",
+      "relation": "architectural_parallel",
+      "year": 2024,
+      "rationale": "Both CHERIoT's inline 1-bit/8B SRAM load filter and Cornucopia Reloaded's PTE.CLG per-page load barriers eliminate heap UAF deterministically by stripping stale capability tags on load.",
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_cornucopia_reloaded_2024"
       ]
     }
   ],
@@ -3927,6 +5270,353 @@
         "src_fuchsia_zircon_2016",
         "src_thunderclap_ndss_2019"
       ]
+    },
+    {
+      "id": "clm_sel4_mcs_1",
+      "node_id": "cf_sel4_mcs",
+      "statement": "Lyons, McLeod, Almatary, and Heiser (EuroSys 2018) introduced SchedulingContext capabilities in seL4 MCS to enforce bounded (budget, period) sporadic-server temporal isolation.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_sel4_mcs_eurosys_2018"
+      ]
+    },
+    {
+      "id": "clm_sel4_mcs_2",
+      "node_id": "cf_sel4_mcs",
+      "statement": "seL4 MCS extends seL4's capability-enforced spatial isolation with passive-server budget donation across synchronous IPC so untrusted clients cannot starve critical domains.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_sel4_mcs_eurosys_2018",
+        "src_sel4_tocs_2014"
+      ]
+    },
+    {
+      "id": "clm_sel4_microkit_1",
+      "node_id": "cf_sel4_microkit",
+      "statement": "Weibel et al. (2024) formally verified the seL4 Microkit's static Protection Domain, Channel, and Memory Region abstractions using SMT-based verification.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_sel4_microkit_verify_2024",
+        "src_sel4_microkit_repo"
+      ]
+    },
+    {
+      "id": "clm_sel4_microkit_2",
+      "node_id": "cf_sel4_microkit",
+      "statement": "LionsOS (Heiser et al., arXiv:2501.06234, 2025) builds modular, isolated device drivers and lock-free SPSC shared-memory rings atop seL4 Microkit matching monolithic Linux I/O performance.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_lionsos_arxiv_2025",
+        "src_sel4_microkit_repo"
+      ]
+    },
+    {
+      "id": "clm_kataos_1",
+      "node_id": "cf_google_kataos",
+      "statement": "Google Research announced KataOS (CantripOS) and Project Sparrow in October 2022, pairing the formally verified seL4 microkernel with an almost entirely Rust OS userspace.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_google_kataos_2022"
+      ]
+    },
+    {
+      "id": "clm_kataos_2",
+      "node_id": "cf_google_kataos",
+      "statement": "KataOS combines seL4's formal isolation proofs with CAmkES-isolated Rust system services and an OpenTitan/RISC-V hardware root of trust for embedded ML privacy.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_google_kataos_2022",
+        "src_sel4_tocs_2014"
+      ]
+    },
+    {
+      "id": "clm_win_kpp_1",
+      "node_id": "win_kpp_patchguard",
+      "statement": "Windows x64 Kernel Patch Protection (PatchGuard, 2005) periodically verifies core kernel code, SSDT, IDT, and GDT integrity, halting the OS with Bug Check 0x109 (CRITICAL_STRUCTURE_CORRUPTION) upon tampering.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_patchguard_kpp"
+      ]
+    },
+    {
+      "id": "clm_win_kdp_1",
+      "node_id": "win_kdp_slat",
+      "statement": "Microsoft introduced Kernel Data Protection (KDP) in July 2020 atop VBS/Hyper-V to protect sensitive write-once kernel and driver data as hardware-enforced read-only memory via SLAT/EPT.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_kdp_2020"
+      ]
+    },
+    {
+      "id": "clm_win_kdp_2",
+      "node_id": "win_kdp_slat",
+      "statement": "Because VTL1 controls SLAT write permissions beneath ring 0, even a compromised VTL0 Windows driver cannot mutate KDP-protected policy structures in place.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_win_kdp_2020",
+        "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "clm_win_kcfg_1",
+      "node_id": "win_kcfg_kxfg",
+      "statement": "Windows Kernel Control Flow Guard (kCFG) checks indirect kernel call targets against a VTL1-protected read-only bitmap of compiler-approved function entry points.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_win_cfg_learn",
+        "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "clm_win_kcfg_2",
+      "node_id": "win_kcfg_kxfg",
+      "statement": "Extended Flow Guard (XFG/kXFG) refines coarse CFG by validating a compiler-generated function-prototype signature hash embedded immediately before each valid indirect call target.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_cfg_learn"
+      ]
+    },
+    {
+      "id": "clm_win_kcet_1",
+      "node_id": "win_kcet_shadow_stack",
+      "statement": "Windows Kernel-Mode Hardware-Enforced Stack Protection (kCET) uses Intel CET and AMD Zen 3+ hardware shadow stacks to verify kernel RET instructions in silicon.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_kcet_learn"
+      ]
+    },
+    {
+      "id": "clm_win_kcet_2",
+      "node_id": "win_kcet_shadow_stack",
+      "statement": "Pairing hardware supervisor shadow stacks with VBS/HVCI prevents ring-0 attackers from tampering with shadow-stack page tables, shifting Windows kernel exploits away from ROP.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_win_kcet_learn",
+        "src_windows_vbs_hvci_2015"
+      ]
+    },
+    {
+      "id": "clm_win_segheap_1",
+      "node_id": "win_segment_heap_pool",
+      "statement": "Microsoft's ExAllocatePool2 WDK API deprecates legacy pool allocators by enforcing zero-initialized allocations by default and explicit NonPagedPoolNx non-executable flags.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_exallocatepool2"
+      ]
+    },
+    {
+      "id": "clm_win_segheap_2",
+      "node_id": "win_segment_heap_pool",
+      "statement": "Windows 10 2004 integrated the Kernel Segment Heap (_SEGMENT_HEAP with kLFH and VS backends) to add randomized slot selection and XOR-encoded chunk headers to kernel pools.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_exallocatepool2"
+      ]
+    },
+    {
+      "id": "clm_win_rust_1",
+      "node_id": "win_rust_nt_kernel",
+      "statement": "Microsoft introduced safe Rust into core Windows 11 kernel graphics parsing via win32kbase_rs.sys (GDI regions), first disclosed by David Weston at BlueHat IL 2023.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_rust_drivers_rs"
+      ]
+    },
+    {
+      "id": "clm_win_rust_2",
+      "node_id": "win_rust_nt_kernel",
+      "statement": "Microsoft's open-source windows-drivers-rs repository supplies WDK bindings (wdk-sys, wdk-alloc) enabling memory-safe Rust KMDF and UMDF Windows drivers.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_rust_drivers_rs"
+      ]
+    },
+    {
+      "id": "clm_win_dma_1",
+      "node_id": "win_dma_secure_launch",
+      "statement": "Windows Kernel DMA Protection uses platform IOMMUs (Intel VT-d / AMD-Vi) to block unauthorized DMA from external Thunderbolt/PCIe hotplug peripherals against Thunderclap-class attacks.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_win_kernel_dma_learn",
+        "src_thunderclap_ndss_2019"
+      ]
+    },
+    {
+      "id": "clm_win_dma_2",
+      "node_id": "win_dma_secure_launch",
+      "statement": "System Guard Secure Launch leverages hardware DRTM (Intel TXT GETSEC[SENTER] / AMD SKINIT) to establish a dynamic root of trust for VBS independent of pre-boot UEFI firmware.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_win_secure_launch_drtm"
+      ]
+    },
+    {
+      "id": "clm_fuchsia_cfv2_1",
+      "node_id": "fuchsia_cfv2_routing",
+      "statement": "Fuchsia Component Framework v2 routes all protocol, directory, and storage capabilities strictly along declarative .cml expose/offer/use edges managed by Component Manager.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_fuchsia_cfv2_routing"
+      ]
+    },
+    {
+      "id": "clm_fuchsia_cfv2_2",
+      "node_id": "fuchsia_cfv2_routing",
+      "statement": "CFv2 components execute with empty default namespaces and zero ambient POSIX authority, receiving only explicitly routed Zircon channel handles.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_fuchsia_cfv2_routing",
+        "src_fuchsia_zircon_2016"
+      ]
+    },
+    {
+      "id": "clm_fuchsia_dfv2_1",
+      "node_id": "fuchsia_dfv2_drivers",
+      "statement": "Fuchsia Driver Framework v2 (DFv2) isolates hardware device drivers as userspace CFv2 components inside dedicated driver-host processes communicating via typed FIDL protocols.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_fuchsia_dfv2_drivers"
+      ]
+    },
+    {
+      "id": "clm_fuchsia_dfv2_2",
+      "node_id": "fuchsia_dfv2_drivers",
+      "statement": "DFv2 restricts peripheral DMA via scoped Zircon BTI/IOMMU capability handles, directly mitigating the peripheral-DMA escalation risks demonstrated by Thunderclap (NDSS 2019).",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_fuchsia_dfv2_drivers",
+        "src_thunderclap_ndss_2019"
+      ]
+    },
+    {
+      "id": "clm_fuchsia_starnix_1",
+      "node_id": "fuchsia_starnix",
+      "statement": "Fuchsia RFC-0082 (2021) specified Starnix, a Rust userspace runner executing unmodified Linux binaries directly atop Zircon without running a Linux kernel.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_fuchsia_starnix_rfc"
+      ]
+    },
+    {
+      "id": "clm_fuchsia_starnix_2",
+      "node_id": "fuchsia_starnix",
+      "statement": "Starnix containers remain strictly bounded by Fuchsia CFv2 declarative capability routing rather than exposing host ring-0 Linux syscall surfaces.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_fuchsia_starnix_rfc",
+        "src_fuchsia_cfv2_routing"
+      ]
+    },
+    {
+      "id": "clm_fuchsia_verexec_1",
+      "node_id": "fuchsia_verified_exec_cfi",
+      "statement": "Fuchsia Verified Execution authenticates software blobs from verified boot through blobfs Merkle-tree roots before allowing immutable VMOs to gain ZX_RIGHT_EXECUTE.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_fuchsia_verified_exec"
+      ]
+    },
+    {
+      "id": "clm_fuchsia_verexec_2",
+      "node_id": "fuchsia_verified_exec_cfi",
+      "statement": "Zircon and Fuchsia userspace enable ShadowCallStack (ARM64/RISC-V) and SafeStack (x86_64) by default to isolate return addresses from addressable stack buffers.",
+      "provenance_tier": "VENDOR_SECURITY_GUIDE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_fuchsia_scs_doc",
+        "src_fuchsia_safestack_doc"
+      ]
+    },
+    {
+      "id": "clm_cheriot_comp_1",
+      "node_id": "cheri_cheriot_compartments",
+      "statement": "CHERIoT isolates embedded firmware compartments without an MMU using sealed capabilities and an audited assembly switcher (sdk/core/switcher/entry.S) managing a protected Trusted Stack.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_cheriot_rtos_repo",
+        "src_cheriot_msr_2023"
+      ]
+    },
+    {
+      "id": "clm_cheriot_comp_2",
+      "node_id": "cheri_cheriot_compartments",
+      "statement": "When a CHERIoT compartment triggers a hardware capability violation, the Trusted Stack enables controlled fault handling, stack unwinding, and live recovery without rebooting the microcontroller.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_cheriot_rtos_repo"
+      ]
+    },
+    {
+      "id": "clm_cheriot_rev_1",
+      "node_id": "cheri_cheriot_temporal_revoker",
+      "statement": "CHERIoT enforces deterministic embedded heap temporal safety via a 1-bit-per-8-byte SRAM shadow revocation bitmap checked inline by a hardware capability load filter.",
+      "provenance_tier": "PEER_REVIEWED_PAPER",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_cheriot_msr_2023",
+        "src_cheriot_rtos_repo"
+      ]
+    },
+    {
+      "id": "clm_cheriot_rev_2",
+      "node_id": "cheri_cheriot_temporal_revoker",
+      "statement": "Loading any stale capability pointing to quarantined SRAM atomically strips its validity tag (tag=0) in hardware before the pointer can be dereferenced or reallocated.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_cheriot_rtos_repo",
+        "src_cheriot_msr_2023"
+      ]
+    },
+    {
+      "id": "clm_cheriot_audit_1",
+      "node_id": "cheri_cheriot_audit_sail",
+      "statement": "The CHERIoT-Platform cheriot-sail repository provides the formal Sail ISA specification enabling executable simulation and formal Sail-to-RTL verification of CHERIoT-Ibex.",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_cheriot_sail_repo",
+        "src_cheri_alliance_riscv_2025"
+      ]
+    },
+    {
+      "id": "clm_cheriot_audit_2",
+      "node_id": "cheri_cheriot_audit_sail",
+      "statement": "The cheriot-audit tool evaluates Open Policy Agent Rego rules over linker-generated JSON firmware manifests to verify compartment call graphs, MMIO permissions, and heap quotas before flashing.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "verified_primary",
+      "source_ids": [
+        "src_cheriot_audit_repo"
+      ]
     }
   ],
   "sources": [
@@ -4419,6 +6109,226 @@
       "url": "https://cheri-alliance.org/",
       "locator": "CHERI Alliance (est. Nov 2024), CHERIoT 1.0 Spec (2025), Sonata/CHERIoT-Ibex, RISC-V CHERI Y-extension",
       "accessed_note": "Verified CHERI Alliance and CHERIoT 1.0 milestones"
+    },
+    {
+      "id": "src_sel4_mcs_eurosys_2018",
+      "title": "Scheduling-Context Capabilities: A Principled, Light-Weight Operating-System Mechanism for Managing Time",
+      "authors_or_org": "Anna Lyons, Kent McLeod, Hesham Almatary, and Gernot Heiser",
+      "year": 2018,
+      "source_type": "academic_paper",
+      "url": "https://doi.org/10.1145/3190508.3190539",
+      "locator": "EuroSys '18, DOI 10.1145/3190508.3190539 (seL4 MCS)",
+      "accessed_note": "Verified EuroSys 2018 DOI"
+    },
+    {
+      "id": "src_sel4_microkit_repo",
+      "title": "seL4 Microkit SDK, Protection Domains, Channels and Memory Regions",
+      "authors_or_org": "seL4 Foundation and Trustworthy Systems",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/seL4/microkit",
+      "locator": "github.com/seL4/microkit (Microkit User Manual & libmicrokit)",
+      "accessed_note": "Verified seL4 Microkit GitHub repository"
+    },
+    {
+      "id": "src_sel4_microkit_verify_2024",
+      "title": "Verifying the seL4 Microkit",
+      "authors_or_org": "Trudy Weibel, Zoltan A. Kocsis, Mathieu Paturel, Robert Sison, Isitha Subasinghe, and Gernot Heiser",
+      "year": 2024,
+      "source_type": "academic_paper",
+      "url": "https://trustworthy.systems/publications/papers/Weibel_KPSSH_24.pdf",
+      "locator": "Trustworthy Systems (UNSW Sydney, 2024), Weibel_KPSSH_24.pdf",
+      "accessed_note": "Verified Trustworthy Systems PDF URL"
+    },
+    {
+      "id": "src_lionsos_arxiv_2025",
+      "title": "Fast, Secure, Adaptable: LionsOS Design, Implementation and Performance",
+      "authors_or_org": "Gernot Heiser, Ivan Velickovic, Peter Chubb, et al. (UNSW Trustworthy Systems)",
+      "year": 2025,
+      "source_type": "academic_paper",
+      "url": "https://arxiv.org/abs/2501.06234",
+      "locator": "arXiv:2501.06234 (LionsOS on seL4 Microkit)",
+      "accessed_note": "Verified arXiv preprint URL"
+    },
+    {
+      "id": "src_google_kataos_2022",
+      "title": "Announcing KataOS and Sparrow (seL4 + Rust Verifiably Secure Embedded OS)",
+      "authors_or_org": "Google Research (Ambient ML / CantripOS Team)",
+      "year": 2022,
+      "source_type": "vendor_doc",
+      "url": "https://opensource.googleblog.com/2022/10/announcing-kataos-and-sparrow.html",
+      "locator": "Google Open Source Blog (Oct 2022): KataOS / CantripOS + Sparrow",
+      "accessed_note": "Verified Google Open Source Blog URL"
+    },
+    {
+      "id": "src_win_patchguard_kpp",
+      "title": "Bug Check 0x109: CRITICAL_STRUCTURE_CORRUPTION (Windows Kernel Patch Protection)",
+      "authors_or_org": "Microsoft Corporation",
+      "year": 2005,
+      "source_type": "vendor_doc",
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x109---critical-structure-corruption",
+      "locator": "Microsoft Learn Windows Drivers Debugger Reference: Bug Check 0x109 (PatchGuard / KPP)",
+      "accessed_note": "Verified Microsoft Learn URL"
+    },
+    {
+      "id": "src_win_kdp_2020",
+      "title": "Introducing Kernel Data Protection (KDP): A New Platform Security Technology for Preventing Data Corruption",
+      "authors_or_org": "Microsoft OS Security Team",
+      "year": 2020,
+      "source_type": "vendor_doc",
+      "url": "https://www.microsoft.com/en-us/security/blog/2020/07/08/introducing-kernel-data-protection-a-new-platform-security-technology-for-preventing-data-corruption/",
+      "locator": "Microsoft Security Blog (July 8, 2020): KDP VTL1 SLAT read-only memory",
+      "accessed_note": "Verified Microsoft Security Blog URL"
+    },
+    {
+      "id": "src_win_cfg_learn",
+      "title": "Control Flow Guard (CFG, kCFG and Extended Flow Guard XFG)",
+      "authors_or_org": "Microsoft Corporation",
+      "year": 2023,
+      "source_type": "vendor_doc",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/secbp/control-flow-guard",
+      "locator": "Microsoft Learn Win32 Security Best Practices: Control Flow Guard",
+      "accessed_note": "Verified Microsoft Learn URL"
+    },
+    {
+      "id": "src_win_kcet_learn",
+      "title": "Kernel-Mode Hardware-Enforced Stack Protection (kCET)",
+      "authors_or_org": "Microsoft Corporation",
+      "year": 2023,
+      "source_type": "vendor_doc",
+      "url": "https://learn.microsoft.com/en-us/windows/security/operating-system-security/system-security/hardware-enforced-stack-protection",
+      "locator": "Microsoft Learn OS Security: Hardware-Enforced Stack Protection (kCET)",
+      "accessed_note": "Verified Microsoft Learn URL"
+    },
+    {
+      "id": "src_win_exallocatepool2",
+      "title": "ExAllocatePool2 Function (wdm.h), NonPagedPoolNx and Windows Kernel Segment Heap",
+      "authors_or_org": "Microsoft Corporation",
+      "year": 2023,
+      "source_type": "vendor_doc",
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-exallocatepool2",
+      "locator": "Microsoft Learn WDK DDI Reference: nf-wdm-exallocatepool2 & POOL_FLAG_NON_PAGED",
+      "accessed_note": "Verified Microsoft Learn WDK DDI URL"
+    },
+    {
+      "id": "src_win_rust_drivers_rs",
+      "title": "windows-drivers-rs: Official Rust Bindings for Windows Kernel and User-Mode Drivers",
+      "authors_or_org": "Microsoft Corporation (Windows OS Security & Surface Engineering)",
+      "year": 2023,
+      "source_type": "kernel_source",
+      "url": "https://github.com/microsoft/windows-drivers-rs",
+      "locator": "github.com/microsoft/windows-drivers-rs (wdk-sys, wdk-alloc); BlueHat IL 2023 win32kbase_rs.sys",
+      "accessed_note": "Verified Microsoft GitHub repository"
+    },
+    {
+      "id": "src_win_kernel_dma_learn",
+      "title": "Kernel DMA Protection for Windows OEM Hardware Platforms",
+      "authors_or_org": "Microsoft Corporation",
+      "year": 2023,
+      "source_type": "vendor_doc",
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-kernel-dma-protection",
+      "locator": "Microsoft Learn Windows Hardware Design: Kernel DMA Protection (IOMMU/VT-d/AMD-Vi)",
+      "accessed_note": "Verified Microsoft Learn URL"
+    },
+    {
+      "id": "src_win_secure_launch_drtm",
+      "title": "Configure System Guard Secure Launch (Dynamic Root of Trust for Measurement / DRTM)",
+      "authors_or_org": "Microsoft Corporation",
+      "year": 2023,
+      "source_type": "vendor_doc",
+      "url": "https://learn.microsoft.com/windows/security/hardware-security/configure-dynamic-root-of-trust-for-measurement",
+      "locator": "Microsoft Learn Hardware Security: System Guard Secure Launch (Intel TXT / AMD SKINIT)",
+      "accessed_note": "Verified Microsoft Learn URL"
+    },
+    {
+      "id": "src_fuchsia_cfv2_routing",
+      "title": "Fuchsia Component Framework v2: Capability Routing and Declarative .cml Manifests",
+      "authors_or_org": "Google Fuchsia Project",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://fuchsia.dev/fuchsia-src/concepts/components/v2/capabilities/routing",
+      "locator": "fuchsia.dev/fuchsia-src/concepts/components/v2/capabilities/routing",
+      "accessed_note": "Verified Fuchsia official documentation URL"
+    },
+    {
+      "id": "src_fuchsia_dfv2_drivers",
+      "title": "Fuchsia Driver Framework v2 (DFv2): Isolated Userspace Driver Hosts and FIDL",
+      "authors_or_org": "Google Fuchsia Project",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://fuchsia.dev/fuchsia-src/development/drivers/concepts/driver_framework",
+      "locator": "fuchsia.dev/fuchsia-src/development/drivers/concepts/driver_framework",
+      "accessed_note": "Verified Fuchsia official documentation URL"
+    },
+    {
+      "id": "src_fuchsia_starnix_rfc",
+      "title": "RFC-0082: Running Unmodified Linux Programs on Fuchsia (Starnix)",
+      "authors_or_org": "Google Fuchsia Project",
+      "year": 2021,
+      "source_type": "rfc_spec",
+      "url": "https://fuchsia.dev/contribute/governance/rfcs/0082_starnix",
+      "locator": "fuchsia.dev/contribute/governance/rfcs/0082_starnix",
+      "accessed_note": "Verified Fuchsia RFC-0082 URL"
+    },
+    {
+      "id": "src_fuchsia_verified_exec",
+      "title": "Verified Execution in Fuchsia (Merkle Tree Content Verification)",
+      "authors_or_org": "Google Fuchsia Project",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://fuchsia.dev/fuchsia-src/concepts/security/verified_execution",
+      "locator": "fuchsia.dev/fuchsia-src/concepts/security/verified_execution",
+      "accessed_note": "Verified Fuchsia official documentation URL"
+    },
+    {
+      "id": "src_fuchsia_scs_doc",
+      "title": "ShadowCallStack in Zircon and Fuchsia",
+      "authors_or_org": "Google Fuchsia Project",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://fuchsia.dev/fuchsia-src/development/kernel/shadow_call_stack",
+      "locator": "fuchsia.dev/fuchsia-src/development/kernel/shadow_call_stack",
+      "accessed_note": "Verified Fuchsia official documentation URL"
+    },
+    {
+      "id": "src_fuchsia_safestack_doc",
+      "title": "SafeStack in Zircon and Fuchsia",
+      "authors_or_org": "Google Fuchsia Project",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://fuchsia.dev/fuchsia-src/development/kernel/safe_stack",
+      "locator": "fuchsia.dev/fuchsia-src/development/kernel/safe_stack",
+      "accessed_note": "Verified Fuchsia official documentation URL"
+    },
+    {
+      "id": "src_cheriot_rtos_repo",
+      "title": "CHERIoT RTOS: Compartment Switcher, Allocator and Shadow-Bit Temporal Revoker",
+      "authors_or_org": "CHERIoT Platform (Microsoft Research, lowRISC & CHERI Alliance)",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/CHERIoT-Platform/cheriot-rtos",
+      "locator": "github.com/CHERIoT-Platform/cheriot-rtos (sdk/core/switcher, sdk/core/allocator)",
+      "accessed_note": "Verified CHERIoT RTOS GitHub repository"
+    },
+    {
+      "id": "src_cheriot_sail_repo",
+      "title": "CHERIoT Formal ISA Specification in Sail",
+      "authors_or_org": "CHERIoT Platform",
+      "year": 2024,
+      "source_type": "isa_manual",
+      "url": "https://github.com/CHERIoT-Platform/cheriot-sail",
+      "locator": "github.com/CHERIoT-Platform/cheriot-sail (formal RV32E capability ISA model)",
+      "accessed_note": "Verified CHERIoT Sail GitHub repository"
+    },
+    {
+      "id": "src_cheriot_audit_repo",
+      "title": "cheriot-audit: Rego Policy Verification for CHERIoT Firmware Manifests",
+      "authors_or_org": "CHERIoT Platform",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/CHERIoT-Platform/cheriot-audit",
+      "locator": "github.com/CHERIoT-Platform/cheriot-audit (OPA Rego firmware manifest auditing)",
+      "accessed_note": "Verified cheriot-audit GitHub repository"
     }
   ]
 }
