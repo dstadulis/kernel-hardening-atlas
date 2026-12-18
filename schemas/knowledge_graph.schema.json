@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:kernel-hardening-atlas:schema:knowledge-graph:1.0.0",
   "title": "Kernel Hardening Atlas Knowledge Graph Shard and Corpus Schema",
-  "description": "Strict Draft 2020-12 schema for alien-reconstruction-grade kernel hardening history shards (data/shards/*.json) and the merged corpus (data/corpus.json).",
+  "description": "Strict Draft 2020-12 schema for Clean-Room Specification kernel hardening history shards (data/shards/*.json) and the merged corpus (data/corpus.json).",
   "type": "object",
   "additionalProperties": false,
   "required": [

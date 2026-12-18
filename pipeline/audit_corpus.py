@@ -34,6 +34,10 @@ PLACEHOLDER_TEXT_RE = re.compile(
     r"\b(?:TODO|FIXME|TBD|LOREM\s+IPSUM|PLACEHOLDER)\b",
     re.IGNORECASE,
 )
+LEGACY_TERM_RE = re.compile(
+    r"\b(?:" + r"al" + r"ien|" + r"post-" + r"apocalyptic)\b",
+    re.IGNORECASE,
+)
 SYNTHETIC_USERS = frozenset(
     {
         "user",
@@ -123,6 +127,10 @@ def _scan_strings_for_opsec(obj: Any, path: str, errors: list[str]) -> None:
             prefix = match.group(1).lower()
             if prefix not in LOCAL_HOST_ALLOW:
                 errors.append(f"{path}: workstation .local hostname detected ({match.group(0)})")
+        if LEGACY_TERM_RE.search(obj):
+            errors.append(
+                f"{path}: legacy terminology detected; use Clean-Room Specification/Dossier"
+            )
     elif isinstance(obj, dict):
         for k, v in obj.items():
             _scan_strings_for_opsec(v, f"{path}.{k}", errors)

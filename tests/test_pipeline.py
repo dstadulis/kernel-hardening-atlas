@@ -234,6 +234,31 @@ class TestPipelineValidation(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertTrue(any("workstation home-directory path" in e for e in report["errors"]))
 
+    def test_legacy_terminology_rejected_and_absent_from_forge_files(self) -> None:
+        forbidden_a = "".join(["al", "ien"])
+        forbidden_b = "".join(["post", "-apocalyptic"])
+        doc = _make_valid_corpus()
+        doc["nodes"][0]["summary"] = (  # type: ignore[index]
+            f"Page Protection Layer notes using deprecated {forbidden_a} phrasing."
+        )
+        report = audit_document(doc, allow_external_refs=False)
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("legacy terminology" in e for e in report["errors"]))
+
+        forge_files = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "CONTRIBUTING.md",
+            REPO_ROOT / "CHANGELOG.md",
+            REPO_ROOT / "schemas" / "knowledge_graph.schema.json",
+            REPO_ROOT / "bin" / "kha-atlas",
+            *sorted((REPO_ROOT / "pipeline").glob("*.py")),
+            *sorted((REPO_ROOT / "tests").glob("*.py")),
+        ]
+        for path in forge_files:
+            text = path.read_text(encoding="utf-8").lower()
+            self.assertNotIn(forbidden_a, text, f"legacy term found in {path}")
+            self.assertNotIn(forbidden_b, text, f"legacy term found in {path}")
+
     def test_build_and_export_formal_roundtrip(self) -> None:
         doc = _make_valid_corpus()
         shard_a = copy.deepcopy(doc)

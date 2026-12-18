@@ -10,7 +10,7 @@ proofs, pipeline tooling, or exhibition clarity are welcome.
    source (`kernel_source`, `isa_manual`, `academic_paper`, `vendor_doc`,
    `cve_advisory`, `conference_talk`, or `rfc_spec`). Multi-source claims
    (`corroborated_multi_source`) require at least two distinct primary sources.
-2. **Alien Reconstruction Bar**: Every 2026 state-of-the-art leaf (`is_leaf: true`)
+2. **Clean-Room Specification Bar**: Every 2026 state-of-the-art leaf (`is_leaf: true`)
    must include a complete `reconstruction_spec` detailing algorithm, data
    structures and invariants, hardware ISA contract, source anchors, known bypasses,
    and verification criteria.

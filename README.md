@@ -1,6 +1,6 @@
 # Kernel Hardening Atlas (1965–2026)
 
-An alien-reconstruction-grade historical knowledge graph, 5-layer formal
+A Clean-Room Specification historical knowledge graph, 5-layer formal
 verification suite, and museum-grade interactive exhibition charting the
 structural divergence of operating system kernel hardening across
 **XNU/Darwin/Apple Silicon**, **Linux (PaX/grsecurity/KSPP/Rust)**, **BSD
@@ -13,7 +13,7 @@ and comparative counterfactuals (**seL4**, **Windows NT VBS/HVCI**,
 - **Knowledge Graph Schema**: [schemas/knowledge_graph.schema.json](schemas/knowledge_graph.schema.json)
   (Draft 2020-12 strict schema enforcing primary-source provenance, multi-source
   corroboration, evolutionary DAG lineage, Manuel Lima cross-links, and complete
-  6-part Alien Reconstruction Specifications on every 2026 leaf).
+  6-part Clean-Room Specifications on every 2026 leaf).
 - **Historical Corpus & Pipeline**: `data/shards/*.json` merged deterministically
   into `data/corpus.json` by [pipeline/build_corpus.py](pipeline/build_corpus.py),
   audited by [pipeline/audit_corpus.py](pipeline/audit_corpus.py), and exported to

@@ -6,7 +6,7 @@ Subcommands:
   paths   Show resolved XDG directories and active atlas asset locations.
   stats   Summarize corpus counts, OS lineages, hardware tiers, and eras.
   query   Filter hardening mechanisms by lineage, tier, category, era, or text.
-  show    Print the full Alien Reconstruction Dossier for a single node.
+  show    Print the full Clean-Room Dossier for a single node.
   audit   Run schema, referential, DAG, journalistic, and OPSEC verification.
   serve   Serve the museum web exhibition locally over HTTP.
 """
@@ -367,7 +367,7 @@ def cmd_show(args: argparse.Namespace) -> int:
     print(f"\nArchitectural Divergence:\n  {node['divergence_note']}")
     spec = node["reconstruction_spec"]
     if spec is not None:
-        print("\nAlien Reconstruction Specification:")
+        print("\nClean-Room Specification:")
         print(f"  Algorithm: {spec['mechanism_algorithm']}")
         print(f"  Data Structures & Invariants: {spec['data_structures_and_invariants']}")
         print(f"  Hardware ISA Contract: {spec['hardware_isa_contract']}")
@@ -491,7 +491,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_query.add_argument("--json", action="store_true")
     p_query.set_defaults(func=cmd_query)
 
-    p_show = sub.add_parser("show", help="Show full Alien Reconstruction Dossier for a node")
+    p_show = sub.add_parser("show", help="Show full Clean-Room Dossier for a node")
     p_show.add_argument("node_id", help="Node identifier")
     p_show.add_argument("--corpus", type=Path, default=None)
     p_show.add_argument("--json", action="store_true")

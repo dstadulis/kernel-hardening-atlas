@@ -50,7 +50,7 @@ export-formal: check-no-shadow
 
 lint: check-no-shadow
 	@for f in pipeline/*.py tests/*.py bin/kha-atlas .agents/hooks/tcb_guard.py; do \
-		$(PYTHON) -B -m py_compile "$$f" || exit 1; \
+		$(PYTHON) -B -c "import pathlib, sys; compile(pathlib.Path(sys.argv[1]).read_text('utf-8'), sys.argv[1], 'exec')" "$$f" || exit 1; \
 	done
 	@if command -v check-jsonschema >/dev/null 2>&1; then \
 		check-jsonschema --check-metaschema schemas/knowledge_graph.schema.json || exit 1; \
