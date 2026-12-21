@@ -186,10 +186,14 @@ def _make_rich_corpus() -> dict[str, Any]:
     return doc
 
 
-def _http_get_via_handler(web_root: Path, request_path: str) -> tuple[int, dict[str, str], bytes]:
-    """Issue a real HTTP/1.1 GET through SimpleHTTPRequestHandler over an in-process socketpair."""
+def _http_get_via_handler(
+    web_root: Path, request_path: str, base_path: str = "/"
+) -> tuple[int, dict[str, str], bytes]:
+    """Issue a real HTTP/1.1 GET through kha-atlas's serve handler over an in-process socketpair."""
+    base_factory = CLI._build_serve_handler(web_root, base_path)
+    base_cls = base_factory.func
 
-    class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    class QuietHandler(base_cls):  # type: ignore[valid-type,misc]
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return
 
@@ -265,7 +269,7 @@ def _start_serve(
         raise AssertionError(
             f"kha-atlas serve exited prematurely (rc={proc.returncode}): {stderr!r}"
         )
-    match = re.search(r"(http://(?:\[[^\]]+\]|[^:/]+):(\d+)/)$", banner)
+    match = re.search(r"(http://(?:\[[^\]]+\]|[^:/]+):(\d+)(?:/[^\s]*)?)$", banner)
     if match is None:
         proc.terminate()
         _, stderr = proc.communicate(timeout=5)
@@ -1922,6 +1926,85 @@ class TestServeLifecycleAndDiagnostics(unittest.TestCase):
             finally:
                 proc.terminate()
                 proc.communicate(timeout=5)
+
+    def test_serve_base_path_simulates_github_pages_subpath(self) -> None:
+        """Verify --base-path mounts assets under /<repo>/, redirects root/bare path, and 404s outside."""
+        self.assertEqual(CLI.normalize_base_path("/"), "/")
+        self.assertEqual(CLI.normalize_base_path(""), "/")
+        self.assertEqual(CLI.normalize_base_path("kernel-hardening-atlas"), "/kernel-hardening-atlas/")
+        self.assertEqual(CLI.normalize_base_path("/kernel-hardening-atlas/"), "/kernel-hardening-atlas/")
+        for bad in ("../escape", "/bad?query", "/bad#frag", "/with space", "\\backslash"):
+            with self.assertRaises(ValueError):
+                CLI.normalize_base_path(bad)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            rt_tmp = tmp_path / "tmpdir"
+            rt_tmp.mkdir()
+            web_dir = REAL_WEB_DIST if (REAL_WEB_DIST / "index.html").is_file() else (tmp_path / "web")
+            if web_dir != REAL_WEB_DIST:
+                (web_dir / "data").mkdir(parents=True)
+                (web_dir / "index.html").write_text("<!doctype html><title>KHA</title>\n", encoding="utf-8")
+                (web_dir / "data" / "corpus.json").write_text('{"ok": true}\n', encoding="utf-8")
+
+            base = "/kernel-hardening-atlas/"
+            st_root, hdr_root, _ = _http_get_via_handler(web_dir, "/", base_path=base)
+            self.assertEqual(st_root, 302)
+            self.assertEqual(hdr_root.get("location"), base)
+
+            st_bare, hdr_bare, _ = _http_get_via_handler(web_dir, "/kernel-hardening-atlas", base_path=base)
+            self.assertEqual(st_bare, 302)
+            self.assertEqual(hdr_bare.get("location"), base)
+
+            st_idx, hdr_idx, body_idx = _http_get_via_handler(web_dir, base, base_path=base)
+            self.assertEqual(st_idx, 200)
+            self.assertIn("text/html", hdr_idx.get("content-type", "").lower())
+            self.assertEqual(body_idx, (web_dir / "index.html").read_bytes())
+
+            st_data, hdr_data, body_data = _http_get_via_handler(
+                web_dir, f"{base}data/corpus.json", base_path=base
+            )
+            self.assertEqual(st_data, 200)
+            self.assertIn("application/json", hdr_data.get("content-type", "").lower())
+            self.assertEqual(body_data, (web_dir / "data" / "corpus.json").read_bytes())
+
+            # Root-relative requests outside base path MUST 404 (matching github.io project sites)
+            st_outside, _, _ = _http_get_via_handler(web_dir, "/data/corpus.json", base_path=base)
+            self.assertEqual(st_outside, 404)
+
+            # End-to-end CLI startup & registry URL with --base-path
+            env = _base_env(home, rt_tmp)
+            proc, url, port, _ = _start_serve(
+                [
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "0",
+                    "--web-dir",
+                    str(web_dir),
+                    "--base-path",
+                    "/kernel-hardening-atlas",
+                ],
+                env,
+            )
+            try:
+                self.assertEqual(url, f"http://127.0.0.1:{port}/kernel-hardening-atlas/")
+                reg_path = home / ".local" / "state" / "kha-atlas" / CLI.SERVE_REGISTRY_FILENAME
+                reg_data = json.loads(reg_path.read_text(encoding="utf-8"))
+                self.assertEqual(reg_data["instances"][0]["url"], url)
+            finally:
+                rc, _ = _stop_serve(proc)
+                self.assertEqual(rc, 0)
+
+            bad_proc = _run_cli(
+                ["serve", "--port", "0", "--web-dir", str(web_dir), "--base-path", "../bad"],
+                env,
+                check=False,
+            )
+            self.assertEqual(bad_proc.returncode, 2)
+            self.assertIn("Invalid --base-path", bad_proc.stderr)
 
 
 if __name__ == "__main__":

@@ -32,6 +32,7 @@ import stat
 import tempfile
 from pathlib import Path
 from typing import Any, Iterator
+from urllib.parse import urlsplit
 
 try:
     import fcntl
@@ -497,9 +498,62 @@ def _format_host_for_url(host: str) -> str:
     return host
 
 
-def _format_serve_url(host: str, port: int) -> str:
-    """Format an HTTP URL for a served host and port."""
-    return f"http://{_format_host_for_url(host)}:{port}/"
+def normalize_base_path(raw: str | None) -> str:
+    """Normalize an HTTP base path for subpath hosting (e.g. '/kernel-hardening-atlas/')."""
+    if raw is None:
+        return "/"
+    cleaned = raw.strip()
+    if not cleaned or cleaned == "/":
+        return "/"
+    if any(ch in cleaned for ch in ("?", "#", "\\")) or any(ch.isspace() for ch in cleaned):
+        raise ValueError(f"Invalid --base-path {raw!r}: must be a clean URL path without whitespace or query")
+    parts = [seg for seg in cleaned.split("/") if seg]
+    if any(seg in (".", "..") for seg in parts):
+        raise ValueError(f"Invalid --base-path {raw!r}: dot segments are not allowed")
+    return "/" + "/".join(parts) + "/"
+
+
+def _format_serve_url(host: str, port: int, base_path: str = "/") -> str:
+    """Format an HTTP URL for a served host, port, and normalized base path."""
+    norm_path = normalize_base_path(base_path)
+    return f"http://{_format_host_for_url(host)}:{port}{norm_path}"
+
+
+def _build_serve_handler(web_root: Path, base_path: str = "/") -> Any:
+    """Build an HTTP request handler serving web_root at root '/' or a github.io-style subpath."""
+    norm_path = normalize_base_path(base_path)
+    if norm_path == "/":
+        return functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(web_root))
+
+    bare_prefix = norm_path.rstrip("/")
+
+    class SubpathHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
+        def _rewrite_or_reject(self) -> bool:
+            split = urlsplit(self.path)
+            req_path = split.path or "/"
+            suffix = f"?{split.query}" if split.query else ""
+            if req_path == "/" or req_path == bare_prefix:
+                self.send_response(302)
+                self.send_header("Location", f"{norm_path}{suffix}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return False
+            if req_path.startswith(norm_path):
+                rel = req_path[len(norm_path) :]
+                self.path = f"/{rel}{suffix}"
+                return True
+            self.send_error(404, f"Not found under base path {norm_path}")
+            return False
+
+        def do_GET(self) -> None:  # noqa: N802
+            if self._rewrite_or_reject():
+                super().do_GET()
+
+        def do_HEAD(self) -> None:  # noqa: N802
+            if self._rewrite_or_reject():
+                super().do_HEAD()
+
+    return functools.partial(SubpathHTTPRequestHandler, directory=str(web_root))
 
 
 def _classify_host(host: str) -> tuple[str, str]:
@@ -876,6 +930,7 @@ def _format_port_conflict_messages(
 def cmd_serve(args: argparse.Namespace) -> int:
     if not (0 <= args.port <= 65535):
         raise ValueError(f"Port must be between 0 and 65535, got {args.port}")
+    base_path = normalize_base_path(getattr(args, "base_path", "/"))
 
     if args.web_dir is not None:
         web_root = args.web_dir
@@ -911,9 +966,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
         addr_family = socket.AF_INET6
 
     recorded_host = args.host if args.host else "0.0.0.0"
-    requested_url = _format_serve_url(recorded_host, args.port)
+    requested_url = _format_serve_url(recorded_host, args.port, base_path)
 
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(web_root))
+    handler = _build_serve_handler(web_root, base_path)
 
     class ReusableThreadingHTTPServer(http.server.ThreadingHTTPServer):
         allow_reuse_address = True
@@ -983,7 +1038,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
             _write_private_file(pid_file, pid_text)
             pid_written = True
 
-            serve_url = _format_serve_url(recorded_host, actual_port)
+            serve_url = _format_serve_url(recorded_host, actual_port, base_path)
             entry = {
                 "pid": my_pid,
                 "host": recorded_host,
@@ -1069,6 +1124,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8080)
     p_serve.add_argument("--web-dir", type=Path, default=None)
+    p_serve.add_argument(
+        "--base-path",
+        default="/",
+        help="Mount exhibition under a subpath (e.g. /kernel-hardening-atlas) to preview GitHub Pages",
+    )
     p_serve.set_defaults(func=cmd_serve)
 
     return parser
