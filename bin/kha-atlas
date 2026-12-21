@@ -18,12 +18,14 @@ import sys
 sys.dont_write_bytecode = True
 
 import argparse
+import errno
 import functools
 import http.server
+import ipaddress
 import json
 import os
 import signal
-import socketserver
+import socket
 import stat
 import tempfile
 from pathlib import Path
@@ -412,52 +414,138 @@ def cmd_audit(args: argparse.Namespace) -> int:
     return 0 if report["ok"] else 1
 
 
+def _write_private_file(path: Path, content: str) -> None:
+    """Create or truncate a regular file with mode 0600 without following symlinks."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        fh = os.fdopen(fd, "w", encoding="utf-8")
+    except Exception:
+        os.close(fd)
+        raise
+    with fh:
+        fh.write(content)
+
+
+def _append_private_file(path: Path, content: str) -> None:
+    """Append to a regular file with mode 0600 without following symlinks."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        fh = os.fdopen(fd, "w", encoding="utf-8")
+    except Exception:
+        os.close(fd)
+        raise
+    with fh:
+        fh.write(content)
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
+    if not (0 <= args.port <= 65535):
+        raise ValueError(f"Port must be between 0 and 65535, got {args.port}")
+
     asset_root = locate_asset_root(args.data_dir)
     if args.web_dir is not None:
         web_root = args.web_dir
+        if not (web_root / "index.html").is_file():
+            print(f"ERROR: index.html not found in --web-dir {web_root}", file=sys.stderr)
+            return 1
     elif (asset_root / "web" / "dist" / "index.html").is_file():
         web_root = asset_root / "web" / "dist"
     elif (asset_root / "web" / "index.html").is_file():
         web_root = asset_root / "web"
+        if not (web_root / "data" / "corpus.json").is_file():
+            print(
+                f"WARNING: serving unbuilt {web_root} without bundled data/corpus.json; "
+                "run `make verify-web` to build web/dist",
+                file=sys.stderr,
+            )
     else:
-        print(f"ERROR: built web directory not found under {asset_root / 'web'}", file=sys.stderr)
+        print(
+            f"ERROR: built web directory not found under {asset_root / 'web'} "
+            "(run `make verify-web` and re-run `make install`, or pass --web-dir)",
+            file=sys.stderr,
+        )
         return 1
 
-    xdg = resolve_xdg_dirs()
-    state_dir = Path(xdg["state_dir"])
-    ensure_private_dir(state_dir)
-
-    rt_dir, rt_warn, _ = validate_xdg_runtime_dir(create_fallback=True)
-    if rt_warn:
-        print(rt_warn, file=sys.stderr)
-    assert rt_dir is not None
-    pid_file = rt_dir / "serve.pid"
-    pid_file.write_text(f"{os.getpid()}\n", encoding="utf-8")
+    addr_family = socket.AF_INET
+    host_display = args.host
+    try:
+        ip_obj = ipaddress.ip_address(args.host)
+    except ValueError:
+        ip_obj = None
+    if ip_obj is not None and ip_obj.version == 6:
+        addr_family = socket.AF_INET6
+        host_display = f"[{args.host}]"
 
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(web_root))
 
-    class ReusableTCPServer(socketserver.TCPServer):
+    class ReusableThreadingHTTPServer(http.server.ThreadingHTTPServer):
         allow_reuse_address = True
+        daemon_threads = True
+        address_family = addr_family
 
-    with ReusableTCPServer((args.host, args.port), handler) as httpd:
-        actual_port = httpd.server_address[1]
-        log_line = f"Serving Kernel Hardening Atlas ({web_root}) on http://{args.host}:{actual_port}/\n"
-        with (state_dir / "serve.log").open("a", encoding="utf-8") as logf:
-            logf.write(log_line)
-        print(log_line.strip(), flush=True)
+    try:
+        httpd = ReusableThreadingHTTPServer((args.host, args.port), handler)
+    except OSError as exc:
+        hint = (
+            f" (port {args.port} is already in use; retry with --port <port> "
+            "or --port 0 for an automatic free port)"
+            if exc.errno == errno.EADDRINUSE
+            else ""
+        )
+        print(
+            f"ERROR: cannot bind http://{host_display}:{args.port}/: {exc}{hint}",
+            file=sys.stderr,
+        )
+        return 1
+
+    with httpd:
+        xdg = resolve_xdg_dirs()
+        state_dir = Path(xdg["state_dir"])
+        ensure_private_dir(state_dir)
+
+        rt_dir, rt_warn, rt_fallback = validate_xdg_runtime_dir(create_fallback=True)
+        if rt_warn:
+            print(rt_warn, file=sys.stderr)
+        assert rt_dir is not None
+        pid_file = rt_dir / "serve.pid"
+        pid_text = f"{os.getpid()}\n"
+        pid_written = False
 
         def _handle_sig(_signum: int, _frame: Any) -> None:
             raise KeyboardInterrupt
 
-        signal.signal(signal.SIGTERM, _handle_sig)
+        prev_sigterm = signal.signal(signal.SIGTERM, _handle_sig)
         try:
+            _write_private_file(pid_file, pid_text)
+            pid_written = True
+
+            actual_port = httpd.server_address[1]
+            log_line = (
+                f"Serving Kernel Hardening Atlas ({web_root}) on "
+                f"http://{host_display}:{actual_port}/\n"
+            )
+            _append_private_file(state_dir / "serve.log", log_line)
+            print(log_line.strip(), flush=True)
+
             httpd.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
-            if pid_file.exists():
-                pid_file.unlink()
+            signal.signal(signal.SIGTERM, prev_sigterm)
+            if pid_written:
+                try:
+                    if not pid_file.is_symlink() and pid_file.is_file():
+                        if pid_file.read_text(encoding="utf-8") == pid_text:
+                            pid_file.unlink()
+                except OSError:
+                    pass
+            if rt_fallback:
+                try:
+                    rt_dir.rmdir()
+                except OSError:
+                    pass
     return 0
 
 
@@ -521,6 +609,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     except FileNotFoundError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 

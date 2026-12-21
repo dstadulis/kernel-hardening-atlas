@@ -8,6 +8,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import socket
 import stat
 import subprocess
 import sys
@@ -251,6 +252,218 @@ class TestXdgCompliance(unittest.TestCase):
             )
             audit_res = json.loads(proc_a.stdout)
             self.assertTrue(audit_res["ok"])
+
+    def test_serve_port_conflict_exits_cleanly_without_leaking_runtime_dir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            rt_tmp = tmp_path / "tmpdir"
+            rt_tmp.mkdir()
+            web_dir = tmp_path / "web"
+            web_dir.mkdir()
+            (web_dir / "index.html").write_text("<!doctype html><title>KHA</title>\n", encoding="utf-8")
+
+            env = {
+                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                "HOME": str(home),
+                "TMPDIR": str(rt_tmp),
+            }
+
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as blocker:
+                blocker.bind(("127.0.0.1", 0))
+                blocker.listen(1)
+                busy_port = blocker.getsockname()[1]
+
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(CLI_PATH),
+                        "serve",
+                        "--host",
+                        "127.0.0.1",
+                        "--port",
+                        str(busy_port),
+                        "--web-dir",
+                        str(web_dir),
+                    ],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+
+            self.assertEqual(proc.returncode, 1)
+            self.assertNotIn("Traceback", proc.stderr)
+            self.assertIn("ERROR: cannot bind", proc.stderr)
+            self.assertIn("already in use", proc.stderr)
+            self.assertIn("--port 0", proc.stderr)
+            self.assertEqual(list(rt_tmp.iterdir()), [])
+            self.assertFalse((home / ".local" / "state" / "kha-atlas").exists())
+
+    def test_serve_invalid_port_and_missing_web_dir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            empty_web = tmp_path / "empty_web"
+            empty_web.mkdir()
+            valid_web = tmp_path / "valid_web"
+            valid_web.mkdir()
+            (valid_web / "index.html").write_text("<!doctype html>\n", encoding="utf-8")
+
+            env = {
+                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                "HOME": str(home),
+                "TMPDIR": str(tmp_path),
+            }
+
+            for bad_port in ("-1", "70000"):
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(CLI_PATH),
+                        "serve",
+                        "--port",
+                        bad_port,
+                        "--web-dir",
+                        str(valid_web),
+                    ],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 2)
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertIn("Port must be between 0 and 65535", proc.stderr)
+
+            proc_missing = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "serve",
+                    "--port",
+                    "0",
+                    "--web-dir",
+                    str(empty_web),
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_missing.returncode, 1)
+            self.assertIn("index.html not found", proc_missing.stderr)
+
+    def test_serve_lifecycle_cleans_up_pid_and_fallback_runtime_dir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            rt_tmp = tmp_path / "tmpdir"
+            rt_tmp.mkdir()
+            web_dir = tmp_path / "web"
+            web_dir.mkdir()
+            (web_dir / "index.html").write_text("<!doctype html><title>KHA</title>\n", encoding="utf-8")
+
+            env = {
+                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                "HOME": str(home),
+                "TMPDIR": str(rt_tmp),
+            }
+            proc = subprocess.Popen(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "serve",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "0",
+                    "--web-dir",
+                    str(web_dir),
+                ],
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            try:
+                assert proc.stdout is not None
+                line = proc.stdout.readline().strip()
+                self.assertRegex(line, r"^Serving Kernel Hardening Atlas .* on http://127\.0\.0\.1:\d+/$")
+                rt_dirs = list(rt_tmp.glob("kha-atlas-runtime-*"))
+                self.assertEqual(len(rt_dirs), 1)
+                pid_file = rt_dirs[0] / "serve.pid"
+                self.assertTrue(pid_file.is_file())
+                self.assertEqual(stat.S_IMODE(os.lstat(pid_file).st_mode), 0o600)
+                self.assertEqual(pid_file.read_text(encoding="utf-8").strip(), str(proc.pid))
+
+                serve_log = home / ".local" / "state" / "kha-atlas" / "serve.log"
+                self.assertTrue(serve_log.is_file())
+                self.assertEqual(stat.S_IMODE(os.lstat(serve_log).st_mode), 0o600)
+                self.assertIn("http://127.0.0.1:", serve_log.read_text(encoding="utf-8"))
+            finally:
+                proc.terminate()
+                _, stderr = proc.communicate(timeout=5)
+
+            self.assertEqual(proc.returncode, 0)
+            self.assertIn("WARNING: XDG_RUNTIME_DIR", stderr)
+            self.assertEqual(list(rt_tmp.iterdir()), [])
+
+    def test_serve_lifecycle_with_valid_xdg_runtime_dir_preserves_dir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            rt_root = tmp_path / "xdg_rt"
+            rt_root.mkdir(mode=0o700)
+            os.chmod(rt_root, 0o700)
+            web_dir = tmp_path / "web"
+            web_dir.mkdir()
+            (web_dir / "index.html").write_text("<!doctype html><title>KHA</title>\n", encoding="utf-8")
+
+            env = {
+                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                "HOME": str(home),
+                "TMPDIR": str(tmp_path),
+                "XDG_RUNTIME_DIR": str(rt_root),
+            }
+            proc = subprocess.Popen(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "serve",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "0",
+                    "--web-dir",
+                    str(web_dir),
+                ],
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            try:
+                assert proc.stdout is not None
+                line = proc.stdout.readline().strip()
+                self.assertRegex(line, r"^Serving Kernel Hardening Atlas .* on http://127\.0\.0\.1:\d+/$")
+                app_rt = rt_root / "kha-atlas"
+                pid_file = app_rt / "serve.pid"
+                self.assertTrue(pid_file.is_file())
+                self.assertEqual(stat.S_IMODE(os.lstat(pid_file).st_mode), 0o600)
+                self.assertEqual(pid_file.read_text(encoding="utf-8").strip(), str(proc.pid))
+            finally:
+                proc.terminate()
+                _, stderr = proc.communicate(timeout=5)
+
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(stderr, "")
+            self.assertFalse((rt_root / "kha-atlas" / "serve.pid").exists())
+            self.assertTrue((rt_root / "kha-atlas").is_dir())
 
 
 if __name__ == "__main__":
