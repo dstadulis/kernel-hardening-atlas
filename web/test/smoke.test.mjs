@@ -14,7 +14,19 @@ import {
   renderTierGlyphSvg,
   renderTierBadgeSvg,
 } from '../src/visuals/semiotics.js';
-import { renderIsotypeStrip } from '../src/visuals/isotype.js';
+import { renderIsotypeIcon, renderIsotypeStrip } from '../src/visuals/isotype.js';
+import {
+  DEFAULT_THEME,
+  THEME_STORAGE_KEY,
+  THEME_PALETTES,
+  normalizeTheme,
+  parseThemeFromHash,
+  resolveInitialTheme,
+  applyThemeToDocument,
+  persistTheme,
+  buildFaviconDataUri,
+  contrastRatio,
+} from '../src/visuals/theme.js';
 import {
   applyFisheye1D,
   yearToNormalizedU,
@@ -339,7 +351,160 @@ test('web/build.mjs produces clean offline web/dist/ bundle with zero PII, zero 
   walk(DIST_DIR);
 
   const manifest = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'build_manifest.json'), 'utf8'));
-  assert.ok(manifest.js_modules_checked >= 10);
+  assert.ok(manifest.js_modules_checked >= 11);
+});
+
+test('Default dark mode, toggle markup, zero-flash boot script, and theme resolution precedence', () => {
+  assert.equal(DEFAULT_THEME, 'dark');
+
+  const indexHtml = fs.readFileSync(path.join(WEB_DIR, 'index.html'), 'utf8');
+  assert.match(indexHtml, /<html\s+lang="en"\s+data-theme="dark">/);
+  assert.ok(indexHtml.includes('id="btn-theme"'), 'Masthead must expose the #btn-theme dark/light toggle');
+  assert.ok(indexHtml.includes('id="meta-theme-color"'), 'HTML must include dynamic theme-color meta tag');
+  assert.ok(indexHtml.includes('id="atlas-favicon"'), 'HTML must include dynamic favicon link');
+  assert.ok(indexHtml.includes(THEME_STORAGE_KEY), 'Early boot script must read persisted theme key');
+
+  // Resolution precedence: hash > localStorage > default ('dark')
+  assert.equal(resolveInitialTheme({}), 'dark');
+  const mem = new Map();
+  const fakeStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+  assert.equal(resolveInitialTheme({ storage: fakeStorage }), 'dark');
+  assert.equal(persistTheme('light', fakeStorage), true);
+  assert.equal(resolveInitialTheme({ storage: fakeStorage }), 'light');
+  assert.equal(resolveInitialTheme({ hash: '#view=time&theme=dark', storage: fakeStorage }), 'dark');
+  assert.equal(resolveInitialTheme({ hash: '#theme=invalid', storage: fakeStorage }), 'light');
+  mem.set(THEME_STORAGE_KEY, 'sepia');
+  assert.equal(resolveInitialTheme({ storage: fakeStorage }), 'dark');
+  assert.equal(normalizeTheme(' LIGHT '), 'light');
+  assert.equal(normalizeTheme('unknown'), null);
+  assert.equal(parseThemeFromHash('#lab=1&theme=light'), 'light');
+
+  // Document synchronization (dataset, theme-color, favicon)
+  const attrs = { meta: {}, favicon: {} };
+  const fakeDoc = {
+    documentElement: { dataset: {} },
+    getElementById: (id) => {
+      if (id === 'meta-theme-color') return { setAttribute: (k, v) => { attrs.meta[k] = v; } };
+      if (id === 'atlas-favicon') return { setAttribute: (k, v) => { attrs.favicon[k] = v; } };
+      return null;
+    },
+  };
+  applyThemeToDocument('dark', fakeDoc);
+  assert.equal(fakeDoc.documentElement.dataset.theme, 'dark');
+  assert.equal(attrs.meta.content, THEME_PALETTES.dark['--paper-bg']);
+  assert.equal(attrs.favicon.href, buildFaviconDataUri('dark'));
+
+  applyThemeToDocument('light', fakeDoc);
+  assert.equal(fakeDoc.documentElement.dataset.theme, 'light');
+  assert.equal(attrs.meta.content, THEME_PALETTES.light['--paper-bg']);
+  assert.equal(attrs.favicon.href, buildFaviconDataUri('light'));
+
+  // ISOTYPE toggle icons & theme-reactive badge surface support
+  assert.ok(renderIsotypeIcon('moon').includes('<path'));
+  assert.ok(renderIsotypeIcon('sun').includes('<circle'));
+  const invertedBadge = renderTierBadgeSvg('hardware_capability', {
+    size: 14,
+    hue: 'var(--hue-cheri-on-fill)',
+    surface: 'var(--hue-cheri)',
+  });
+  assert.ok(invertedBadge.includes('fill="var(--hue-cheri)"'));
+  assert.ok(invertedBadge.includes('stroke="var(--hue-cheri-on-fill)"'));
+});
+
+test('Harmonious dark and light palettes match tokens.css and meet WCAG AA contrast targets', () => {
+  const tokensCss = fs.readFileSync(path.join(WEB_DIR, 'styles/tokens.css'), 'utf8');
+  const darkBlockMatch = tokensCss.match(/:root,\s*:root\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/);
+  const lightBlockMatch = tokensCss.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/);
+  assert.ok(darkBlockMatch, 'tokens.css must define default dark :root token block');
+  assert.ok(lightBlockMatch, 'tokens.css must define :root[data-theme="light"] override block');
+
+  const extractVars = (block) => {
+    const out = {};
+    for (const m of block.matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{6})\s*;/g)) {
+      out[m[1]] = m[2].toUpperCase();
+    }
+    return out;
+  };
+  const cssDark = extractVars(darkBlockMatch[1]);
+  const cssLight = extractVars(lightBlockMatch[1]);
+
+  for (const [token, hex] of Object.entries(THEME_PALETTES.dark)) {
+    assert.equal(cssDark[token], hex.toUpperCase(), `Dark CSS token mismatch for ${token}`);
+  }
+  for (const [token, hex] of Object.entries(THEME_PALETTES.light)) {
+    assert.equal(cssLight[token], hex.toUpperCase(), `Light CSS token mismatch for ${token}`);
+  }
+
+  // Verify OS_LINEAGES metadata matches tokens.css & uses theme-reactive CSS vars
+  for (const lin of OS_LINEAGES) {
+    assert.match(lin.hue, /^var\(--hue-[a-z0-9-]+\)$/, `Lineage ${lin.id} hue must use CSS custom property`);
+    assert.match(lin.softBg, /^var\(--hue-[a-z0-9-]+-soft\)$/, `Lineage ${lin.id} softBg must use CSS custom property`);
+    const varName = lin.hue.slice(4, -1);
+    assert.equal(lin.darkHue.toUpperCase(), THEME_PALETTES.dark[varName].toUpperCase());
+    assert.equal(lin.lightHue.toUpperCase(), THEME_PALETTES.light[varName].toUpperCase());
+  }
+
+  // Strict WCAG AA (>= 4.5:1) verification across all Dark Mode inks, OS lineages, and Z3 status marks
+  const dark = THEME_PALETTES.dark;
+  for (const inkKey of ['--ink-primary', '--ink-secondary', '--ink-muted']) {
+    for (const bgKey of ['--paper-bg', '--paper-surface', '--paper-band']) {
+      const ratio = contrastRatio(dark[inkKey], dark[bgKey]);
+      assert.ok(ratio >= 4.5, `Dark ${inkKey} on ${bgKey} contrast ${ratio.toFixed(2)} < 4.5`);
+    }
+  }
+
+  const lineageVars = [
+    '--hue-xnu', '--hue-linux', '--hue-linux-pax', '--hue-openbsd',
+    '--hue-freebsd', '--hue-netbsd', '--hue-cheri', '--hue-microkernel',
+    '--hue-fuchsia', '--hue-windows', '--hue-ancestral',
+  ];
+  for (const hv of lineageVars) {
+    for (const bgKey of ['--paper-bg', '--paper-surface']) {
+      const ratio = contrastRatio(dark[hv], dark[bgKey]);
+      assert.ok(ratio >= 4.5, `Dark ${hv} on ${bgKey} contrast ${ratio.toFixed(2)} < 4.5`);
+    }
+  }
+
+  for (const [fg, bg] of [
+    ['--status-unsat', '--status-unsat-bg'],
+    ['--status-prob', '--status-prob-bg'],
+    ['--status-sat', '--status-sat-bg'],
+  ]) {
+    assert.ok(contrastRatio(dark[fg], dark[bg]) >= 4.5, `Dark ${fg} on ${bg} < 4.5`);
+    assert.ok(contrastRatio(dark[fg], dark['--paper-surface']) >= 4.5, `Dark ${fg} on surface < 4.5`);
+  }
+
+  for (const mode of ['dark', 'light']) {
+    const pal = THEME_PALETTES[mode];
+    const cheriBtnRatio = contrastRatio(pal['--hue-cheri-on-fill'], pal['--hue-cheri']);
+    assert.ok(cheriBtnRatio >= 4.5, `${mode} CHERI button contrast ${cheriBtnRatio.toFixed(2)} < 4.5`);
+    const cheriTagRatio = contrastRatio(pal['--hue-cheri'], pal['--hue-cheri-soft']);
+    assert.ok(cheriTagRatio >= 4.5, `${mode} CHERI tag contrast ${cheriTagRatio.toFixed(2)} < 4.5`);
+  }
+
+  // Zero hardcoded hex or rgba colors remaining in views, controller, isotype, or non-token stylesheets
+  const themeReactiveFiles = [
+    'styles/layout.css',
+    'styles/views.css',
+    'src/main.js',
+    'src/data/graph.js',
+    'src/visuals/isotype.js',
+    'src/views/time_dag.js',
+    'src/views/hierarchy_view.js',
+    'src/views/category_matrix.js',
+    'src/views/location_stack.js',
+    'src/views/dossier_drawer.js',
+    'src/views/explorable_lab.js',
+    'src/views/alphabet_lexicon.js',
+  ];
+  const hardcodedColorRx = /#[0-9A-Fa-f]{3,8}\b|rgba?\(/;
+  for (const rel of themeReactiveFiles) {
+    const body = fs.readFileSync(path.join(WEB_DIR, rel), 'utf8');
+    assert.ok(!hardcodedColorRx.test(body), `Hardcoded color literal found in web/${rel}`);
+  }
 });
 
 test('Live merged corpus.json & z3_exploit_matrix.json integration (when generated)', () => {
