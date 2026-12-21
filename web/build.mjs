@@ -30,12 +30,14 @@ function copyRecursive(src, dst) {
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
     fs.mkdirSync(dst, { recursive: true });
+    fs.chmodSync(dst, 0o755);
     for (const entry of fs.readdirSync(src)) {
       copyRecursive(path.join(src, entry), path.join(dst, entry));
     }
   } else {
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     fs.copyFileSync(src, dst);
+    fs.chmodSync(dst, 0o644);
   }
 }
 
@@ -50,17 +52,26 @@ function collectFiles(dir, acc = []) {
 }
 
 function main() {
-  // 1. Clean and rebuild web/dist/
+  // 1. Clean and rebuild web/dist/ with normalized static hosting permissions (0755 dirs / 0644 files)
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
+  fs.chmodSync(DIST_DIR, 0o755);
 
-  fs.copyFileSync(path.join(WEB_DIR, 'index.html'), path.join(DIST_DIR, 'index.html'));
+  const distIndex = path.join(DIST_DIR, 'index.html');
+  fs.copyFileSync(path.join(WEB_DIR, 'index.html'), distIndex);
+  fs.chmodSync(distIndex, 0o644);
   copyRecursive(path.join(WEB_DIR, 'styles'), path.join(DIST_DIR, 'styles'));
   copyRecursive(path.join(WEB_DIR, 'src'), path.join(DIST_DIR, 'src'));
+
+  // Emit .nojekyll so GitHub Pages serves static assets verbatim without Jekyll processing
+  const nojekyllPath = path.join(DIST_DIR, '.nojekyll');
+  fs.writeFileSync(nojekyllPath, '', { mode: 0o644 });
+  fs.chmodSync(nojekyllPath, 0o644);
 
   // 2. Copy live corpus & Z3 exploit matrix when present
   const distDataDir = path.join(DIST_DIR, 'data');
   fs.mkdirSync(distDataDir, { recursive: true });
+  fs.chmodSync(distDataDir, 0o755);
 
   const dataFiles = ['corpus.json', 'z3_exploit_matrix.json'];
   const copiedData = [];
@@ -70,7 +81,9 @@ function main() {
       const raw = fs.readFileSync(srcPath, 'utf8');
       // Validate valid JSON during build
       JSON.parse(raw);
-      fs.copyFileSync(srcPath, path.join(distDataDir, fname));
+      const dstPath = path.join(distDataDir, fname);
+      fs.copyFileSync(srcPath, dstPath);
+      fs.chmodSync(dstPath, 0o644);
       copiedData.push(fname);
     }
   }
@@ -108,7 +121,9 @@ function main() {
     js_modules_checked: jsChecked,
     bundled_data: copiedData,
   };
-  fs.writeFileSync(path.join(DIST_DIR, 'build_manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  const manifestPath = path.join(DIST_DIR, 'build_manifest.json');
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o644 });
+  fs.chmodSync(manifestPath, 0o644);
 
   console.log(
     `[web/build] OK: ${manifest.built_files.length} files -> web/dist/ ` +

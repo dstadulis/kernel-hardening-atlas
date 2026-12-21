@@ -6,26 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#161513" id="meta-theme-color" />
+  <meta name="description" content="Interactive archival exhibition, 126-node historical knowledge graph, and 5-layer formally verified atlas of OS kernel hardening across XNU, Linux, BSD, CHERI, OpenTitan, seL4, Fuchsia, and Windows NT (1965–2026)." />
+  <meta property="og:title" content="Kernel Hardening Atlas (1965–2026) — Archival Systems Exhibition" />
+  <meta property="og:description" content="Explore 60 years of kernel hardening evolution across XNU, Linux, BSD, CHERI, and open-silicon Roots of Trust with a live 1,024-state Z3 Explorable Hardening Lab." />
+  <meta property="og:type" content="website" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <title>Kernel Hardening Atlas (1965–2026) — Archival Systems Exhibition</title>
   <link id="atlas-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23161513'/%3E%3Cpolygon points='11,3 19,12 11,21 3,12' fill='none' stroke='%239A86FA' stroke-width='2'/%3E%3Cpolygon points='11,7 15,12 11,17 7,12' fill='%239A86FA'/%3E%3Crect x='17' y='3' width='4' height='4' fill='%239A86FA'/%3E%3C/svg%3E" />
-  <script>
-    (function () {
-      var theme = 'dark';
-      try {
-        var hash = (window.location.hash || '').replace(/^#/, '');
-        var fromHash = hash ? new URLSearchParams(hash).get('theme') : null;
-        if (fromHash === 'light' || fromHash === 'dark') {
-          theme = fromHash;
-        } else {
-          var saved = window.localStorage.getItem('kha-atlas-theme');
-          if (saved === 'light' || saved === 'dark') theme = saved;
-        }
-      } catch (_e) {}
-      document.documentElement.dataset.theme = theme;
-      var meta = document.getElementById('meta-theme-color');
-      if (meta) meta.setAttribute('content', theme === 'light' ? '#F6F3EC' : '#161513');
-    })();
-  </script>
+  <script src="./src/visuals/theme_boot.js"></script>
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/layout.css" />
   <link rel="stylesheet" href="./styles/views.css" />

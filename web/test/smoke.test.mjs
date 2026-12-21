@@ -351,18 +351,44 @@ test('web/build.mjs produces clean offline web/dist/ bundle with zero PII, zero 
   walk(DIST_DIR);
 
   const manifest = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'build_manifest.json'), 'utf8'));
-  assert.ok(manifest.js_modules_checked >= 11);
+  assert.ok(manifest.js_modules_checked >= 12);
+
+  // GitHub Pages (github.io) packaging & strict CSP checks
+  assert.ok(fs.existsSync(path.join(DIST_DIR, '.nojekyll')), 'web/dist/.nojekyll must exist for GitHub Pages');
+  assert.ok(indexHtml.includes('http-equiv="Content-Security-Policy"'), 'HTML must declare a strict Content-Security-Policy');
+  assert.ok(indexHtml.includes("script-src 'self'"), 'CSP must restrict scripts to self with zero unsafe-inline');
+  assert.ok(indexHtml.includes('name="description"'), 'HTML must declare meta description for github.io previews');
+  assert.ok(indexHtml.includes('property="og:title"'), 'HTML must declare OpenGraph metadata');
+  assert.ok(!/(?:href|src)="\/(?!\/)/.test(indexHtml), 'HTML must use relative ./ asset URLs for /<repo>/ subpath hosting');
+
+  const checkPerms = (dir) => {
+    for (const ent of fs.readdirSync(dir)) {
+      const full = path.join(dir, ent);
+      const st = fs.statSync(full);
+      const mode = st.mode & 0o777;
+      if (st.isDirectory()) {
+        assert.equal(mode, 0o755, `Expected 0755 directory mode on web/dist/${path.relative(DIST_DIR, full)}, got ${mode.toString(8)}`);
+        checkPerms(full);
+      } else {
+        assert.equal(mode, 0o644, `Expected 0644 world-readable file mode on web/dist/${path.relative(DIST_DIR, full)}, got ${mode.toString(8)}`);
+      }
+    }
+  };
+  checkPerms(DIST_DIR);
 });
 
 test('Default dark mode, toggle markup, zero-flash boot script, and theme resolution precedence', () => {
   assert.equal(DEFAULT_THEME, 'dark');
 
   const indexHtml = fs.readFileSync(path.join(WEB_DIR, 'index.html'), 'utf8');
+  const bootScript = fs.readFileSync(path.join(WEB_DIR, 'src/visuals/theme_boot.js'), 'utf8');
   assert.match(indexHtml, /<html\s+lang="en"\s+data-theme="dark">/);
   assert.ok(indexHtml.includes('id="btn-theme"'), 'Masthead must expose the #btn-theme dark/light toggle');
   assert.ok(indexHtml.includes('id="meta-theme-color"'), 'HTML must include dynamic theme-color meta tag');
   assert.ok(indexHtml.includes('id="atlas-favicon"'), 'HTML must include dynamic favicon link');
-  assert.ok(indexHtml.includes(THEME_STORAGE_KEY), 'Early boot script must read persisted theme key');
+  assert.ok(indexHtml.includes('src="./src/visuals/theme_boot.js"'), 'HTML must load external zero-flash theme_boot.js');
+  assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(indexHtml), 'HTML must contain zero inline <script> blocks for strict CSP');
+  assert.ok(bootScript.includes(THEME_STORAGE_KEY), 'Early boot script must read persisted theme key');
 
   // Resolution precedence: hash > localStorage > default ('dark')
   assert.equal(resolveInitialTheme({}), 'dark');
