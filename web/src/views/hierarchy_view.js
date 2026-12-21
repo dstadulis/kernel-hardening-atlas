@@ -12,7 +12,6 @@ import {
   getLineage,
   glyphMetrics,
   renderTierGlyphSvg,
-  hexToRgba,
   CROSS_LINK_LABELS,
 } from '../visuals/semiotics.js';
 import { escapeHtml, escapeAttr } from '../visuals/isotype.js';
@@ -238,7 +237,7 @@ function renderTreemapSvg(graph, visibleIds, state, width, groupBy) {
     ? STACK_LAYERS.map((s) => ({
         id: s.id,
         label: `${s.index} ${s.label}`,
-        hue: '#423F38',
+        hue: 'var(--ink-secondary)',
         nodes: activeNodes.filter((n) => n.stack_layer === s.id),
       }))
     : OS_LINEAGES.map((l) => ({
@@ -272,10 +271,10 @@ function renderTreemapSvg(graph, visibleIds, state, width, groupBy) {
     const cellsSvg = childRects.map((cr) => {
       const n = cr.node;
       const lineage = getLineage(n.os_lineage);
-      const hue = isLinuxPaxNode(n) ? '#296275' : lineage.hue;
+      const hue = isLinuxPaxNode(n) ? 'var(--hue-linux-pax)' : lineage.hue;
       const m = glyphMetrics(n);
       const isSelected = state.selectedNodeId === n.id;
-      const fillBg = hexToRgba(hue, n.is_leaf ? 0.17 : 0.08 + (m.maturity - 1) * 0.02);
+      const fillOpacity = (n.is_leaf ? 0.17 : 0.08 + (m.maturity - 1) * 0.02).toFixed(2);
       const showTitle = cr.w >= 56 && cr.h >= 28;
       const showMeta = cr.w >= 78 && cr.h >= 46;
       const showGlyph = cr.w >= 40 && cr.h >= 30;
@@ -283,7 +282,7 @@ function renderTreemapSvg(graph, visibleIds, state, width, groupBy) {
 
       return `
         <g class="treemap-cell" data-node-id="${escapeAttr(n.id)}">
-          <rect class="cell-bg" x="${(cr.x + 1).toFixed(1)}" y="${(cr.y + 1).toFixed(1)}" width="${Math.max(0, cr.w - 2).toFixed(1)}" height="${Math.max(0, cr.h - 2).toFixed(1)}" fill="${fillBg}" stroke="${isSelected ? '#141412' : hue}" stroke-width="${isSelected ? 2 : 0.75}" stroke-opacity="${isSelected ? 1 : 0.65}" />
+          <rect class="cell-bg" x="${(cr.x + 1).toFixed(1)}" y="${(cr.y + 1).toFixed(1)}" width="${Math.max(0, cr.w - 2).toFixed(1)}" height="${Math.max(0, cr.h - 2).toFixed(1)}" fill="${hue}" fill-opacity="${fillOpacity}" stroke="${isSelected ? 'var(--ink-primary)' : hue}" stroke-width="${isSelected ? 2 : 0.75}" stroke-opacity="${isSelected ? 1 : 0.65}" />
           ${showGlyph ? renderTierGlyphSvg(n.hardware_coupling_tier, {
             cx: cr.x + cr.w - 12,
             cy: cr.y + 12,
@@ -293,8 +292,8 @@ function renderTreemapSvg(graph, visibleIds, state, width, groupBy) {
             isLeaf: n.is_leaf,
             isSelected,
           }) : ''}
-          ${showTitle ? `<text x="${(cr.x + 6).toFixed(1)}" y="${(cr.y + 15).toFixed(1)}" font-family="var(--font-sans)" font-size="10.5" font-weight="${n.is_leaf ? 700 : 600}" fill="#141412">${escapeHtml(trimLabel(n.short_label, maxChars))}</text>` : ''}
-          ${showMeta ? `<text x="${(cr.x + 6).toFixed(1)}" y="${(cr.y + 28).toFixed(1)}" font-family="var(--font-mono)" font-size="8.8" fill="#6A655A">${n.year}${n.is_leaf ? ' · LEAF' : ''}</text>` : ''}
+          ${showTitle ? `<text x="${(cr.x + 6).toFixed(1)}" y="${(cr.y + 15).toFixed(1)}" font-family="var(--font-sans)" font-size="10.5" font-weight="${n.is_leaf ? 700 : 600}" fill="var(--ink-primary)">${escapeHtml(trimLabel(n.short_label, maxChars))}</text>` : ''}
+          ${showMeta ? `<text x="${(cr.x + 6).toFixed(1)}" y="${(cr.y + 28).toFixed(1)}" font-family="var(--font-mono)" font-size="8.8" fill="var(--ink-muted)">${n.year}${n.is_leaf ? ' · LEAF' : ''}</text>` : ''}
           ${cr.w >= 110 && cr.h >= 64 ? `<text x="${(cr.x + 6).toFixed(1)}" y="${(cr.y + 41).toFixed(1)}" font-family="var(--font-mono)" font-size="8.5" fill="${hue}">${escapeHtml(trimLabel((n.scent_tags || []).slice(0, 2).join(' · '), maxChars + 4))}</text>` : ''}
         </g>
       `;
@@ -302,10 +301,10 @@ function renderTreemapSvg(graph, visibleIds, state, width, groupBy) {
 
     return `
       <g>
-        <rect x="${gr.x.toFixed(1)}" y="${gr.y.toFixed(1)}" width="${gr.w.toFixed(1)}" height="${gr.h.toFixed(1)}" fill="#FBF9F4" stroke="#141412" stroke-width="0.9" />
-        <rect x="${gr.x.toFixed(1)}" y="${gr.y.toFixed(1)}" width="${gr.w.toFixed(1)}" height="${headerH}" fill="#F0EBE0" stroke="#D4CEC1" stroke-width="0.75" />
+        <rect x="${gr.x.toFixed(1)}" y="${gr.y.toFixed(1)}" width="${gr.w.toFixed(1)}" height="${gr.h.toFixed(1)}" fill="var(--paper-surface)" stroke="var(--ink-primary)" stroke-width="0.9" />
+        <rect x="${gr.x.toFixed(1)}" y="${gr.y.toFixed(1)}" width="${gr.w.toFixed(1)}" height="${headerH}" fill="var(--paper-band)" stroke="var(--rule-hairline)" stroke-width="0.75" />
         <rect x="${gr.x.toFixed(1)}" y="${gr.y.toFixed(1)}" width="4" height="${headerH}" fill="${gr.hue}" />
-        ${gr.w >= 65 ? `<text x="${(gr.x + 9).toFixed(1)}" y="${(gr.y + 14.5).toFixed(1)}" font-family="var(--font-serif)" font-size="11.5" font-weight="600" fill="#141412">${escapeHtml(trimLabel(gr.label, Math.floor((gr.w - 20) / 6.5)))} (${gr.nodes.length})</text>` : ''}
+        ${gr.w >= 65 ? `<text x="${(gr.x + 9).toFixed(1)}" y="${(gr.y + 14.5).toFixed(1)}" font-family="var(--font-serif)" font-size="11.5" font-weight="600" fill="var(--ink-primary)">${escapeHtml(trimLabel(gr.label, Math.floor((gr.w - 20) / 6.5)))} (${gr.nodes.length})</text>` : ''}
         ${cellsSvg}
       </g>
     `;
@@ -339,8 +338,8 @@ function renderRadialSvg(graph, visibleIds, state, width) {
     const tx = layout.cx + (r - (yr === 2026 ? 9 : 0)) * axisCos;
     const ty = layout.cy + (r - (yr === 2026 ? 9 : 0)) * axisSin;
     return `
-      <circle cx="${layout.cx}" cy="${layout.cy}" r="${r.toFixed(1)}" fill="none" stroke="${yr === 2026 ? '#141412' : '#D4CEC1'}" stroke-width="${yr === 2026 ? 0.9 : 0.7}" stroke-dasharray="${yr === 2026 ? 'none' : '3 3'}" />
-      <text x="${tx.toFixed(1)}" y="${(ty + 3).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" font-weight="${yr === 2026 ? '700' : '500'}" fill="${yr === 2026 ? '#141412' : '#6A655A'}" style="paint-order:stroke;stroke:#FBF9F4;stroke-width:3.2px;stroke-linejoin:round;">${yr}</text>
+      <circle cx="${layout.cx}" cy="${layout.cy}" r="${r.toFixed(1)}" fill="none" stroke="${yr === 2026 ? 'var(--ink-primary)' : 'var(--rule-hairline)'}" stroke-width="${yr === 2026 ? 0.9 : 0.7}" stroke-dasharray="${yr === 2026 ? 'none' : '3 3'}" />
+      <text x="${tx.toFixed(1)}" y="${(ty + 3).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" font-weight="${yr === 2026 ? '700' : '500'}" fill="${yr === 2026 ? 'var(--ink-primary)' : 'var(--ink-muted)'}" style="paint-order:stroke;stroke:var(--paper-surface);stroke-width:3.2px;stroke-linejoin:round;">${yr}</text>
     `;
   }).join('');
 
@@ -365,9 +364,9 @@ function renderRadialSvg(graph, visibleIds, state, width) {
     const anchor = Math.cos(sec.midA) > 0.25 ? 'start' : (Math.cos(sec.midA) < -0.25 ? 'end' : 'middle');
 
     return `
-      <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#D4CEC1" stroke-width="0.75" />
+      <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--rule-hairline)" stroke-width="0.75" />
       <path d="M ${ax1.toFixed(1)} ${ay1.toFixed(1)} A ${arcR.toFixed(1)} ${arcR.toFixed(1)} 0 ${largeArc} 1 ${ax2.toFixed(1)} ${ay2.toFixed(1)}" fill="none" stroke="${sec.lineage.hue}" stroke-width="3" stroke-opacity="0.82" />
-      <text x="${bx.toFixed(1)}" y="${by.toFixed(1)}" text-anchor="${anchor}" font-family="var(--font-serif)" font-size="11.5" font-weight="700" fill="${sec.lineage.hue}" style="paint-order:stroke;stroke:#FBF9F4;stroke-width:3px;">${escapeHtml(sec.lineage.shortLabel)} (${sec.count})</text>
+      <text x="${bx.toFixed(1)}" y="${by.toFixed(1)}" text-anchor="${anchor}" font-family="var(--font-serif)" font-size="11.5" font-weight="700" fill="${sec.lineage.hue}" style="paint-order:stroke;stroke:var(--paper-surface);stroke-width:3px;">${escapeHtml(sec.lineage.shortLabel)} (${sec.count})</text>
     `;
   }).join('');
 
@@ -407,7 +406,7 @@ function renderRadialSvg(graph, visibleIds, state, width) {
   for (const pos of layout.positions.values()) {
     const n = pos.node;
     const lineage = getLineage(n.os_lineage);
-    const hue = isLinuxPaxNode(n) ? '#296275' : lineage.hue;
+    const hue = isLinuxPaxNode(n) ? 'var(--hue-linux-pax)' : lineage.hue;
     const m = glyphMetrics(n);
     const isSel = state.selectedNodeId === n.id;
     const hi = !activeNodeId || n.id === activeNodeId || rel.ancestors.has(n.id) || rel.descendants.has(n.id) || rel.peerNodes.has(n.id);
@@ -477,24 +476,24 @@ function renderRadialSvg(graph, visibleIds, state, width) {
     const elbowX = clampedX + (c.rightSide ? -4 : 4);
     return `
       <g data-node-id="${escapeAttr(c.node.id)}" style="cursor:pointer;opacity:${c.hi ? 1 : 0.16};">
-        <line x1="${c.pos.x.toFixed(1)}" y1="${c.pos.y.toFixed(1)}" x2="${elbowX.toFixed(1)}" y2="${clampedY.toFixed(1)}" stroke="#989286" stroke-width="0.6" stroke-opacity="0.58" />
-        <text x="${clampedX.toFixed(1)}" y="${(clampedY + 3).toFixed(1)}" text-anchor="${anchor}" font-family="var(--font-sans)" font-size="9.2" font-weight="${c.node.is_leaf || c.isSel ? 700 : 500}" fill="#141412" style="paint-order:stroke;stroke:#FBF9F4;stroke-width:3px;">${escapeHtml(trimLabel(c.node.short_label, 21))}</text>
+        <line x1="${c.pos.x.toFixed(1)}" y1="${c.pos.y.toFixed(1)}" x2="${elbowX.toFixed(1)}" y2="${clampedY.toFixed(1)}" stroke="var(--ink-faint)" stroke-width="0.6" stroke-opacity="0.58" />
+        <text x="${clampedX.toFixed(1)}" y="${(clampedY + 3).toFixed(1)}" text-anchor="${anchor}" font-family="var(--font-sans)" font-size="9.2" font-weight="${c.node.is_leaf || c.isSel ? 700 : 500}" fill="var(--ink-primary)" style="paint-order:stroke;stroke:var(--paper-surface);stroke-width:3px;">${escapeHtml(trimLabel(c.node.short_label, 21))}</text>
       </g>
     `;
   }).join('');
 
   return `
     <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Manuel Lima Radial Evolutionary Tree">
-      <rect x="0" y="0" width="${width}" height="${height}" fill="#FBF9F4" />
+      <rect x="0" y="0" width="${width}" height="${height}" fill="var(--paper-surface)" />
       ${ringsSvg}
       ${sectorsSvg}
       ${edgesSvg}
       ${crossLinksSvg}
       ${nodeGlyphsSvg.join('')}
       ${radialLabelsSvg}
-      <circle cx="${layout.cx}" cy="${layout.cy}" r="36" fill="#F6F3EC" stroke="#141412" stroke-width="0.9" />
-      <text x="${layout.cx}" y="${layout.cy - 3}" text-anchor="middle" font-family="var(--font-serif)" font-size="11" font-weight="600" fill="#141412">1965</text>
-      <text x="${layout.cx}" y="${layout.cy + 10}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" fill="#6A655A">ROOTS</text>
+      <circle cx="${layout.cx}" cy="${layout.cy}" r="36" fill="var(--paper-bg)" stroke="var(--ink-primary)" stroke-width="0.9" />
+      <text x="${layout.cx}" y="${layout.cy - 3}" text-anchor="middle" font-family="var(--font-serif)" font-size="11" font-weight="600" fill="var(--ink-primary)">1965</text>
+      <text x="${layout.cx}" y="${layout.cy + 10}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" fill="var(--ink-muted)">ROOTS</text>
     </svg>
   `;
 }

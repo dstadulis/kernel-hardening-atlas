@@ -70,8 +70,18 @@ export function renderExplorableLab(container, z3Matrix, state, callbacks) {
   const togglesHtml = z3Matrix.primitives.map((prim) => {
     const isOn = (mask & (1 << prim.bit)) !== 0;
     const isCheri = prim.id.startsWith('cheri');
-    const iconColor = isOn ? '#FBF9F4' : (isCheri ? '#4A2CC4' : '#141412');
-    const badge = renderTierBadgeSvg(prim.hardware_tier, { size: 14, hue: iconColor, coreAlpha: isOn ? 0.55 : 0.25 });
+    const iconColor = isOn
+      ? (isCheri ? 'var(--hue-cheri-on-fill)' : 'var(--paper-surface)')
+      : (isCheri ? 'var(--hue-cheri)' : 'var(--ink-primary)');
+    const iconSurface = isOn
+      ? (isCheri ? 'var(--hue-cheri)' : 'var(--ink-primary)')
+      : 'var(--paper-bg)';
+    const badge = renderTierBadgeSvg(prim.hardware_tier, {
+      size: 14,
+      hue: iconColor,
+      surface: iconSurface,
+      coreAlpha: isOn ? 0.55 : 0.25,
+    });
     return `
       <button type="button" class="prim-toggle${isOn ? ' is-on' : ''}${isCheri ? ' is-cheri' : ''}" data-toggle-bit="${prim.bit}" title="${escapeAttr(prim.description)}" aria-pressed="${isOn}">
         <span>${badge}</span>

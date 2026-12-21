@@ -330,11 +330,11 @@ export function renderTimeDagView(container, graph, state, callbacks) {
     return `
       <g class="dag-era-col" data-era-mid="${Math.round((eb.era.start_year + eb.era.end_year) / 2)}">
         <rect class="dag-era-band${altClass}${focusClass}" x="${eb.x0.toFixed(1)}" y="${layout.topHeaderHeight}" width="${eb.width.toFixed(1)}" height="${(layout.totalHeight - layout.topHeaderHeight).toFixed(1)}" />
-        <line x1="${eb.x0.toFixed(1)}" y1="0" x2="${eb.x0.toFixed(1)}" y2="${layout.totalHeight}" stroke="#D4CEC1" stroke-width="0.75" />
-        <rect x="${eb.x0.toFixed(1)}" y="0" width="${eb.width.toFixed(1)}" height="32" fill="${isFocusedEra ? '#E5E0F8' : '#F0EBE0'}" stroke="#D4CEC1" stroke-width="0.75" style="cursor:pointer" data-focus-year="${Math.round((eb.era.start_year + eb.era.end_year) / 2)}" />
+        <line x1="${eb.x0.toFixed(1)}" y1="0" x2="${eb.x0.toFixed(1)}" y2="${layout.totalHeight}" stroke="var(--rule-hairline)" stroke-width="0.75" />
+        <rect x="${eb.x0.toFixed(1)}" y="0" width="${eb.width.toFixed(1)}" height="32" fill="${isFocusedEra ? 'var(--hue-cheri-soft)' : 'var(--paper-band)'}" stroke="var(--rule-hairline)" stroke-width="0.75" style="cursor:pointer" data-focus-year="${Math.round((eb.era.start_year + eb.era.end_year) / 2)}" />
         ${eb.width >= 58 ? `
-          <text x="${(eb.x0 + 6).toFixed(1)}" y="13" font-family="var(--font-mono)" font-size="9" fill="#6A655A" letter-spacing="0.04em" pointer-events="none">${eb.era.start_year}–${eb.era.end_year}</text>
-          <text x="${(eb.x0 + 6).toFixed(1)}" y="25" font-family="var(--font-serif)" font-size="10.5" font-weight="600" fill="#141412" pointer-events="none">${escapeHtml(truncateText(shortEraName, Math.floor(eb.width / 6.3)))}</text>
+          <text x="${(eb.x0 + 6).toFixed(1)}" y="13" font-family="var(--font-mono)" font-size="9" fill="var(--ink-muted)" letter-spacing="0.04em" pointer-events="none">${eb.era.start_year}–${eb.era.end_year}</text>
+          <text x="${(eb.x0 + 6).toFixed(1)}" y="25" font-family="var(--font-serif)" font-size="10.5" font-weight="600" fill="var(--ink-primary)" pointer-events="none">${escapeHtml(truncateText(shortEraName, Math.floor(eb.width / 6.3)))}</text>
         ` : ''}
       </g>
     `;
@@ -347,9 +347,9 @@ export function renderTimeDagView(container, graph, state, callbacks) {
     if (showText) lastTickLabelX = tk.x;
     return `
       <g>
-        <line x1="${tk.x.toFixed(1)}" y1="32" x2="${tk.x.toFixed(1)}" y2="${layout.totalHeight}" stroke="#E2DDD1" stroke-width="0.6" stroke-dasharray="2 3" />
-        <line x1="${tk.x.toFixed(1)}" y1="32" x2="${tk.x.toFixed(1)}" y2="38" stroke="#141412" stroke-width="0.9" />
-        ${showText ? `<text x="${(tk.x + 3).toFixed(1)}" y="49" font-family="var(--font-mono)" font-size="10" font-weight="${tk.year === 2026 ? '700' : '500'}" fill="${tk.year === 2026 ? '#141412' : '#6A655A'}">${tk.year}</text>` : ''}
+        <line x1="${tk.x.toFixed(1)}" y1="32" x2="${tk.x.toFixed(1)}" y2="${layout.totalHeight}" stroke="var(--rule-subtle)" stroke-width="0.6" stroke-dasharray="2 3" />
+        <line x1="${tk.x.toFixed(1)}" y1="32" x2="${tk.x.toFixed(1)}" y2="38" stroke="var(--ink-primary)" stroke-width="0.9" />
+        ${showText ? `<text x="${(tk.x + 3).toFixed(1)}" y="49" font-family="var(--font-mono)" font-size="10" font-weight="${tk.year === 2026 ? '700' : '500'}" fill="${tk.year === 2026 ? 'var(--ink-primary)' : 'var(--ink-muted)'}">${tk.year}</text>` : ''}
       </g>
     `;
   }).join('');
@@ -358,10 +358,10 @@ export function renderTimeDagView(container, graph, state, callbacks) {
   const scrubberX = layout.xOfYear(scrubberYear);
   const scrubberLineSvg = scrubberYear < MAX_YEAR ? `
     <g pointer-events="none">
-      <rect x="${scrubberX.toFixed(1)}" y="${layout.topHeaderHeight}" width="${Math.max(0, layout.totalWidth - scrubberX).toFixed(1)}" height="${(layout.totalHeight - layout.topHeaderHeight).toFixed(1)}" fill="#F6F3EC" fill-opacity="0.62" />
-      <line x1="${scrubberX.toFixed(1)}" y1="32" x2="${scrubberX.toFixed(1)}" y2="${layout.totalHeight}" stroke="#B33A22" stroke-width="1.4" stroke-dasharray="4 2" />
-      <rect x="${(scrubberX - 20).toFixed(1)}" y="34" width="40" height="17" fill="#B33A22" />
-      <text x="${scrubberX.toFixed(1)}" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="#FBF9F4">${scrubberYear}</text>
+      <rect x="${scrubberX.toFixed(1)}" y="${layout.topHeaderHeight}" width="${Math.max(0, layout.totalWidth - scrubberX).toFixed(1)}" height="${(layout.totalHeight - layout.topHeaderHeight).toFixed(1)}" fill="var(--paper-bg)" fill-opacity="0.62" />
+      <line x1="${scrubberX.toFixed(1)}" y1="32" x2="${scrubberX.toFixed(1)}" y2="${layout.totalHeight}" stroke="var(--hue-xnu)" stroke-width="1.4" stroke-dasharray="4 2" />
+      <rect x="${(scrubberX - 20).toFixed(1)}" y="34" width="40" height="17" fill="var(--hue-xnu)" />
+      <text x="${scrubberX.toFixed(1)}" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--paper-bg)">${scrubberYear}</text>
     </g>
   ` : '';
 
@@ -371,17 +371,17 @@ export function renderTimeDagView(container, graph, state, callbacks) {
     const focusClass = lane.isFocusedLane ? ' is-focused' : '';
     const subLabelsSvg = lane.trackCenters
       .filter((tc) => tc.subLabel)
-      .map((tc) => `<text x="${layout.leftMargin - 8}" y="${(tc.cy + 3).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="8.5" fill="#6A655A">${escapeHtml(tc.subLabel)}</text>`)
+      .map((tc) => `<text x="${layout.leftMargin - 8}" y="${(tc.cy + 3).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="8.5" fill="var(--ink-muted)">${escapeHtml(tc.subLabel)}</text>`)
       .join('');
 
     return `
       <g class="dag-lane-group">
         <rect class="dag-lane-band${altClass}${focusClass}" x="${layout.leftMargin}" y="${lane.yTop.toFixed(1)}" width="${(layout.totalWidth - layout.leftMargin).toFixed(1)}" height="${lane.height.toFixed(1)}" />
-        <line x1="0" y1="${lane.yBottom.toFixed(1)}" x2="${layout.totalWidth}" y2="${lane.yBottom.toFixed(1)}" stroke="#D4CEC1" stroke-width="0.75" />
-        <rect x="0" y="${lane.yTop.toFixed(1)}" width="${layout.leftMargin}" height="${lane.height.toFixed(1)}" fill="${lane.isFocusedLane ? lane.lineage.softBg : '#FBF9F4'}" stroke="#D4CEC1" stroke-width="0.75" style="cursor:pointer" data-focus-lineage="${lane.lineage.id}" />
+        <line x1="0" y1="${lane.yBottom.toFixed(1)}" x2="${layout.totalWidth}" y2="${lane.yBottom.toFixed(1)}" stroke="var(--rule-hairline)" stroke-width="0.75" />
+        <rect x="0" y="${lane.yTop.toFixed(1)}" width="${layout.leftMargin}" height="${lane.height.toFixed(1)}" fill="${lane.isFocusedLane ? lane.lineage.softBg : 'var(--paper-surface)'}" stroke="var(--rule-hairline)" stroke-width="0.75" style="cursor:pointer" data-focus-lineage="${lane.lineage.id}" />
         <rect x="0" y="${lane.yTop.toFixed(1)}" width="4" height="${lane.height.toFixed(1)}" fill="${lane.lineage.hue}" />
-        <text x="12" y="${(lane.yTop + 18).toFixed(1)}" font-family="var(--font-serif)" font-size="12.5" font-weight="600" fill="#141412" pointer-events="none">${escapeHtml(lane.lineage.shortLabel)}</text>
-        <text x="12" y="${(lane.yTop + 31).toFixed(1)}" font-family="var(--font-mono)" font-size="9.5" fill="#6A655A" pointer-events="none">${lane.nodeCount} nodes</text>
+        <text x="12" y="${(lane.yTop + 18).toFixed(1)}" font-family="var(--font-serif)" font-size="12.5" font-weight="600" fill="var(--ink-primary)" pointer-events="none">${escapeHtml(lane.lineage.shortLabel)}</text>
+        <text x="12" y="${(lane.yTop + 31).toFixed(1)}" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-muted)" pointer-events="none">${lane.nodeCount} nodes</text>
         ${subLabelsSvg}
       </g>
     `;
@@ -438,15 +438,15 @@ export function renderTimeDagView(container, graph, state, callbacks) {
     const c1x = p1.x + (midX - p1.x) * 0.55 + (Math.abs(p2.x - p1.x) < 40 ? 48 : 0);
     const c2x = p2.x - (p2.x - midX) * 0.55 + (Math.abs(p2.x - p1.x) < 40 ? 48 : 0);
     const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} C ${c1x.toFixed(1)} ${(p1.y + arcBend * 0.35).toFixed(1)}, ${c2x.toFixed(1)} ${(p2.y - arcBend * 0.35).toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-    const strokeColor = cl.relation === 'contrasts_with' ? '#8B8477' : getLineage(p1.node.os_lineage).hue;
+    const strokeColor = cl.relation === 'contrasts_with' ? 'var(--rule-accent)' : getLineage(p1.node.os_lineage).hue;
     const cls = `dag-crosslink${dimmed ? ' is-dimmed' : ''}${highlighted ? ' is-highlighted' : ''}`;
 
     const labelMidX = (p1.x + p2.x) / 2 + (Math.abs(p2.x - p1.x) < 40 ? 32 : 0);
     const labelMidY = (p1.y + p2.y) / 2;
     const labelTag = highlighted ? `
       <g pointer-events="none">
-        <rect x="${(labelMidX - 46).toFixed(1)}" y="${(labelMidY - 8).toFixed(1)}" width="92" height="15" fill="#FBF9F4" stroke="${strokeColor}" stroke-width="0.75" />
-        <text x="${labelMidX.toFixed(1)}" y="${(labelMidY + 2.5).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" fill="#141412">${escapeHtml(CROSS_LINK_LABELS[cl.relation] || cl.relation)}</text>
+        <rect x="${(labelMidX - 46).toFixed(1)}" y="${(labelMidY - 8).toFixed(1)}" width="92" height="15" fill="var(--paper-surface)" stroke="${strokeColor}" stroke-width="0.75" />
+        <text x="${labelMidX.toFixed(1)}" y="${(labelMidY + 2.5).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" fill="var(--ink-primary)">${escapeHtml(CROSS_LINK_LABELS[cl.relation] || cl.relation)}</text>
       </g>
     ` : '';
 
@@ -471,7 +471,7 @@ export function renderTimeDagView(container, graph, state, callbacks) {
     const dimmed = !isFuture && isDimMode && !highlighted;
     const isEssayFocus = Boolean(essaySet && essaySet.has(node.id));
 
-    const hue = pos.isPax ? '#296275' : lineage.hue;
+    const hue = pos.isPax ? 'var(--hue-linux-pax)' : lineage.hue;
     const r = metrics.radius * (layout.zoomTier === 'panorama' ? 0.78 : (layout.zoomTier === 'micro' ? 1.02 : 0.88));
     const glyphSvg = renderTierGlyphSvg(node.hardware_coupling_tier, {
       cx: 0,
@@ -524,11 +524,11 @@ export function renderTimeDagView(container, graph, state, callbacks) {
           maxIcons: 3,
           size: 8.5,
           gap: 10,
-          color: '#423F38',
+          color: 'var(--ink-secondary)',
         }
       );
       microLayerSvg = `
-        <text x="${labelX.toFixed(1)}" y="10" font-family="var(--font-mono)" font-size="8.5" fill="#6A655A">${escapeHtml(truncateText(hwNames || ADOPTION_LABELS[node.adoption_status] || '', 34))}</text>
+        <text x="${labelX.toFixed(1)}" y="10" font-family="var(--font-mono)" font-size="8.5" fill="var(--ink-muted)">${escapeHtml(truncateText(hwNames || ADOPTION_LABELS[node.adoption_status] || '', 34))}</text>
         ${isoShields}
         ${isoSilicon}
       `;
@@ -546,8 +546,8 @@ export function renderTimeDagView(container, graph, state, callbacks) {
         ${(isSelected || isHovered) ? `<circle cx="0" cy="0" r="${(r + 6).toFixed(1)}" fill="${hue}" fill-opacity="0.14" stroke="${hue}" stroke-width="1" />` : ''}
         ${glyphSvg}
         ${showLabel ? `
-          <text x="${labelX.toFixed(1)}" y="${layout.zoomTier === 'micro' ? -1.5 : 3.2}" font-family="var(--font-sans)" font-size="${layout.zoomTier === 'panorama' ? 9.5 : (layout.zoomTier === 'micro' ? 11 : 10.2)}" font-weight="${node.is_leaf || isSelected ? 700 : 500}" fill="#141412" style="paint-order:stroke;stroke:#F6F3EC;stroke-width:3.6px;stroke-linejoin:round;">
-            <tspan>${escapeHtml(displayLabel)}</tspan>${showScentInline ? `<tspan dx="4" font-family="var(--font-mono)" font-size="8" font-weight="600" fill="${node.is_leaf ? hue : '#6A655A'}">${escapeHtml(scentBadgeText)}</tspan>` : ''}
+          <text x="${labelX.toFixed(1)}" y="${layout.zoomTier === 'micro' ? -1.5 : 3.2}" font-family="var(--font-sans)" font-size="${layout.zoomTier === 'panorama' ? 9.5 : (layout.zoomTier === 'micro' ? 11 : 10.2)}" font-weight="${node.is_leaf || isSelected ? 700 : 500}" fill="var(--ink-primary)" style="paint-order:stroke;stroke:var(--paper-bg);stroke-width:3.6px;stroke-linejoin:round;">
+            <tspan>${escapeHtml(displayLabel)}</tspan>${showScentInline ? `<tspan dx="4" font-family="var(--font-mono)" font-size="8" font-weight="600" fill="${node.is_leaf ? hue : 'var(--ink-muted)'}">${escapeHtml(scentBadgeText)}</tspan>` : ''}
           </text>
           ${microLayerSvg}
         ` : ''}
@@ -569,14 +569,14 @@ export function renderTimeDagView(container, graph, state, callbacks) {
       <svg class="time-dag-svg" width="${layout.totalWidth}" height="${layout.totalHeight}" viewBox="0 0 ${layout.totalWidth} ${layout.totalHeight}" role="img" aria-label="Chronological Evolutionary DAG of Kernel Hardening 1965 to 2026">
         <defs>
           <marker id="crosslink-arrow" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M 0 1 L 7 4 L 0 7 z" fill="#6A655A" fill-opacity="0.7" />
+            <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--ink-muted)" fill-opacity="0.7" />
           </marker>
         </defs>
-        <rect x="0" y="0" width="${layout.totalWidth}" height="${layout.totalHeight}" fill="#F6F3EC" />
-        <rect x="0" y="0" width="${layout.leftMargin}" height="${layout.topHeaderHeight}" fill="#F0EBE0" stroke="#D4CEC1" stroke-width="0.75" />
-        <text x="12" y="21" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="#423F38" letter-spacing="0.06em">OS LINEAGE</text>
-        <text x="12" y="36" font-family="var(--font-mono)" font-size="8.5" fill="#6A655A">1965 ────────► 2026</text>
-        <text x="12" y="49" font-family="var(--font-mono)" font-size="8.5" fill="#6A655A">Z-LAYER: ${layout.zoomTier.toUpperCase()}</text>
+        <rect x="0" y="0" width="${layout.totalWidth}" height="${layout.totalHeight}" fill="var(--paper-bg)" />
+        <rect x="0" y="0" width="${layout.leftMargin}" height="${layout.topHeaderHeight}" fill="var(--paper-band)" stroke="var(--rule-hairline)" stroke-width="0.75" />
+        <text x="12" y="21" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--ink-secondary)" letter-spacing="0.06em">OS LINEAGE</text>
+        <text x="12" y="36" font-family="var(--font-mono)" font-size="8.5" fill="var(--ink-muted)">1965 ────────► 2026</text>
+        <text x="12" y="49" font-family="var(--font-mono)" font-size="8.5" fill="var(--ink-muted)">Z-LAYER: ${layout.zoomTier.toUpperCase()}</text>
         ${eraBandsSvg}
         ${ticksSvg}
         ${lanesSvg}

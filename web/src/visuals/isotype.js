@@ -47,6 +47,15 @@ const ISOTYPE_PATHS = {
     <circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.2" />
     <circle cx="6" cy="6" r="1.9" fill="currentColor" />
   `,
+  // Nocturnal obsidian dark-mode crescent mark
+  moon: `
+    <path d="M8.9 7.8A4.2 4.2 0 0 1 4.2 3.1a4.2 4.2 0 1 0 4.7 4.7Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+  `,
+  // Archival paper daylight solar mark
+  sun: `
+    <circle cx="6" cy="6" r="2.35" fill="none" stroke="currentColor" stroke-width="1.2" />
+    <path d="M6 1.1v1.4M6 9.5v1.4M1.1 6h1.4M9.5 6h1.4M2.55 2.55l1 1M8.45 8.45l1 1M9.45 2.55l-1 1M3.55 8.45l-1 1" stroke="currentColor" stroke-width="1.15" stroke-linecap="square" />
+  `,
 };
 
 export function renderIsotypeIcon(kind, { size = 11, color = 'currentColor', title = '' } = {}) {
@@ -62,7 +71,7 @@ export function renderIsotypeIcon(kind, { size = 11, color = 'currentColor', tit
 export function renderIsotypeStrip(kind, count, {
   maxIcons = 6,
   size = 11,
-  color = '#141412',
+  color = 'var(--ink-primary)',
   emptyLabel = '0',
   unitLabel = '',
 } = {}) {
@@ -89,7 +98,7 @@ export function renderSvgIsotypeRow(kind, count, {
   maxIcons = 5,
   size = 9,
   gap = 11,
-  color = '#423F38',
+  color = 'var(--ink-secondary)',
 } = {}) {
   const n = Math.max(0, Math.min(Math.floor(Number(count) || 0), maxIcons));
   if (n === 0) return '';

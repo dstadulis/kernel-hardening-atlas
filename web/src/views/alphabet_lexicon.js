@@ -35,7 +35,7 @@ export function renderAlphabetLexiconView(container, graph, state, callbacks) {
       sortKey: n.name.toUpperCase(),
       year: n.year,
       lineageLabel: lineage.shortLabel,
-      hue: isLinuxPaxNode(n) ? '#296275' : lineage.hue,
+      hue: isLinuxPaxNode(n) ? 'var(--hue-linux-pax)' : lineage.hue,
       tier: n.hardware_coupling_tier,
       coreAlpha: glyphMetrics(n).coreAlpha,
       scent: (n.scent_tags || []).slice(0, 3),
@@ -56,7 +56,7 @@ export function renderAlphabetLexiconView(container, graph, state, callbacks) {
         sortKey: hw.name.toUpperCase(),
         year: hw.introduced_year,
         lineageLabel: hw.architecture_family,
-        hue: hw.architecture_family === 'cheri' ? '#4A2CC4' : (hw.architecture_family === 'apple_silicon' ? '#B33A22' : '#423F38'),
+        hue: hw.architecture_family === 'cheri' ? 'var(--hue-cheri)' : (hw.architecture_family === 'apple_silicon' ? 'var(--hue-xnu)' : 'var(--ink-secondary)'),
         tier: hw.coupling_tier,
         coreAlpha: 0.45,
         scent: (hw.registers_and_instructions || []).slice(0, 3),
@@ -78,7 +78,7 @@ export function renderAlphabetLexiconView(container, graph, state, callbacks) {
         sortKey: ec.name.toUpperCase(),
         year: '—',
         lineageLabel: getCategoryShort(ec.category),
-        hue: '#A52525',
+        hue: 'var(--status-sat)',
         tier: null,
         scent: (ec.historical_exemplar_cves || []).slice(0, 3),
         summary: ec.description,
@@ -107,7 +107,7 @@ export function renderAlphabetLexiconView(container, graph, state, callbacks) {
         sortKey: th.theorem.toUpperCase(),
         year: '2026',
         lineageLabel: th.module || engLbl,
-        hue: '#1A6945',
+        hue: 'var(--status-unsat)',
         tier: 'formal_proof',
         coreAlpha: 0.55,
         scent: [engLbl, th.status || 'VERIFIED', ...(th.related_lineages || []).slice(0, 2)],
@@ -163,7 +163,7 @@ export function renderAlphabetLexiconView(container, graph, state, callbacks) {
 
     const evidenceHtml = e.kindCode === 'node'
       ? `<div>${renderIsotypeStrip(e.tier === 'hardware_capability' ? 'cap_tag' : 'silicon', e.hwCount, { maxIcons: 4, size: 10, color: e.hue, emptyLabel: 'SW' })}</div>
-         <div style="margin-top:2px;">${renderIsotypeStrip('source', e.srcCount, { maxIcons: 4, size: 10, color: '#423F38' })}</div>`
+         <div style="margin-top:2px;">${renderIsotypeStrip('source', e.srcCount, { maxIcons: 4, size: 10, color: 'var(--ink-secondary)' })}</div>`
       : `<span class="mono" style="font-size:10px;color:var(--ink-muted);">${escapeHtml(e.kindCode === 'hardware' ? `${e.hwCount} regs/inst` : e.kind)}</span>`;
 
     return `

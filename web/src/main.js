@@ -18,6 +18,13 @@ import {
 } from './visuals/semiotics.js';
 import { EXHIBITION_ESSAYS, resolveEssayNodes } from './visuals/essays.js';
 import { renderIsotypeIcon, escapeHtml, escapeAttr } from './visuals/isotype.js';
+import {
+  DEFAULT_THEME,
+  parseThemeFromHash,
+  resolveInitialTheme,
+  applyThemeToDocument,
+  persistTheme,
+} from './visuals/theme.js';
 import { renderTimeDagView } from './views/time_dag.js';
 import { renderLocationStackView } from './views/location_stack.js';
 import { renderCategoryMatrixView } from './views/category_matrix.js';
@@ -61,6 +68,7 @@ const state = {
   searchOpen: false,
   searchQuery: '',
   proofPopoverPinned: false,
+  theme: DEFAULT_THEME,
   filters: {
     lineages: new Set(),
     tiers: new Set(),
@@ -98,6 +106,46 @@ function cacheDom() {
   els.btnEssays = document.getElementById('btn-essays');
   els.btnLab = document.getElementById('btn-lab');
   els.btnSearch = document.getElementById('btn-search');
+  els.btnTheme = document.getElementById('btn-theme');
+  els.themeToggleIcon = document.getElementById('theme-toggle-icon');
+  els.themeToggleLabel = document.getElementById('theme-toggle-label');
+}
+
+function renderThemeToggle() {
+  if (!els.btnTheme) return;
+  const isDark = state.theme === 'dark';
+  if (els.themeToggleIcon) {
+    els.themeToggleIcon.innerHTML = renderIsotypeIcon(isDark ? 'moon' : 'sun', {
+      size: 12,
+      color: 'currentColor',
+    });
+  }
+  if (els.themeToggleLabel) {
+    els.themeToggleLabel.textContent = isDark ? 'Dark' : 'Light';
+  }
+  els.btnTheme.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+  els.btnTheme.setAttribute(
+    'aria-label',
+    isDark
+      ? 'Dark mode active — switch to light archival paper mode'
+      : 'Light mode active — switch to dark archival obsidian mode'
+  );
+  els.btnTheme.setAttribute(
+    'title',
+    isDark ? 'Switch to Light Paper mode (Key T)' : 'Switch to Dark Obsidian mode (Key T)'
+  );
+}
+
+function setTheme(nextTheme, { persist = true } = {}) {
+  state.theme = applyThemeToDocument(nextTheme);
+  if (persist) {
+    try {
+      persistTheme(state.theme, window.localStorage);
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }
+  renderThemeToggle();
 }
 
 function renderMastheadTelemetry() {
@@ -173,6 +221,7 @@ function renderMastheadTelemetry() {
 
   els.btnEssays.classList.toggle('is-active', state.essaysOpen);
   els.btnLab.classList.toggle('is-active', state.labOpen);
+  renderThemeToggle();
 }
 
 function renderLatchBar() {
@@ -264,8 +313,11 @@ function renderSemioticBar() {
   const tierPills = HARDWARE_TIERS.map((t) => {
     const selected = f.tiers.has(t.id);
     const dimmed = hasTierFilter && !selected;
-    const hue = selected ? '#FBF9F4' : (t.id === 'hardware_capability' ? '#4A2CC4' : '#141412');
-    const icon = renderTierBadgeSvg(t.id, { size: 12, hue, coreAlpha: selected ? 0.55 : 0.25 });
+    const hue = selected
+      ? 'var(--paper-surface)'
+      : (t.id === 'hardware_capability' ? 'var(--hue-cheri)' : 'var(--ink-primary)');
+    const surface = selected ? 'var(--ink-primary)' : 'var(--paper-surface)';
+    const icon = renderTierBadgeSvg(t.id, { size: 12, hue, surface, coreAlpha: selected ? 0.55 : 0.25 });
     return `
       <button type="button" class="tier-pill${selected ? ' is-selected' : ''}${dimmed ? ' is-dimmed' : ''}" data-filter-tier="${t.id}" title="${escapeAttr(t.label)} (${t.symbolLabel}): ${escapeAttr(t.description)}">
         ${icon}
@@ -286,7 +338,7 @@ function renderSemioticBar() {
     </div>
     <span class="semiotic-divider" aria-hidden="true"></span>
     <div class="semiotic-section">
-      <button type="button" class="ctrl-chip${f.archFamily === 'cheri' ? ' is-active' : ''}" data-filter-arch="cheri" style="padding:1.5px 6px;font-size:10px;${f.archFamily === 'cheri' ? 'background:var(--hue-cheri);border-color:var(--hue-cheri);color:#FFF;' : 'border-color:var(--hue-cheri);color:var(--hue-cheri);'}">CHERI</button>
+      <button type="button" class="ctrl-chip${f.archFamily === 'cheri' ? ' is-active' : ''}" data-filter-arch="cheri" style="padding:1.5px 6px;font-size:10px;${f.archFamily === 'cheri' ? 'background:var(--hue-cheri);border-color:var(--hue-cheri);color:var(--hue-cheri-on-fill);' : 'border-color:var(--hue-cheri);color:var(--hue-cheri);'}">CHERI</button>
       <button type="button" class="ctrl-chip${f.archFamily === 'apple_silicon' ? ' is-active' : ''}" data-filter-arch="apple_silicon" style="padding:1.5px 6px;font-size:10px;">Apple Si</button>
       <button type="button" class="ctrl-chip${f.leavesOnly ? ' is-active' : ''}" data-filter-leaves style="padding:1.5px 6px;font-size:10px;">2026 Leaves</button>
       ${hasAnyFilter ? '<button type="button" class="ctrl-chip" data-filter-reset style="padding:1.5px 6px;font-size:10px;">Reset</button>' : ''}
@@ -300,7 +352,7 @@ function renderSemiLatticeRibbon() {
     els.semiLatticeRibbon.classList.add('is-idle');
     els.semiLatticeRibbon.innerHTML = `
       <span class="mono" style="font-size:10px;letter-spacing:0.06em;">SEMI-LATTICE CONTEXT:</span>
-      <span>Hover or click any mechanism to illuminate multi-domain categories, hardware ISA dependencies, evolutionary ancestors, and cross-OS pollination links. Press <kbd class="kbd-hint">/</kbd> to search, <kbd class="kbd-hint">1</kbd>–<kbd class="kbd-hint">5</kbd> for LATCH axes, <kbd class="kbd-hint">L</kbd> for live Z3 Hardening Lab.</span>
+      <span>Hover or click any mechanism to illuminate multi-domain categories, hardware ISA dependencies, evolutionary ancestors, and cross-OS pollination links. Press <kbd class="kbd-hint">/</kbd> to search, <kbd class="kbd-hint">1</kbd>–<kbd class="kbd-hint">5</kbd> for LATCH axes, <kbd class="kbd-hint">L</kbd> for live Z3 Hardening Lab, <kbd class="kbd-hint">T</kbd> for theme.</span>
     `;
     return;
   }
@@ -811,6 +863,10 @@ function bindStaticListeners() {
 
   els.btnSearch.addEventListener('click', openSearch);
 
+  els.btnTheme?.addEventListener('click', () => {
+    setTheme(state.theme === 'dark' ? 'light' : 'dark', { persist: true });
+  });
+
   els.essaysPanel.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-close-essays]')) {
       state.essaysOpen = false;
@@ -874,7 +930,7 @@ function bindStaticListeners() {
     }
   });
 
-  // Global keyboard shortcuts (1–5 LATCH, /, Esc, C, F, E, L, +/-/0)
+  // Global keyboard shortcuts (1–5 LATCH, /, Esc, C, F, E, L, T, +/-/0)
   document.addEventListener('keydown', (ev) => {
     const tag = (ev.target?.tagName || '').toLowerCase();
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
@@ -890,7 +946,7 @@ function bindStaticListeners() {
       return;
     }
 
-    if (isTyping) return;
+    if (isTyping || ev.metaKey || ev.ctrlKey || ev.altKey) return;
 
     if (ev.key === '/') {
       ev.preventDefault();
@@ -920,6 +976,8 @@ function bindStaticListeners() {
       state.labOpen = !state.labOpen;
       renderMastheadTelemetry();
       renderLab();
+    } else if (ev.key === 't' || ev.key === 'T') {
+      setTheme(state.theme === 'dark' ? 'light' : 'dark', { persist: true });
     } else if ((ev.key === '+' || ev.key === '=') && state.view === 'time') {
       setZoom(state.zoom + 0.2);
     } else if (ev.key === '-' && state.view === 'time') {
@@ -982,10 +1040,19 @@ function applyHashParams() {
   if (params.get('cheri') === '1') state.filters.archFamily = 'cheri';
   if (params.get('leaves') === '1') state.filters.leavesOnly = true;
   if (params.get('proof_tooltip') === '1') state.proofPopoverPinned = true;
+  const themeParam = parseThemeFromHash(window.location.hash);
+  if (themeParam) setTheme(themeParam, { persist: false });
 }
 
 async function init() {
   cacheDom();
+  let storage = null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = null;
+  }
+  setTheme(resolveInitialTheme({ hash: window.location.hash, storage }), { persist: false });
   bindStaticListeners();
 
   try {

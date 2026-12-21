@@ -109,7 +109,7 @@
   color: var(--ink-primary);
   z-index: 65;
   text-align: left;
-  box-shadow: 0 2px 0 rgba(20, 20, 18, 0.14);
+  box-shadow: var(--popover-shadow);
 }
 
 .proof-seal-wrap:hover .proof-popover,
@@ -251,7 +251,17 @@
 .chrome-btn-cheri.is-active {
   background: var(--hue-cheri);
   border-color: var(--hue-cheri);
-  color: #FFFFFF;
+  color: var(--hue-cheri-on-fill);
+}
+
+.theme-toggle-btn {
+  gap: 5px;
+}
+
+.theme-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
 .kbd-hint {
@@ -1049,7 +1059,13 @@
   max-width: 190px;
   border: 0.75px solid var(--rule-accent);
   background: var(--paper-surface);
+  color: var(--ink-primary);
   border-radius: var(--radius-micro);
+}
+
+.z3-preset-select option {
+  background: var(--paper-surface);
+  color: var(--ink-primary);
 }
 
 .z3-lab-grid {
@@ -1113,7 +1129,7 @@
 .prim-toggle.is-cheri.is-on {
   background: var(--hue-cheri);
   border-color: var(--hue-cheri);
-  color: #FFFFFF;
+  color: var(--hue-cheri-on-fill);
 }
 
 .prim-toggle-label {
@@ -1231,7 +1247,7 @@
 .search-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(20, 20, 18, 0.35);
+  background: var(--scrim-bg);
   display: flex;
   align-items: flex-start;
   justify-content: center;

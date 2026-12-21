@@ -33,7 +33,7 @@ const STACK_COLUMNS = [
     id: 'linux_pax',
     label: 'Linux PaX/grsec',
     sub: 'Out-of-Tree Catalyst',
-    hue: '#296275',
+    hue: 'var(--hue-linux-pax)',
     match: (n) => isLinuxPaxNode(n),
   },
   {
@@ -120,7 +120,7 @@ export function renderLocationStackView(container, graph, state, callbacks) {
 
       const cards = cellNodes.map((node) => {
         const lineage = getLineage(node.os_lineage);
-        const hue = isLinuxPaxNode(node) ? '#296275' : lineage.hue;
+        const hue = isLinuxPaxNode(node) ? 'var(--hue-linux-pax)' : lineage.hue;
         const m = glyphMetrics(node);
         const isSelected = state.selectedNodeId === node.id;
         const dimmed = essaySet && !essaySet.has(node.id);
@@ -163,7 +163,7 @@ export function renderLocationStackView(container, graph, state, callbacks) {
           </p>
         </div>
         <div class="mono" style="font-size:10.5px;color:var(--ink-muted);white-space:nowrap;">
-          Sparkbar key: Dark = L0–L1 Silicon/GL2 · Mid = L2 Kernel · Light = L3–L4 Syscall/ABI
+          Sparkbar key: Solid = L0–L1 Silicon/GL2 · Mid = L2 Kernel · Soft = L3–L4 Syscall/ABI
         </div>
       </div>
 

@@ -12,8 +12,10 @@ export const OS_LINEAGES = [
     id: 'ancestral_unix_hw',
     label: 'Ancestral Foundations',
     shortLabel: 'Ancestral',
-    hue: '#785A40',
-    softBg: '#ECE5DC',
+    hue: 'var(--hue-ancestral)',
+    softBg: 'var(--hue-ancestral-soft)',
+    darkHue: '#C79E76',
+    lightHue: '#785A40',
     order: 0,
     thesis: 'Hardware rings, capability machines (CAP/Multics), and flat-memory UNIX origins.',
   },
@@ -21,8 +23,10 @@ export const OS_LINEAGES = [
     id: 'xnu_darwin',
     label: 'XNU / Darwin / Apple Silicon',
     shortLabel: 'XNU / Darwin',
-    hue: '#B33A22',
-    softBg: '#F5E1DC',
+    hue: 'var(--hue-xnu)',
+    softBg: 'var(--hue-xnu-soft)',
+    darkHue: '#E86B50',
+    lightHue: '#B33A22',
     order: 1,
     thesis: 'Vertical silicon-to-OS co-design pushing the TCB below the kernel (KTRR → PPL → GL2 SPTM → MIE/Exclaves).',
   },
@@ -30,8 +34,10 @@ export const OS_LINEAGES = [
     id: 'linux',
     label: 'Linux (PaX / KSPP / Rust)',
     shortLabel: 'Linux',
-    hue: '#1B4965',
-    softBg: '#DCE7EE',
+    hue: 'var(--hue-linux)',
+    softBg: 'var(--hue-linux-soft)',
+    darkHue: '#5BA3CC',
+    lightHue: '#1B4965',
     order: 2,
     thesis: 'Horizontally federated multi-arch consensus: PaX catalyst → KSPP, LSM/BPF sandboxing, FineIBT/KCFI & Rust-for-Linux.',
   },
@@ -39,8 +45,10 @@ export const OS_LINEAGES = [
     id: 'openbsd',
     label: 'OpenBSD',
     shortLabel: 'OpenBSD',
-    hue: '#99650B',
-    softBg: '#F3EAD7',
+    hue: 'var(--hue-openbsd)',
+    softBg: 'var(--hue-openbsd-soft)',
+    darkHue: '#E0A63A',
+    lightHue: '#99650B',
     order: 3,
     thesis: 'Radical default-on simplicity, W^X, KARL, privilege separation, pledge/unveil, mimmutable & pinsyscalls.',
   },
@@ -48,8 +56,10 @@ export const OS_LINEAGES = [
     id: 'freebsd',
     label: 'FreeBSD',
     shortLabel: 'FreeBSD',
-    hue: '#286349',
-    softBg: '#DCECE4',
+    hue: 'var(--hue-freebsd)',
+    softBg: 'var(--hue-freebsd-soft)',
+    darkHue: '#56B288',
+    lightHue: '#286349',
     order: 4,
     thesis: 'Composable confinement & policy architecture: Jails, MAC Framework (adopted by XNU), and Capsicum object capabilities.',
   },
@@ -57,8 +67,10 @@ export const OS_LINEAGES = [
     id: 'netbsd',
     label: 'NetBSD',
     shortLabel: 'NetBSD',
-    hue: '#4C6B5C',
-    softBg: '#E2EAE6',
+    hue: 'var(--hue-netbsd)',
+    softBg: 'var(--hue-netbsd-soft)',
+    darkHue: '#84B39D',
+    lightHue: '#4C6B5C',
     order: 5,
     thesis: 'Portable mainline adoption of Veriexec cryptographic integrity and PaX MPROTECT/ASLR/Segvguard.',
   },
@@ -66,8 +78,10 @@ export const OS_LINEAGES = [
     id: 'cheri',
     label: 'CHERI / CheriBSD / CHERIoT',
     shortLabel: 'CHERI',
-    hue: '#4A2CC4',
-    softBg: '#E5E0F8',
+    hue: 'var(--hue-cheri)',
+    softBg: 'var(--hue-cheri-soft)',
+    darkHue: '#9A86FA',
+    lightHue: '#4A2CC4',
     order: 6,
     thesis: '128+1 / 64+1 hardware-tagged capabilities delivering deterministic spatial safety, compartmentalization & revocation.',
   },
@@ -75,8 +89,10 @@ export const OS_LINEAGES = [
     id: 'microkernel_formal',
     label: 'Microkernels & Formal Proofs',
     shortLabel: 'seL4 / Zircon',
-    hue: '#0F6C72',
-    softBg: '#DAECEE',
+    hue: 'var(--hue-microkernel)',
+    softBg: 'var(--hue-microkernel-soft)',
+    darkHue: '#47B8BE',
+    lightHue: '#0F6C72',
     order: 7,
     thesis: 'Machine-checked Isabelle/HOL proofs (seL4) and object-capability microkernel architectures (Fuchsia/Zircon).',
   },
@@ -84,8 +100,10 @@ export const OS_LINEAGES = [
     id: 'windows_nt',
     label: 'Windows NT / VBS',
     shortLabel: 'Windows VBS',
-    hue: '#6A497A',
-    softBg: '#EAE2EF',
+    hue: 'var(--hue-windows)',
+    softBg: 'var(--hue-windows-soft)',
+    darkHue: '#B78FD0',
+    lightHue: '#6A497A',
     order: 8,
     thesis: 'Hypervisor-isolated VTL1 Secure Kernel (VBS / HVCI / KMCI) — architectural cousin to Apple GL2 SPTM.',
   },
@@ -216,19 +234,19 @@ export const Z3_STATUS_META = {
     cssClass: 'status-unsat',
     badge: '■ UNSAT',
     short: 'UNSAT (Mitigated)',
-    color: '#1A6945',
+    color: 'var(--status-unsat)',
   },
   PROBABILISTIC_BOUNDED: {
     cssClass: 'status-prob',
     badge: '◐ PROB',
     short: 'Probabilistic',
-    color: '#9E5E0B',
+    color: 'var(--status-prob)',
   },
   SAT_RESIDUAL_ATTACK: {
     cssClass: 'status-sat',
     badge: '▲ SAT',
     short: 'SAT (Attack Witness)',
-    color: '#A52525',
+    color: 'var(--status-sat)',
   },
 };
 
@@ -237,8 +255,8 @@ export function getLineage(id) {
     id,
     label: id,
     shortLabel: id,
-    hue: '#55524B',
-    softBg: '#ECE8DF',
+    hue: 'var(--ink-secondary)',
+    softBg: 'var(--paper-band)',
     order: 99,
     thesis: '',
   };
@@ -275,13 +293,14 @@ export function renderTierGlyphSvg(tierId, {
   cx = 0,
   cy = 0,
   r = 7.5,
-  hue = '#141412',
+  hue = 'var(--ink-primary)',
+  surface = 'var(--paper-surface)',
   coreAlpha = 0.25,
   isLeaf = false,
   isSelected = false,
 } = {}) {
   const strokeW = isSelected ? 2.1 : 1.45;
-  const fillSoft = hexToRgba(hue, coreAlpha);
+  const alphaStr = Number(coreAlpha).toFixed(2);
   const parts = [];
 
   // Optional 2026 Leaf subtle museum terminal halo
@@ -295,8 +314,8 @@ export function renderTierGlyphSvg(tierId, {
     case 'software_only': {
       // Open Circle
       parts.push(
-        `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" fill="#FBF9F4" stroke="${hue}" stroke-width="${strokeW}" />`,
-        `<circle cx="${cx}" cy="${cy}" r="${(r * 0.56).toFixed(2)}" fill="${fillSoft}" stroke="none" />`
+        `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" fill="${surface}" stroke="${hue}" stroke-width="${strokeW}" />`,
+        `<circle cx="${cx}" cy="${cy}" r="${(r * 0.56).toFixed(2)}" fill="${hue}" fill-opacity="${alphaStr}" stroke="none" />`
       );
       break;
     }
@@ -310,8 +329,8 @@ export function renderTierGlyphSvg(tierId, {
         `${(cx - w).toFixed(2)},${(cy + h * 0.78).toFixed(2)}`,
       ].join(' ');
       parts.push(
-        `<polygon points="${pts}" fill="#FBF9F4" stroke="${hue}" stroke-width="${strokeW}" stroke-linejoin="miter" />`,
-        `<polygon points="${cx},${(cy - h * 0.5).toFixed(2)} ${(cx + w * 0.58).toFixed(2)},${(cy + h * 0.52).toFixed(2)} ${(cx - w * 0.58).toFixed(2)},${(cy + h * 0.52).toFixed(2)}" fill="${fillSoft}" />`
+        `<polygon points="${pts}" fill="${surface}" stroke="${hue}" stroke-width="${strokeW}" stroke-linejoin="miter" />`,
+        `<polygon points="${cx},${(cy - h * 0.5).toFixed(2)} ${(cx + w * 0.58).toFixed(2)},${(cy + h * 0.52).toFixed(2)} ${(cx - w * 0.58).toFixed(2)},${(cy + h * 0.52).toFixed(2)}" fill="${hue}" fill-opacity="${alphaStr}" />`
       );
       break;
     }
@@ -320,8 +339,8 @@ export function renderTierGlyphSvg(tierId, {
       const outer = hexPoints(cx, cy, r * 1.12);
       const inner = hexPoints(cx, cy, r * 0.62);
       parts.push(
-        `<polygon points="${outer}" fill="#FBF9F4" stroke="${hue}" stroke-width="${strokeW}" />`,
-        `<polygon points="${inner}" fill="${fillSoft}" stroke="${hue}" stroke-width="0.95" />`
+        `<polygon points="${outer}" fill="${surface}" stroke="${hue}" stroke-width="${strokeW}" />`,
+        `<polygon points="${inner}" fill="${hue}" fill-opacity="${alphaStr}" stroke="${hue}" stroke-width="0.95" />`
       );
       break;
     }
@@ -335,9 +354,9 @@ export function renderTierGlyphSvg(tierId, {
       const pipX = (cx + o * 0.66).toFixed(2);
       const pipY = (cy - o * 0.96).toFixed(2);
       parts.push(
-        `<polygon points="${outer}" fill="#FBF9F4" stroke="${hue}" stroke-width="${strokeW}" />`,
-        `<polygon points="${inner}" fill="${fillSoft}" stroke="${hue}" stroke-width="0.95" />`,
-        `<rect x="${pipX}" y="${pipY}" width="${pipSize.toFixed(2)}" height="${pipSize.toFixed(2)}" fill="${hue}" stroke="#FBF9F4" stroke-width="0.7" />`
+        `<polygon points="${outer}" fill="${surface}" stroke="${hue}" stroke-width="${strokeW}" />`,
+        `<polygon points="${inner}" fill="${hue}" fill-opacity="${alphaStr}" stroke="${hue}" stroke-width="0.95" />`,
+        `<rect x="${pipX}" y="${pipY}" width="${pipSize.toFixed(2)}" height="${pipSize.toFixed(2)}" fill="${hue}" stroke="${surface}" stroke-width="0.7" />`
       );
       break;
     }
@@ -348,14 +367,14 @@ export function renderTierGlyphSvg(tierId, {
       const innerS = s * 0.58;
       const innerHalf = innerS / 2;
       parts.push(
-        `<rect x="${(cx - half).toFixed(2)}" y="${(cy - half).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" fill="#FBF9F4" stroke="${hue}" stroke-width="${strokeW}" />`,
-        `<rect x="${(cx - innerHalf).toFixed(2)}" y="${(cy - innerHalf).toFixed(2)}" width="${innerS.toFixed(2)}" height="${innerS.toFixed(2)}" fill="${fillSoft}" stroke="${hue}" stroke-width="0.85" />`
+        `<rect x="${(cx - half).toFixed(2)}" y="${(cy - half).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" fill="${surface}" stroke="${hue}" stroke-width="${strokeW}" />`,
+        `<rect x="${(cx - innerHalf).toFixed(2)}" y="${(cy - innerHalf).toFixed(2)}" width="${innerS.toFixed(2)}" height="${innerS.toFixed(2)}" fill="${hue}" fill-opacity="${alphaStr}" stroke="${hue}" stroke-width="0.85" />`
       );
       break;
     }
     default: {
       parts.push(
-        `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" fill="${fillSoft}" stroke="${hue}" stroke-width="${strokeW}" />`
+        `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" fill="${hue}" fill-opacity="${alphaStr}" stroke="${hue}" stroke-width="${strokeW}" />`
       );
     }
   }
@@ -366,10 +385,15 @@ export function renderTierGlyphSvg(tierId, {
 /**
  * Standalone inline SVG badge for HTML headers, legend pills, cards & tables.
  */
-export function renderTierBadgeSvg(tierId, { size = 16, hue = '#141412', coreAlpha = 0.25 } = {}) {
+export function renderTierBadgeSvg(tierId, {
+  size = 16,
+  hue = 'var(--ink-primary)',
+  surface = 'var(--paper-surface)',
+  coreAlpha = 0.25,
+} = {}) {
   const half = size / 2;
   const r = size * 0.32;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${renderTierGlyphSvg(tierId, { cx: half, cy: half, r, hue, coreAlpha })}</svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${renderTierGlyphSvg(tierId, { cx: half, cy: half, r, hue, surface, coreAlpha })}</svg>`;
 }
 
 function hexPoints(cx, cy, r) {

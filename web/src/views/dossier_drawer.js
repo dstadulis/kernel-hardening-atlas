@@ -54,7 +54,7 @@ export function renderDossierDrawer(container, graph, nodeId, callbacks) {
   container.classList.remove('is-hidden');
   const membership = graph.getSemiLatticeMembership(nodeId);
   const { node, lineage, era, categories, hardwarePrimitives, mitigatedClasses, crossLinkPeers, formalTheorems } = membership;
-  const hue = isLinuxPaxNode(node) ? '#296275' : lineage.hue;
+  const hue = isLinuxPaxNode(node) ? 'var(--hue-linux-pax)' : lineage.hue;
   const tier = getTier(node.hardware_coupling_tier);
   const layer = STACK_LAYER_MAP.get(node.stack_layer);
   const m = glyphMetrics(node);
@@ -79,7 +79,7 @@ export function renderDossierDrawer(container, graph, nodeId, callbacks) {
       </div>
       <div class="isotype-metric">
         <span class="isotype-metric-label">Maturity Score (${node.maturity_score}/5)</span>
-        ${renderIsotypeStrip('shield', node.maturity_score, { maxIcons: 5, size: 11, color: '#141412' })}
+        ${renderIsotypeStrip('shield', node.maturity_score, { maxIcons: 5, size: 11, color: 'var(--ink-primary)' })}
       </div>
       <div class="isotype-metric">
         <span class="isotype-metric-label">Hardware Primitives</span>
@@ -87,7 +87,7 @@ export function renderDossierDrawer(container, graph, nodeId, callbacks) {
       </div>
       <div class="isotype-metric">
         <span class="isotype-metric-label">Primary Sources &amp; Claims</span>
-        ${renderIsotypeStrip('source', sources.length, { maxIcons: 5, size: 11, color: '#423F38', unitLabel: `srcs · ${claims.length} claims` })}
+        ${renderIsotypeStrip('source', sources.length, { maxIcons: 5, size: 11, color: 'var(--ink-secondary)', unitLabel: `srcs · ${claims.length} claims` })}
       </div>
     </div>
   `;

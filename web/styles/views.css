@@ -20,11 +20,11 @@
 }
 
 .dag-era-band.is-alt {
-  fill: rgba(20, 20, 18, 0.024);
+  fill: var(--dag-era-alt);
 }
 
 .dag-era-band.is-focused {
-  fill: rgba(74, 44, 196, 0.045);
+  fill: var(--dag-era-focus);
 }
 
 .dag-lane-band {
@@ -33,11 +33,11 @@
 }
 
 .dag-lane-band.is-alt {
-  fill: rgba(20, 20, 18, 0.018);
+  fill: var(--dag-lane-alt);
 }
 
 .dag-lane-band.is-focused {
-  fill: rgba(20, 20, 18, 0.04);
+  fill: var(--dag-lane-focus);
 }
 
 .dag-node-group {

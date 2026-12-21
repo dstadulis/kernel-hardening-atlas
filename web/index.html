@@ -1,11 +1,31 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#161513" id="meta-theme-color" />
   <title>Kernel Hardening Atlas (1965–2026) — Archival Systems Exhibition</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23F6F3EC'/%3E%3Cpolygon points='11,3 19,12 11,21 3,12' fill='none' stroke='%234A2CC4' stroke-width='2'/%3E%3Cpolygon points='11,7 15,12 11,17 7,12' fill='%234A2CC4'/%3E%3Crect x='17' y='3' width='4' height='4' fill='%234A2CC4'/%3E%3C/svg%3E" />
+  <link id="atlas-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23161513'/%3E%3Cpolygon points='11,3 19,12 11,21 3,12' fill='none' stroke='%239A86FA' stroke-width='2'/%3E%3Cpolygon points='11,7 15,12 11,17 7,12' fill='%239A86FA'/%3E%3Crect x='17' y='3' width='4' height='4' fill='%239A86FA'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      var theme = 'dark';
+      try {
+        var hash = (window.location.hash || '').replace(/^#/, '');
+        var fromHash = hash ? new URLSearchParams(hash).get('theme') : null;
+        if (fromHash === 'light' || fromHash === 'dark') {
+          theme = fromHash;
+        } else {
+          var saved = window.localStorage.getItem('kha-atlas-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        }
+      } catch (_e) {}
+      document.documentElement.dataset.theme = theme;
+      var meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#F6F3EC' : '#161513');
+    })();
+  </script>
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/layout.css" />
   <link rel="stylesheet" href="./styles/views.css" />
@@ -42,6 +62,11 @@
         <button type="button" class="chrome-btn" id="btn-search" title="Stuart Card Instant Quick-Search (Key /)">
           <span>Search</span>
           <span class="kbd-hint">/</span>
+        </button>
+        <button type="button" class="chrome-btn theme-toggle-btn" id="btn-theme" aria-pressed="true" aria-label="Dark mode active — switch to light archival paper mode" title="Switch to Light Paper mode (Key T)">
+          <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true"></span>
+          <span id="theme-toggle-label">Dark</span>
+          <span class="kbd-hint">T</span>
         </button>
       </div>
     </header>

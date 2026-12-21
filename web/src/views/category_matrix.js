@@ -172,7 +172,7 @@ function renderDefenseProfileSvg(categoryScores, hue) {
 
   const gridLines = [1, 2, 3, 4, 5].map((tick) => {
     const gx = labelW + (tick / 5) * barMaxW;
-    return `<line x1="${gx.toFixed(1)}" y1="0" x2="${gx.toFixed(1)}" y2="${height - 2}" stroke="#E2DDD1" stroke-width="0.6" />`;
+    return `<line x1="${gx.toFixed(1)}" y1="0" x2="${gx.toFixed(1)}" y2="${height - 2}" stroke="var(--rule-subtle)" stroke-width="0.6" />`;
   }).join('');
 
   const rows = categoryScores.map((cat, idx) => {
@@ -186,11 +186,11 @@ function renderDefenseProfileSvg(categoryScores, hue) {
 
     return `
       <g>
-        <text x="${labelW - 5}" y="${(y + 8.5).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="8.8" fill="${cat.score > 0 ? '#423F38' : '#989286'}">${escapeHtml(cat.shortLabel)}</text>
-        <rect x="${labelW}" y="${(y + 2).toFixed(1)}" width="${barMaxW}" height="6.8" fill="#F0EBE0" />
+        <text x="${labelW - 5}" y="${(y + 8.5).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="8.8" fill="${cat.score > 0 ? 'var(--ink-secondary)' : 'var(--ink-faint)'}">${escapeHtml(cat.shortLabel)}</text>
+        <rect x="${labelW}" y="${(y + 2).toFixed(1)}" width="${barMaxW}" height="6.8" fill="var(--paper-band)" />
         ${barW > 0 ? `<rect x="${labelW}" y="${(y + 2).toFixed(1)}" width="${barW.toFixed(1)}" height="6.8" fill="${hue}" fill-opacity="${isStrongHw ? '0.92' : '0.68'}" />` : ''}
         ${marker}
-        <text x="${(width - 2).toFixed(1)}" y="${(y + 8.5).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="8.2" fill="#6A655A">${cat.count > 0 ? cat.count : '·'}</text>
+        <text x="${(width - 2).toFixed(1)}" y="${(y + 8.5).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="8.2" fill="var(--ink-muted)">${cat.count > 0 ? cat.count : '·'}</text>
       </g>
     `;
   }).join('');
@@ -233,7 +233,7 @@ function renderCumulativeSparklineSvg(points, globalMax, hue) {
   const last = coords[coords.length - 1] || [w - padX, h - padY];
   return `
     <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-      <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="#D4CEC1" stroke-width="0.6" />
+      <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="var(--rule-hairline)" stroke-width="0.6" />
       <polyline points="${poly}" fill="none" stroke="${hue}" stroke-width="1.35" />
       <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.2" fill="${hue}" />
     </svg>

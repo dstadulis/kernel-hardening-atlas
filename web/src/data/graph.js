@@ -337,7 +337,7 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
       {
         id: 'linux_pax',
         label: 'Linux (PaX / grsec)',
-        hue: '#296275',
+        hue: 'var(--hue-linux-pax)',
         thesis: 'Out-of-tree pioneer: ASLR, PAGEEXEC, KERNEXEC, UDEREF, RAP & AUTOSLAB.',
         predicate: (n) => isLinuxPaxNode(n),
       },
@@ -372,7 +372,7 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
       {
         id: 'fuchsia_zircon',
         label: 'Fuchsia / Zircon (Google)',
-        hue: '#1B7A72',
+        hue: 'var(--hue-fuchsia)',
         thesis: 'Object-capability microkernel, CFv2 routing, DFv2 userspace drivers & Starnix.',
         predicate: isFuchsiaNode,
       },
