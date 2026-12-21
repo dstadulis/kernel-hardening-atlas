@@ -64,9 +64,25 @@ kha-atlas show xnu_sptm
 kha-atlas audit
 kha-atlas serve --port 8080
 
+# Preview locally under a GitHub Pages project subpath (https://<owner>.github.io/kernel-hardening-atlas/)
+kha-atlas serve --port 8081 --base-path /kernel-hardening-atlas
+
 # Safely uninstall exact installed files
 make uninstall
 ```
+
+### Hosting on GitHub Pages (`github.io`)
+
+The offline exhibition bundle (`web/dist/`, ~1.8 MB including `corpus.json`,
+`z3_exploit_matrix.json`, `.nojekyll`, and normalized `0644` static file
+permissions) is built and deployed automatically by
+[.github/workflows/pages.yml](.github/workflows/pages.yml) on every push to
+`main` (or via manual `workflow_dispatch`):
+
+1. Push the repository to GitHub (public visibility enables free GitHub Pages).
+2. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**.
+3. The site will publish at `https://<owner>.github.io/kernel-hardening-atlas/`
+   defaulting to Archival Obsidian dark mode with an interactive Light Paper toggle (`T`).
 
 ## Research Dossiers & Formal Documentation
 
