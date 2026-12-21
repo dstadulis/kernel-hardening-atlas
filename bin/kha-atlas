@@ -18,6 +18,8 @@ import sys
 sys.dont_write_bytecode = True
 
 import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
 import errno
 import functools
 import http.server
@@ -29,9 +31,16 @@ import socket
 import stat
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    fcntl = None  # type: ignore[assignment]
 
 APP_NAME = "kha-atlas"
+SERVE_REGISTRY_FILENAME = "serve_instances.json"
+SERVE_REGISTRY_VERSION = 1
 
 
 def _valid_abs_env(env: dict[str, str], key: str) -> Path | None:
@@ -147,14 +156,24 @@ def validate_xdg_runtime_dir(
 
 def ensure_private_dir(target: Path) -> None:
     """Create missing directories with mode 0700 without modifying pre-existing directories."""
-    if target.exists():
-        if not target.is_dir():
-            raise RuntimeError(f"Expected directory at {target}, found non-directory")
+    try:
+        st = os.lstat(target)
+    except FileNotFoundError:
+        st = None
+    if st is not None:
+        if stat.S_ISLNK(st.st_mode):
+            raise OSError(errno.ELOOP, "Refusing symlink directory", str(target))
+        if not stat.S_ISDIR(st.st_mode):
+            raise NotADirectoryError(
+                errno.ENOTDIR, "Expected directory, found non-directory", str(target)
+            )
         return
 
     missing: list[Path] = []
     cur = target
     while not cur.exists():
+        if cur.is_symlink():
+            raise OSError(errno.ELOOP, "Refusing symlink directory", str(cur))
         missing.append(cur)
         parent = cur.parent
         if parent == cur:
@@ -162,8 +181,18 @@ def ensure_private_dir(target: Path) -> None:
         cur = parent
 
     for directory in reversed(missing):
-        os.mkdir(directory, 0o700)
-        os.chmod(directory, 0o700)
+        try:
+            os.mkdir(directory, 0o700)
+        except FileExistsError:
+            st_existing = os.lstat(directory)
+            if stat.S_ISLNK(st_existing.st_mode):
+                raise OSError(errno.ELOOP, "Refusing symlink directory", str(directory)) from None
+            if not stat.S_ISDIR(st_existing.st_mode):
+                raise NotADirectoryError(
+                    errno.ENOTDIR, "Expected directory, found non-directory", str(directory)
+                ) from None
+        else:
+            os.chmod(directory, 0o700)
 
 
 def locate_asset_root(
@@ -440,43 +469,449 @@ def _append_private_file(path: Path, content: str) -> None:
         fh.write(content)
 
 
+def _is_pid_alive(pid: Any) -> bool:
+    """Return True iff pid is a positive integer matching an existing process."""
+    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _format_host_for_url(host: str) -> str:
+    """Format host for an HTTP URL (bracketing IPv6 literals, rendering '' as 0.0.0.0)."""
+    if not host:
+        return "0.0.0.0"
+    try:
+        ip_obj = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    if ip_obj.version == 6:
+        return f"[{host}]"
+    return host
+
+
+def _format_serve_url(host: str, port: int) -> str:
+    """Format an HTTP URL for a served host and port."""
+    return f"http://{_format_host_for_url(host)}:{port}/"
+
+
+def _classify_host(host: str) -> tuple[str, str]:
+    """Classify a bind host into a canonical (kind, value) descriptor for conflict matching."""
+    cleaned = host.strip().lower()
+    if cleaned.startswith("[") and cleaned.endswith("]"):
+        cleaned = cleaned[1:-1]
+    if not cleaned:
+        return ("any_v4", "0.0.0.0")
+    if cleaned in ("localhost", "localhost."):
+        return ("localhost", "localhost")
+    try:
+        ip_obj = ipaddress.ip_address(cleaned)
+    except ValueError:
+        return ("hostname", cleaned)
+    if ip_obj.version == 6 and ip_obj.ipv4_mapped is not None:
+        ip_obj = ip_obj.ipv4_mapped
+    if ip_obj.is_unspecified:
+        return ("any_v4", "0.0.0.0") if ip_obj.version == 4 else ("any_v6", "::")
+    if ip_obj.is_loopback:
+        return ("loopback_v4", str(ip_obj)) if ip_obj.version == 4 else ("loopback_v6", "::1")
+    return ("ip_v4", str(ip_obj)) if ip_obj.version == 4 else ("ip_v6", str(ip_obj))
+
+
+def _hosts_conflict(host_a: str, host_b: str) -> bool:
+    """Return True if two bind hosts on the same port overlap (loopback/wildcard-aware)."""
+    ka, va = _classify_host(host_a)
+    kb, vb = _classify_host(host_b)
+    if (ka, va) == (kb, vb):
+        return True
+    kinds = {ka, kb}
+    if "any_v6" in kinds:
+        return True
+    if "any_v4" in kinds:
+        return kinds <= {"any_v4", "loopback_v4", "ip_v4", "localhost", "hostname"}
+    if ka == "localhost":
+        return (kb == "loopback_v4" and vb == "127.0.0.1") or kb == "loopback_v6"
+    if kb == "localhost":
+        return (ka == "loopback_v4" and va == "127.0.0.1") or ka == "loopback_v6"
+    return False
+
+
+def _is_real_dir(path: Path) -> bool:
+    """Return True iff path exists, is not a symlink, and is a directory."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return (not stat.S_ISLNK(st.st_mode)) and stat.S_ISDIR(st.st_mode)
+
+
+@contextmanager
+def _state_dir_lock(state_dir: Path) -> Iterator[None]:
+    """Best-effort advisory exclusive flock on state_dir (creates no extra files)."""
+    if fcntl is None:
+        yield
+        return
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(state_dir, flags)
+    except OSError:
+        yield
+        return
+    locked = False
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            locked = True
+        except OSError:
+            pass
+        yield
+    finally:
+        if locked:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+
+def _read_private_text_nofollow(path: Path) -> str | None:
+    """Read UTF-8 text from a regular file without following symlinks; return None on error."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError:
+        return None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            os.close(fd)
+            return None
+        fh = os.fdopen(fd, "r", encoding="utf-8")
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        return None
+    try:
+        with fh:
+            return fh.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _ensure_not_symlink_or_nonregular(path: Path) -> None:
+    """Raise OSError if path exists and is a symlink or non-regular file."""
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return
+    if stat.S_ISLNK(st.st_mode):
+        raise OSError(errno.ELOOP, "Refusing to overwrite symlink", str(path))
+    if not stat.S_ISREG(st.st_mode):
+        raise OSError(errno.EISDIR, "Refusing to overwrite non-regular file", str(path))
+
+
+def _write_private_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    """Atomically write JSON to path with mode 0600 via temp file + os.replace, refusing symlinks."""
+    st_parent = os.lstat(path.parent)
+    if stat.S_ISLNK(st_parent.st_mode):
+        raise OSError(errno.ELOOP, "Refusing symlink directory", str(path.parent))
+    if not stat.S_ISDIR(st_parent.st_mode):
+        raise NotADirectoryError(
+            errno.ENOTDIR, "Expected directory, found non-directory", str(path.parent)
+        )
+    _ensure_not_symlink_or_nonregular(path)
+    serialized = json.dumps(payload, indent=2) + "\n"
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    tmp_path = Path(tmp_name)
+    fd_owned_by_fh = False
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
+        else:
+            os.chmod(tmp_path, 0o600)
+        fh = os.fdopen(fd, "w", encoding="utf-8")
+        fd_owned_by_fh = True
+        with fh:
+            fh.write(serialized)
+            fh.flush()
+            os.fsync(fh.fileno())
+        _ensure_not_symlink_or_nonregular(path)
+        os.replace(tmp_path, path)
+    except Exception:
+        if not fd_owned_by_fh:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            tmp_path.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def _normalize_registry_entry(raw: Any) -> dict[str, Any] | None:
+    """Validate and normalize a single serve_instances.json entry."""
+    if not isinstance(raw, dict):
+        return None
+    pid = raw.get("pid")
+    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+        return None
+    port = raw.get("port")
+    if isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65535):
+        return None
+    host = raw.get("host")
+    if not isinstance(host, str) or not host.strip():
+        return None
+    url = raw.get("url")
+    if url is None:
+        url = _format_serve_url(host, port)
+    elif not isinstance(url, str) or not url.strip():
+        return None
+    web_root = raw.get("web_root", "")
+    if not isinstance(web_root, str):
+        return None
+    started_at = raw.get("started_at", "")
+    if not isinstance(started_at, str):
+        return None
+    return {
+        "pid": pid,
+        "host": host,
+        "port": port,
+        "url": url,
+        "web_root": web_root,
+        "started_at": started_at,
+    }
+
+
+def _parse_registry_entries(
+    raw_text: str, *, prune_dead: bool = True
+) -> tuple[list[dict[str, Any]], bool]:
+    """Parse serve_instances.json text, returning (entries, pruned_or_dropped)."""
+    try:
+        data = json.loads(raw_text)
+    except (ValueError, TypeError):
+        return [], False
+
+    if isinstance(data, dict) and isinstance(data.get("instances"), list):
+        raw_items = data["instances"]
+    elif isinstance(data, list):
+        raw_items = data
+    else:
+        return [], False
+
+    entries: list[dict[str, Any]] = []
+    changed = False
+    for item in raw_items:
+        norm = _normalize_registry_entry(item)
+        if norm is None:
+            changed = True
+            continue
+        if prune_dead and not _is_pid_alive(norm["pid"]):
+            changed = True
+            continue
+        entries.append(norm)
+    return entries, changed
+
+
+def load_serve_instances(
+    state_dir: Path, *, prune_dead: bool = True, persist_prune: bool = False
+) -> list[dict[str, Any]]:
+    """Load active kha-atlas serve instances from state_dir/serve_instances.json.
+
+    Never creates state_dir or the registry file if missing, refuses symlinks
+    on both state_dir and the registry file, ignores corrupt JSON gracefully,
+    and optionally persists dead-PID pruning.
+    """
+    if not _is_real_dir(state_dir):
+        return []
+    registry_path = state_dir / SERVE_REGISTRY_FILENAME
+    try:
+        st = os.lstat(registry_path)
+    except OSError:
+        return []
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+        return []
+
+    if persist_prune:
+        with _state_dir_lock(state_dir):
+            if not _is_real_dir(state_dir):
+                return []
+            raw_text = _read_private_text_nofollow(registry_path)
+            if raw_text is None:
+                return []
+            entries, changed = _parse_registry_entries(raw_text, prune_dead=prune_dead)
+            if changed:
+                try:
+                    _write_private_json_atomic(
+                        registry_path,
+                        {"version": SERVE_REGISTRY_VERSION, "instances": entries},
+                    )
+                except OSError:
+                    pass
+            return entries
+
+    raw_text = _read_private_text_nofollow(registry_path)
+    if raw_text is None:
+        return []
+    entries, _ = _parse_registry_entries(raw_text, prune_dead=prune_dead)
+    return entries
+
+
+def register_serve_instance(state_dir: Path, entry: dict[str, Any]) -> None:
+    """Register a live kha-atlas serve instance atomically in state_dir/serve_instances.json."""
+    norm = _normalize_registry_entry(entry)
+    if norm is None:
+        raise ValueError(f"Invalid serve registry entry: {entry!r}")
+
+    ensure_private_dir(state_dir)
+    registry_path = state_dir / SERVE_REGISTRY_FILENAME
+    _ensure_not_symlink_or_nonregular(registry_path)
+
+    with _state_dir_lock(state_dir):
+        _ensure_not_symlink_or_nonregular(registry_path)
+        raw_text = _read_private_text_nofollow(registry_path)
+        existing = _parse_registry_entries(raw_text, prune_dead=True)[0] if raw_text is not None else []
+        filtered = [
+            inst
+            for inst in existing
+            if not (inst["pid"] == norm["pid"] and inst["port"] == norm["port"])
+        ]
+        filtered.append(norm)
+        _write_private_json_atomic(
+            registry_path,
+            {"version": SERVE_REGISTRY_VERSION, "instances": filtered},
+        )
+
+
+def unregister_serve_instance(state_dir: Path, pid: int, port: int) -> None:
+    """Remove only this instance's (pid, port) entry from serve_instances.json."""
+    if not _is_real_dir(state_dir):
+        return
+    registry_path = state_dir / SERVE_REGISTRY_FILENAME
+    try:
+        st = os.lstat(registry_path)
+    except OSError:
+        return
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+        return
+
+    with _state_dir_lock(state_dir):
+        if not _is_real_dir(state_dir):
+            return
+        raw_text = _read_private_text_nofollow(registry_path)
+        if raw_text is None:
+            return
+        existing, _ = _parse_registry_entries(raw_text, prune_dead=True)
+        remaining = [
+            inst for inst in existing if not (inst["pid"] == pid and inst["port"] == port)
+        ]
+        _write_private_json_atomic(
+            registry_path,
+            {"version": SERVE_REGISTRY_VERSION, "instances": remaining},
+        )
+
+
+def _resolve_state_dir_optional(env: dict[str, str] | None = None) -> Path | None:
+    """Resolve XDG state_dir without creating directories, returning None if HOME is unavailable."""
+    try:
+        xdg = resolve_xdg_dirs(env)
+        return Path(xdg["state_dir"])
+    except ValueError:
+        e = dict(os.environ) if env is None else env
+        state_base = _valid_abs_env(e, "XDG_STATE_HOME")
+        return (state_base / APP_NAME) if state_base is not None else None
+
+
+def _format_port_conflict_messages(
+    requested_host: str,
+    requested_port: int,
+    live_instances: list[dict[str, Any]],
+) -> list[str]:
+    """Build actionable stderr diagnostic lines for EADDRINUSE / active-instance conflicts."""
+    requested_url = _format_serve_url(requested_host, requested_port)
+    matching = [
+        inst
+        for inst in live_instances
+        if inst["port"] == requested_port and _hosts_conflict(requested_host, inst["host"])
+    ]
+    if matching:
+        matching_sorted = sorted(matching, key=lambda x: (x["port"], x["host"], x["pid"]))
+        if len(matching_sorted) == 1:
+            inst = matching_sorted[0]
+            return [
+                f"ERROR: Kernel Hardening Atlas is already running at {inst['url']} "
+                f"(pid {inst['pid']}). Open {inst['url']} or start a separate instance "
+                "with --port <port> (or --port 0)."
+            ]
+        joined = ", ".join(f"{inst['url']} (pid {inst['pid']})" for inst in matching_sorted)
+        return [
+            f"ERROR: Kernel Hardening Atlas is already running at {joined}. "
+            "Open one of the hosted URLs above or start a separate instance "
+            "with --port <port> (or --port 0)."
+        ]
+
+    lines = [
+        f"ERROR: cannot bind {requested_url}: address already in use by another service. "
+        "Start on another port with --port <port> (or --port 0 for an automatic free port)."
+    ]
+    if live_instances:
+        others_sorted = sorted(live_instances, key=lambda x: (x["port"], x["host"], x["pid"]))
+        joined = ", ".join(f"{inst['url']} (pid {inst['pid']})" for inst in others_sorted)
+        lines.append(f"INFO: Kernel Hardening Atlas is already hosted at {joined}.")
+    return lines
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     if not (0 <= args.port <= 65535):
         raise ValueError(f"Port must be between 0 and 65535, got {args.port}")
 
-    asset_root = locate_asset_root(args.data_dir)
     if args.web_dir is not None:
         web_root = args.web_dir
         if not (web_root / "index.html").is_file():
             print(f"ERROR: index.html not found in --web-dir {web_root}", file=sys.stderr)
             return 1
-    elif (asset_root / "web" / "dist" / "index.html").is_file():
-        web_root = asset_root / "web" / "dist"
-    elif (asset_root / "web" / "index.html").is_file():
-        web_root = asset_root / "web"
-        if not (web_root / "data" / "corpus.json").is_file():
+    else:
+        asset_root = locate_asset_root(args.data_dir)
+        if (asset_root / "web" / "dist" / "index.html").is_file():
+            web_root = asset_root / "web" / "dist"
+        elif (asset_root / "web" / "index.html").is_file():
+            web_root = asset_root / "web"
+            if not (web_root / "data" / "corpus.json").is_file():
+                print(
+                    f"WARNING: serving unbuilt {web_root} without bundled data/corpus.json; "
+                    "run `make verify-web` to build web/dist",
+                    file=sys.stderr,
+                )
+        else:
             print(
-                f"WARNING: serving unbuilt {web_root} without bundled data/corpus.json; "
-                "run `make verify-web` to build web/dist",
+                f"ERROR: built web directory not found under {asset_root / 'web'} "
+                "(run `make verify-web` and re-run `make install`, or pass --web-dir)",
                 file=sys.stderr,
             )
-    else:
-        print(
-            f"ERROR: built web directory not found under {asset_root / 'web'} "
-            "(run `make verify-web` and re-run `make install`, or pass --web-dir)",
-            file=sys.stderr,
-        )
-        return 1
+            return 1
 
     addr_family = socket.AF_INET
-    host_display = args.host
     try:
         ip_obj = ipaddress.ip_address(args.host)
     except ValueError:
         ip_obj = None
     if ip_obj is not None and ip_obj.version == 6:
         addr_family = socket.AF_INET6
-        host_display = f"[{args.host}]"
+
+    recorded_host = args.host if args.host else "0.0.0.0"
+    requested_url = _format_serve_url(recorded_host, args.port)
 
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(web_root))
 
@@ -488,19 +923,45 @@ def cmd_serve(args: argparse.Namespace) -> int:
     try:
         httpd = ReusableThreadingHTTPServer((args.host, args.port), handler)
     except OSError as exc:
-        hint = (
-            f" (port {args.port} is already in use; retry with --port <port> "
-            "or --port 0 for an automatic free port)"
-            if exc.errno == errno.EADDRINUSE
-            else ""
-        )
-        print(
-            f"ERROR: cannot bind http://{host_display}:{args.port}/: {exc}{hint}",
-            file=sys.stderr,
-        )
+        if exc.errno == errno.EADDRINUSE:
+            state_dir_opt = _resolve_state_dir_optional()
+            live_instances = (
+                load_serve_instances(state_dir_opt, prune_dead=True, persist_prune=True)
+                if state_dir_opt is not None
+                else []
+            )
+            for line in _format_port_conflict_messages(recorded_host, args.port, live_instances):
+                print(line, file=sys.stderr)
+        else:
+            print(f"ERROR: cannot bind {requested_url}: {exc}", file=sys.stderr)
         return 1
 
     with httpd:
+        actual_port = int(httpd.server_address[1])
+        my_pid = os.getpid()
+
+        # Guard against BSD/macOS SO_REUSEADDR permitting wildcard + specific IP co-bind
+        # on an explicitly requested port already owned by a live kha-atlas serve instance.
+        if args.port != 0:
+            state_dir_opt = _resolve_state_dir_optional()
+            if state_dir_opt is not None:
+                live_instances = load_serve_instances(
+                    state_dir_opt, prune_dead=True, persist_prune=True
+                )
+                conflicting = [
+                    inst
+                    for inst in live_instances
+                    if inst["pid"] != my_pid
+                    and inst["port"] == actual_port
+                    and _hosts_conflict(recorded_host, inst["host"])
+                ]
+                if conflicting:
+                    for line in _format_port_conflict_messages(
+                        recorded_host, actual_port, conflicting
+                    ):
+                        print(line, file=sys.stderr)
+                    return 1
+
         xdg = resolve_xdg_dirs()
         state_dir = Path(xdg["state_dir"])
         ensure_private_dir(state_dir)
@@ -510,8 +971,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
             print(rt_warn, file=sys.stderr)
         assert rt_dir is not None
         pid_file = rt_dir / "serve.pid"
-        pid_text = f"{os.getpid()}\n"
+        pid_text = f"{my_pid}\n"
         pid_written = False
+        registered = False
 
         def _handle_sig(_signum: int, _frame: Any) -> None:
             raise KeyboardInterrupt
@@ -521,11 +983,19 @@ def cmd_serve(args: argparse.Namespace) -> int:
             _write_private_file(pid_file, pid_text)
             pid_written = True
 
-            actual_port = httpd.server_address[1]
-            log_line = (
-                f"Serving Kernel Hardening Atlas ({web_root}) on "
-                f"http://{host_display}:{actual_port}/\n"
-            )
+            serve_url = _format_serve_url(recorded_host, actual_port)
+            entry = {
+                "pid": my_pid,
+                "host": recorded_host,
+                "port": actual_port,
+                "url": serve_url,
+                "web_root": str(web_root),
+                "started_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }
+            register_serve_instance(state_dir, entry)
+            registered = True
+
+            log_line = f"Serving Kernel Hardening Atlas ({web_root}) on {serve_url}\n"
             _append_private_file(state_dir / "serve.log", log_line)
             print(log_line.strip(), flush=True)
 
@@ -534,11 +1004,15 @@ def cmd_serve(args: argparse.Namespace) -> int:
             pass
         finally:
             signal.signal(signal.SIGTERM, prev_sigterm)
+            if registered:
+                try:
+                    unregister_serve_instance(state_dir, my_pid, actual_port)
+                except OSError:
+                    pass
             if pid_written:
                 try:
-                    if not pid_file.is_symlink() and pid_file.is_file():
-                        if pid_file.read_text(encoding="utf-8") == pid_text:
-                            pid_file.unlink()
+                    if _read_private_text_nofollow(pid_file) == pid_text:
+                        pid_file.unlink()
                 except OSError:
                     pass
             if rt_fallback:
