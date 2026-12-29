@@ -4,6 +4,59 @@ All notable changes to Kernel Hardening Atlas are documented in this file.
 
 The format follows Keep a Changelog and Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- First-class greenfield `os_lineage: "xous"` across
+  `schemas/knowledge_graph.schema.json`, `pipeline/schema_check.py`,
+  `CorpusTypes.lean`, `verify_corpus.ml`, and the web exhibition — explicitly
+  separating greenfield pure-Rust Xous (zero `seL4`/L4/LK/C ancestry) from
+  `microkernel_formal`.
+- Clean-Room Research Dossier (`docs/research/xous_hardening.md`) and dedicated
+  knowledge-graph shard (`data/shards/xous_microkernel.json`) for the **Xous**
+  pure-Rust microkernel OS (`betrusted-io/xous-core`, Precursor FPGA, and
+  **Baochip-1x** 22nm IRIS-inspectable ASIC): 5 new 2026 leaves
+  (`xous_sv32_lending_ipc`, `xous_pure_rust_std`, `xous_sid_names_confinement`,
+  `xous_secboot_pddb`, `xous_baochip_1x_silicon`), 2 RISC-V hardware primitives
+  (`hw_precursor_vexriscv_fpga`, `hw_baochip_1x_soc`), 4 acyclic edges, 7
+  cross-lineage links contrasting Xous against CHERIoT, seL4/KataOS,
+  Rust-for-Linux, Fuchsia/Zircon, OpenTitan, and Apple SPTM, 11 corroborated
+  claims (including explicit greenfield provenance), and 13 primary sources
+  (bringing the merged corpus to 131 nodes, 76 leaves, 144 edges, 86
+  cross-links, 243 claims, 185 sources, and 37 hardware primitives across 10
+  top-level OS lineages).
+- Full 4-engine formal verification coverage for Xous & greenfield lineage
+  provenance:
+  - **Lean 4** (`formal/lean/KernelHardening/Xous_IPC.lean` &
+    `CorpusInvariants.lean`): 9 zero-`sorry` Sv32 IPC / `xous-names` theorems
+    plus inductive transitive-closure provenance proofs
+    (`reachable_closed_in_greenfield_lineage`, `greenfield_no_external_ancestor`,
+    `live_corpus_xous_greenfield_disjoint`, `live_corpus_xous_not_sel4_descendant`,
+    and `live_corpus_xous_not_conflated_formal_tier`).
+  - **OCaml LCF HOL** (`formal/hol/security_theorems.ml` & `verify_corpus.ml`):
+    derived closed theorems `xous_exclusive_lending_safety` and
+    `greenfield_lineage_disjointness` + 662 live-corpus certificates (166,413
+    primitive inferences, zero axioms).
+  - **Z3 SMT** (`formal/z3/xous_sv32_lending.smt2`, transitive
+    `xous_greenfield_provenance` UNSAT proof in `verify_corpus_z3.py`,
+    `xous_2026` Explorable Lab preset under `os_lineage: "xous"`, and 7 new
+    `FORMAL_CATALOG` entries bringing cataloged proofs to 33).
+  - **TLA+ TLC** (`formal/tla/Xous_Sv32_IPC.{tla,cfg}`): 25,473 states
+    generated, 4,608 distinct states, 5 invariants, 0 errors/deadlocks.
+- Museum Web Exhibition integration for Xous: WCAG AA-verified `--hue-xous` /
+  `--hue-xous-soft` mineral jade lineage palette, dedicated top-level `Xous`
+  Time DAG swimlane, dedicated `Xous (Greenfield Rust)` Location Stack column,
+  Treemap/Radial Tree sector, 10th Edward Tufte Small Multiple profile &
+  exploit-matrix column, Dossier Drawer Z3 wiring, and **Curatorial Essay VII**.
+
+### Fixed
+
+- Canonicalized under-constrained SAT witness variables in
+  `formal/z3/solve_exploit_matrix.py` after satisfiability confirmation so
+  `make verify-z3` (`--check`) is byte-for-byte deterministic across macOS
+  arm64 and Linux x86_64 CI builds.
+
 ## [1.2.0] - 2026-12-18
 
 ### Added

@@ -7,7 +7,8 @@ structural divergence of operating system kernel hardening across
 pKVM/SLAB_VIRTUAL/gVisor/Android GKI)**, **BSD (OpenBSD/FreeBSD/NetBSD)**,
 **CHERI (Morello/CHERI-RISC-V/CheriBSD/CHERIoT)**, open-silicon Roots of Trust
 (**OpenTitan** & **OCP Caliptra**), and comparative counterfactuals (**seL4 /
-KataOS**, **Windows NT Kernel / VBS / HVCI**, **Fuchsia / Zircon**).
+KataOS**, **Xous Pure-Rust Microkernel / Baochip-1x**, **Windows NT Kernel /
+VBS / HVCI**, **Fuchsia / Zircon**).
 
 ## Architecture Overview
 
@@ -89,6 +90,7 @@ permissions) is built and deployed automatically by
 - [XNU / Darwin / Apple Silicon Hardening (1985–2026)](docs/research/xnu_darwin_hardening.md)
 - [Linux, PaX/grsecurity, KSPP & Rust-for-Linux (1991–2026)](docs/research/linux_hardening.md)
 - [Ancestral Foundations, BSD Family, CHERI & Counterfactuals (1965–2026)](docs/research/bsd_cheri_foundations.md)
+- [Xous Pure-Rust Microkernel & Inspectable Silicon Lineage (2020–2026)](docs/research/xous_hardening.md)
 - [Five-Layer Formal Verification Report (Lean 4, HOL, Z3, TLA+)](docs/formal_verification.md)
 - [Independent Final Verification & FOSS Release Audit Report](docs/audits/final_verification_report.md)
 
