@@ -1,0 +1,768 @@
+{
+  "shard_id": "xous_microkernel",
+  "schema_version": "1.0.0",
+  "eras": [],
+  "hardware_primitives": [
+    {
+      "id": "hw_precursor_vexriscv_fpga",
+      "name": "Betrusted Precursor XC7S50 FPGA + VexRiscv Sv32 SoC",
+      "architecture_family": "riscv",
+      "introduced_year": 2020,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "User-synthesizable Xilinx XC7S50 FPGA hosting a 100 MHz VexRiscv RV32IMAC core with Sv32 two-level 4 KiB MMU (9-bit ASID, RSW bits 8-9), dual avalanche/ring-oscillator TRNG, hardware Key ROM, and DEVBOOT LCD pin.",
+      "registers_and_instructions": [
+        "satp",
+        "sstatus",
+        "stvec",
+        "scause",
+        "sfence.vma",
+        "ecall",
+        "PTE.V/R/W/X/U/RSW[8:9]"
+      ],
+      "description": "Open-source LiteX FPGA System-on-Chip enabling end-users to compile, verify, and flash their own CPU and peripheral RTL from source, providing Sv32 address-space isolation, hardware entropy, and key-ROM lockout for Xous.",
+      "source_ids": [
+        "src_betrusted_soc",
+        "src_riscv_sv32_spec",
+        "src_xous_core_mem"
+      ]
+    },
+    {
+      "id": "hw_baochip_1x_soc",
+      "name": "Baochip-1x 22nm Inspectable Sv32 + BIO SoC",
+      "architecture_family": "riscv",
+      "introduced_year": 2025,
+      "coupling_tier": "custom_silicon_tcb",
+      "isa_contract": "TSMC 22nm (22ULL) dedicated-mask WLCSP SoC combining a 350 MHz VexRiscv RV32IMAC Sv32 MMU core, quad 700 MHz PicoRV32 BIO I/O coprocessors, 2 MiB ECC SRAM, 4 MiB on-die RRAM, hardware crypto/TRNG, active metal shield mesh, glitch sensors, and polished backside for IRIS optical inspection.",
+      "registers_and_instructions": [
+        "satp",
+        "sfence.vma",
+        "PTE.RSW[8:9]",
+        "BIO_FIFO_IRQ",
+        "SCE_TRNG_CRYPTO",
+        "IRIS_WLCSP_DIE"
+      ],
+      "description": "High-assurance mostly-open 22nm primary-OS microcontroller SoC engineered to run Xous natively with on-die RRAM/ECC SRAM, hardware tamper sensors, isolated PicoRV32 bit-banging I/O engines, and non-destructive InfraRed In-Situ (IRIS) backside physical silicon verification.",
+      "source_ids": [
+        "src_baochip_1x_repo",
+        "src_xous_book",
+        "src_riscv_sv32_spec"
+      ]
+    }
+  ],
+  "exploit_classes": [],
+  "nodes": [
+    {
+      "id": "xous_sv32_lending_ipc",
+      "name": "Xous Pure-Rust Microkernel & Sv32 Ownership-Lending IPC",
+      "short_label": "Xous Sv32 Lending IPC",
+      "scent_tags": [
+        "PURE RUST",
+        "SV32 LEND",
+        "NO COPY",
+        "2026 LEAF"
+      ],
+      "os_lineage": "xous",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2020,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "kernel_core_mm",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_ambient_priv_esc"
+      ],
+      "hardware_coupling_tier": "commodity_isa",
+      "hardware_deps": [
+        "hw_precursor_vexriscv_fpga"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 5,
+      "summary": "Pure-Rust RISC-V microkernel enforcing Rust's aliasing-XOR-mutability semantics across hardware process boundaries via zero-copy Sv32 page-table lending (Move, Borrow, MutableBorrow) and static per-frame physical ownership tracking.",
+      "divergence_note": "Contrasts with CHERIoT's custom 64+1 capability ISA and seL4's verified C core by using commodity RV32 Sv32 PTE software bits plus Rust compile-time ownership to prevent cross-process TOCTOU double-fetch races.",
+      "formal_theorem_refs": [
+        "Lean:KernelHardening.Xous_IPC.xous_lend_exclusive_no_alias",
+        "Lean:KernelHardening.Xous_IPC.xous_lend_write_monotonic",
+        "Lean:KernelHardening.Xous_IPC.xous_double_lend_rejected",
+        "Lean:KernelHardening.Xous_IPC.xous_return_restores_exclusive_owner",
+        "Lean:KernelHardening.CorpusInvariants.live_corpus_xous_greenfield_disjoint",
+        "HOL:Security_theorems.xous_exclusive_lending_safety",
+        "HOL:Security_theorems.greenfield_lineage_disjointness",
+        "Z3:xous_sv32_lending.smt2",
+        "Z3:verify_corpus_z3.py:xous_greenfield_provenance",
+        "TLA+:Xous_Sv32_IPC"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "On Borrow or MutableBorrow IPC, lend_page_inner inspects the lender's Sv32 leaf PTE, rejecting calls where VALID (0x001) is clear or S (0x100) is already set (Error::ShareViolation). It atomically strips VALID while setting S ((entry & !VALID) | S), executes sfence.vma via flush_mmu(), switches to dest_space, and maps the physical frame with R|W only when both mutable is requested and the lender PTE had W set (otherwise R). On ReturnMemory, return_page_inner verifies borrower VALID, clears the borrower PTE to 0, calls flush_mmu(), switches back to the lender, asserts S is set, clears S, and restores VALID. On Move, move_page_inner zeroes the sender PTE, flushes the TLB, updates static MEMORY_ALLOCATIONS ownership, and transfers the mapping permanently.",
+        "data_structures_and_invariants": "MemoryMapping { satp: usize } encodes Sv32 mode (bit 31), 9-bit ASID PID (bits 30..22), and 22-bit root PPN (bits 21..0); MMUFlags defines S = 0x100 (RSW[0] Lent) and P = 0x200 (RSW[1] Swap); kernel MemoryManager tracks every 4 KiB physical frame in a flat static slice MEMORY_ALLOCATIONS: &mut [Option<PID>] with zero dynamic kernel slab allocator. Core invariants: (1) lender VALID and borrower VALID are never simultaneously true for a lent frame, (2) borrower write permission never exceeds lender write permission, and (3) an already-lent page (S=1) cannot be re-lent.",
+        "hardware_isa_contract": "RISC-V RV32IMAC Privileged Sv32 two-level page tables (4 KiB pages), satp CSR with 9-bit ASID isolation, RSW bits [9:8] preserved by hardware MMU for OS state, and sfence.vma TLB invalidation on every cross-address-space ownership transition.",
+        "source_code_anchors": [
+          "betrusted-io/xous-core:kernel/src/arch/riscv/mem.rs:lend_page_inner",
+          "betrusted-io/xous-core:kernel/src/arch/riscv/mem.rs:return_page_inner",
+          "betrusted-io/xous-core:kernel/src/arch/riscv/mem.rs:move_page_inner",
+          "betrusted-io/xous-core:kernel/src/mem.rs:MemoryManager",
+          "betrusted-io/xous-core:xous-rs/src/syscall.rs:SysCall"
+        ],
+        "known_bypasses_and_limits": [
+          "Lending granularity is fixed at 4 KiB Sv32 pages and incurs sfence.vma overhead per cross-process transfer, unlike byte-granular CHERIoT capabilities.",
+          "Unsafe RISC-V assembly trap handlers (asm.S) and raw PTE manipulation inside S-mode remain inside the kernel TCB without seL4-style binary functional-correctness proofs."
+        ],
+        "verification_criteria": "Verify that attempting to read or write a lent virtual address in the lender traps immediately with a page fault until ReturnMemory completes, double-lending returns Error::ShareViolation, and MutableBorrow of a read-only page never grants borrower write access."
+      },
+      "claim_ids": [
+        "clm_xous_greenfield_lineage",
+        "clm_xous_ipc_exclusive_lend",
+        "clm_xous_ipc_static_alloc"
+      ],
+      "source_ids": [
+        "src_xous_core_mem",
+        "src_xous_core_syscall",
+        "src_xous_book",
+        "src_xous_core_repo",
+        "src_riscv_sv32_spec"
+      ]
+    },
+    {
+      "id": "xous_pure_rust_std",
+      "name": "Xous Zero-libc Pure-Rust Userspace & Upstream std PAL",
+      "short_label": "Xous Pure-Rust std",
+      "scent_tags": [
+        "ZERO LIBC",
+        "UPSTREAM STD",
+        "RV32IMAC",
+        "2026 LEAF"
+      ],
+      "os_lineage": "xous",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "userspace_abi",
+      "categories": [
+        "spatial_memory",
+        "temporal_uaf",
+        "control_flow"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_spatial_oob",
+        "ec_temporal_uaf",
+        "ec_pointer_forging"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Eliminates C and POSIX libc from the entire userspace OS stack via the upstream rustc riscv32imac-unknown-xous-elf target, routing Rust std threads, synchronization, and allocation directly over Xous IPC and MapMemory syscalls.",
+      "divergence_note": "Unlike Rust-for-Linux (which wraps C kernel subsystems across unsafe FFI boundaries) or Fuchsia (which mixes C++ Zircon with Rust services), Xous removes C runtime and POSIX compatibility layers from its native ABI altogether.",
+      "formal_theorem_refs": [
+        "Lean:KernelHardening.Linux_BSD_Confinement.rust_ownership_disjoint_aliasing_safety"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "The upstream Rust standard library Platform Abstraction Layer (library/std/src/sys/pal/xous/) implements OS primitives directly against Xous RISC-V ecall syscalls without linking musl, glibc, or newlib. Thread creation, mutex futex parking, clock queries, and heap expansion invoke Xous scalar/memory IPC and IncreaseHeap/MapMemory syscalls, while userspace servers exchange typed payloads over xous-ipc buffers mapped via page lending.",
+        "data_structures_and_invariants": "Target specification riscv32imac-unknown-xous-elf compiles standalone statically linked Rust ELFs with no C dynamic linker (ld.so) or ambient libc symbol table; safe Rust borrow checking enforces spatial bounds and aliasing-XOR-mutability across OS services, protocol parsers, and applications.",
+        "hardware_isa_contract": "Standard RISC-V RV32IMAC user-mode instructions with ecall supervisor trap ABI (registers a0-a7 marshaling syscall opcodes and return tuples); requires zero specialized security silicon.",
+        "source_code_anchors": [
+          "rust-lang/rust:library/std/src/sys/pal/xous/mod.rs",
+          "rust-lang/rust:library/std/src/sys/pal/xous/params.rs",
+          "betrusted-io/xous-core:xous-rs/src/syscall.rs",
+          "betrusted-io/xous-core:xous-rs/src/definitions.rs"
+        ],
+        "known_bypasses_and_limits": [
+          "Unsafe Rust blocks inside allocators, DMA/MMIO hardware wrappers, and IPC buffer deserializers (e.g., rkyv alignment/validation) can still introduce memory-safety bugs if unaudited.",
+          "Tier-3 upstream rustc target status requires building std from source (-Z build-std) or maintaining pinned toolchain distributions rather than prebuilt tier-1 artifacts."
+        ],
+        "verification_criteria": "Compile and inspect a Xous userspace binary targeting riscv32imac-unknown-xous-elf confirming zero linked libc/C objects, direct ecall syscall dispatch via std::sys::pal::xous, and borrow-checked memory isolation across services."
+      },
+      "claim_ids": [
+        "clm_xous_std_zero_libc",
+        "clm_xous_std_upstream_pal"
+      ],
+      "source_ids": [
+        "src_rust_xous_pal",
+        "src_rustc_xous_target",
+        "src_xous_core_syscall",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "xous_sid_names_confinement",
+      "name": "Xous 128-Bit SID Capabilities & xous-names Boot Quotas",
+      "short_label": "Xous SID & xous-names",
+      "scent_tags": [
+        "128-BIT SID",
+        "MAX_CONNS",
+        "TRUSTED INIT",
+        "2026 LEAF"
+      ],
+      "os_lineage": "xous",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "syscall_ipc_boundary",
+      "categories": [
+        "privilege_sandboxing",
+        "info_leak"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_ambient_priv_esc",
+        "ec_dma_peripheral_escape"
+      ],
+      "hardware_coupling_tier": "software_only",
+      "hardware_deps": [],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Replaces ambient POSIX namespaces with 128-bit TRNG-seeded Server IDs (SID), per-process Connection IDs (CID), and a userspace xous-names broker enforcing per-server max_conns limits sealed via TrustedInitDone.",
+      "divergence_note": "Contrasts with Fuchsia Zircon's kernel-enforced zx_handle_t tables and seL4 CSpace CNodes by using 128-bit cryptographic bearer SIDs bounded by deterministic boot-time connection quotas in xous-names.",
+      "formal_theorem_refs": [
+        "Lean:KernelHardening.Xous_IPC.xous_names_quota_enforced",
+        "Z3:xous_sv32_lending.smt2",
+        "TLA+:Xous_Sv32_IPC"
+      ],
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Servers call CreateServer to allocate a 128-bit random SID ([u32; 4]) from hardware TRNG entropy and register a human-readable XousServerName with xous-names alongside an optional max_conns cap. During boot, trusted services resolve peers through xous-names, incrementing current_conns and receiving process-local CIDs (u32) plus optional one-time disconnect tokens. Once boot services bind their exclusive channels, TrustedInitDone latches the broker so untrusted applications cannot register privileged names or connect past any server's max_conns limit.",
+        "data_structures_and_invariants": "xous-names maintains CheckedHashMap { map: HashMap<XousServerName, Connection> } where Connection tracks sid: xous::SID ([u32; 4]), max_conns: Option<u32>, current_conns: u32, and disconnect token: Option<[u32; 4]>. Invariant: for every server with max_conns = Some(limit), current_conns <= limit across all reachable states, and once TrustedInitDone is asserted, sealed servers deny all further lookup/connect requests.",
+        "hardware_isa_contract": "Kernel syscall isolation of per-process CID lookup tables backed by hardware TRNG entropy seeding 128-bit server identifiers; requires no custom capability silicon.",
+        "source_code_anchors": [
+          "betrusted-io/xous-core:services/xous-names/src/main.rs:CheckedHashMap",
+          "betrusted-io/xous-core:services/xous-names/src/main.rs:Opcode::TrustedInitDone",
+          "betrusted-io/xous-core:kernel/src/server.rs",
+          "betrusted-io/xous-core:kernel/src/services.rs"
+        ],
+        "known_bypasses_and_limits": [
+          "Because raw 128-bit SIDs are cryptographic bearer tokens rather than kernel-tracked unforgeable handles, an info-leak exposing a server's SID allows direct SysCall::Connect(sid) unless the server enforces connection quotas or caller authentication.",
+          "Servers registered with max_conns = None remain publicly connectable by any userspace process and must perform internal opcode-level authorization."
+        ],
+        "verification_criteria": "Register a server with max_conns = Some(1), bind one trusted client, signal TrustedInitDone, and verify that any subsequent lookup or connection attempt from an untrusted process is rejected deterministically."
+      },
+      "claim_ids": [
+        "clm_xous_names_max_conns",
+        "clm_xous_sid_bearer_model"
+      ],
+      "source_ids": [
+        "src_xous_names_main",
+        "src_xous_core_syscall",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "xous_secboot_pddb",
+      "name": "Xous Ed25519ph Verified Loader & PDDB Plausibly Deniable Storage",
+      "short_label": "Xous secboot & PDDB",
+      "scent_tags": [
+        "ED25519PH",
+        "DEVBOOT",
+        "AES-GCM-SIV",
+        "2026 LEAF"
+      ],
+      "os_lineage": "xous",
+      "era_id": "era_5_silicon_speculation",
+      "year": 2021,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "userspace_abi",
+      "categories": [
+        "code_signing_supply_chain",
+        "info_leak",
+        "privilege_sandboxing"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_kernel_text_ro_tamper",
+        "ec_kernel_info_leak"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_precursor_vexriscv_fpga"
+      ],
+      "adoption_status": "mandatory_default",
+      "maturity_score": 4,
+      "blast_radius_reduction": 4,
+      "summary": "Combines an Ed25519ph verified boot loader (secboot.rs) with Key-ROM lockout and hardware LCD DEVBOOT signaling alongside the PDDB userspace database encrypting independent Bases with AES-256-GCM-SIV for plausible deniability.",
+      "divergence_note": "Extends cryptographic verified boot beyond Apple SSV and Fuchsia Verified Execution by adding physical LCD developer-key indication and IND$-CPA multi-overlay plausibly deniable encrypted storage against coercion.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "During phase-1 boot, loader/src/secboot.rs reads SignatureInFlash { version, signed_len, signature } and verifies the kernel image with pre-hashed Ed25519ph (ed25519_dalek_loader + Sha512) against authorized root keys; signature failure invokes die() to lock out the hardware Key ROM before halting, while self-signed developer keys assert utra::memlcd::DEVBOOT_DEVBOOT to draw a hardware status indicator. In userspace, PDDB partitions flash/RRAM into 4 KiB encrypted pages belonging to independent password-unlocked Bases encrypted with Aes256GcmSiv and key-separated page tables, filling unallocated space with TRNG randomness.",
+        "data_structures_and_invariants": "SignatureInFlash struct (version: u32, signed_len: u32, signature: [u8; 64]); PDDB Basis overlay hierarchy ([:BASIS:]DICT:KEY) backed by Aes256GcmSiv authenticated page frames, separate page-table cipher keys, and TRNG-scrubbed free-space pools. Invariant: unsigned kernel images never boot with Key ROM unlocked, and locked PDDB Bases are computationally indistinguishable from random unallocated storage.",
+        "hardware_isa_contract": "Hardware Key ROM lockout register, physical DEVBOOT LCD indicator pin (utra::memlcd::DEVBOOT_DEVBOOT), and hardware avalanche/RO TRNG feeding PDDB free-space padding and key derivation.",
+        "source_code_anchors": [
+          "betrusted-io/xous-core:loader/src/secboot.rs:SignatureInFlash",
+          "betrusted-io/xous-core:services/pddb/src/backend.rs",
+          "betrusted-io/xous-core:services/pddb/src/backend/basis.rs",
+          "betrusted-io/xous-core:services/pddb/src/backend/key.rs"
+        ],
+        "known_bypasses_and_limits": [
+          "Plausible deniability cannot hide repeated multi-snapshot forensic diffs of external flash taken across multiple coercion seizures without careful operational hygiene.",
+          "While secboot.rs verifies the boot image, runtime code integrity inside S-mode relies on Xous kernel isolation rather than a separate GL2 TXM hypervisor."
+        ],
+        "verification_criteria": "Flip any single bit in a signed xous.img image and verify secboot.rs triggers Key-ROM lockout and halts; inspect raw flash bytes of a locked PDDB Basis and verify ciphertext entropy matches TRNG free-space distribution."
+      },
+      "claim_ids": [
+        "clm_xous_secboot_ed25519ph",
+        "clm_xous_pddb_aes_gcm_siv"
+      ],
+      "source_ids": [
+        "src_xous_secboot",
+        "src_xous_pddb_backend",
+        "src_betrusted_soc",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "xous_baochip_1x_silicon",
+      "name": "Baochip-1x 22nm Inspectable Primary-OS Silicon (IRIS & BIO)",
+      "short_label": "Baochip-1x 22nm IRIS",
+      "scent_tags": [
+        "22NM ASIC",
+        "IRIS BACKSIDE",
+        "QUAD BIO",
+        "2026 LEAF"
+      ],
+      "os_lineage": "xous",
+      "era_id": "era_6_below_kernel_cheri_rust",
+      "year": 2025,
+      "end_year": null,
+      "is_leaf": true,
+      "stack_layer": "silicon_isa",
+      "categories": [
+        "code_signing_supply_chain",
+        "privilege_sandboxing",
+        "side_channel_speculative"
+      ],
+      "mitigated_exploit_class_ids": [
+        "ec_unsigned_code_driver",
+        "ec_dma_peripheral_escape",
+        "ec_speculative_side_channel"
+      ],
+      "hardware_coupling_tier": "custom_silicon_tcb",
+      "hardware_deps": [
+        "hw_baochip_1x_soc"
+      ],
+      "adoption_status": "research_production",
+      "maturity_score": 4,
+      "blast_radius_reduction": 5,
+      "summary": "Migrates Xous from Precursor's Xilinx FPGA onto a dedicated-mask TSMC 22nm WLCSP SoC uniting a 350 MHz VexRiscv Sv32 CPU, quad 700 MHz PicoRV32 BIO I/O cores, 2 MiB ECC SRAM, 4 MiB on-die RRAM, physical tamper mesh, and IRIS optical backside inspectability.",
+      "divergence_note": "Extends open-silicon verification beyond OpenTitan's RoT coprocessor model and counters Apple's opaque proprietary silicon by targeting an optically inspectable primary OS chip with on-die RRAM eliminating external flash snooping.",
+      "reconstruction_spec": {
+        "mechanism_algorithm": "Baochip-1x integrates Xous's primary 350 MHz VexRiscv RV32IMAC Sv32 processor on a dedicated TSMC 22ULL die alongside 2 MiB ECC-protected SRAM and 4 MiB on-die non-volatile RRAM, eliminating exposed external SPI flash buses during XIP execution. Low-level serial and bit-banging peripheral protocols are offloaded to a quad-core 700 MHz PicoRV32 BIO I/O subsystem communicating through hardware FIFOs, while banking-grade SCE crypto engines, TRNG, active shield mesh, voltage/clock glitch detectors, and monotonic counters guard physical secrets. WLCSP flip-chip packaging exposes a polished silicon backside enabling non-destructive InfraRed In-Situ (IRIS) microscopy to verify physical transistor layouts against open SystemVerilog RTL.",
+        "data_structures_and_invariants": "Hardware memory map partitioning on-die 2 MiB ECC SRAM, 4 MiB on-die RRAM, SCE key slots, monotonic counters, and quad PicoRV32 BIO FIFO queues behind Sv32 supervisor/user MMU page tables. Physical invariants: (1) tamper mesh or glitch fault trips hardware key zeroization/reset, (2) BIO I/O engines lack unrestricted direct access to isolated OS memory pages, and (3) WLCSP backside allows direct physical-to-RTL audit.",
+        "hardware_isa_contract": "TSMC 22ULL WLCSP die with VexRiscv RV32IMAC + Sv32 MMU, quad PicoRV32 BIO ISA, ECC SRAM, on-die RRAM, hardware AES/SHA/ECC/RSA + TRNG, active shield mesh, glitch sensors, and IRIS-compatible backside polish.",
+        "source_code_anchors": [
+          "baochip/baochip-1x:README.md",
+          "betrusted-io/xous-core:kernel/src/arch/riscv/mem.rs",
+          "betrusted-io/xous-core:loader/src/secboot.rs"
+        ],
+        "known_bypasses_and_limits": [
+          "Foundry standard-cell libraries, analog PHY macros (USB/PLL), and proprietary RRAM/SCE IP blocks remain closed-source even where compute RTL is open, marking Baochip-1x as mostly-open rather than 100% open-mask silicon.",
+          "2 MiB on-die SRAM and RV32 Sv32 restrict deployments to embedded/personal high-assurance workloads rather than desktop or cloud multi-tenant computing."
+        ],
+        "verification_criteria": "Verify Xous boots natively from on-die Baochip-1x RRAM with Sv32 MMU enabled, quad BIO I/O queues isolate peripheral timing from the main VexRiscv core, and IRIS backside inspection images resolve standard-cell structures on WLCSP silicon."
+      },
+      "claim_ids": [
+        "clm_baochip_22nm_specs",
+        "clm_baochip_iris_inspection"
+      ],
+      "source_ids": [
+        "src_baochip_1x_repo",
+        "src_xous_core_mem",
+        "src_xous_book"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_xous_ipc_to_std",
+      "from_node": "xous_sv32_lending_ipc",
+      "to_node": "xous_pure_rust_std",
+      "relation": "evolved_into",
+      "rationale": "Xous's Sv32 ownership-lending IPC and MapMemory syscall ABI directly enabled upstreaming a zero-libc Rust std PAL (riscv32imac-unknown-xous-elf) in rust-lang/rust.",
+      "source_ids": [
+        "src_xous_core_syscall",
+        "src_rust_xous_pal"
+      ]
+    },
+    {
+      "id": "edge_xous_ipc_to_names",
+      "from_node": "xous_sv32_lending_ipc",
+      "to_node": "xous_sid_names_confinement",
+      "relation": "hardened_by",
+      "rationale": "Building on Xous's Sv32 process isolation and 128-bit SIDs, xous-names enforces per-server max_conns caps and TrustedInitDone sealing to confine untrusted applications.",
+      "source_ids": [
+        "src_xous_names_main",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "edge_xous_names_to_pddb",
+      "from_node": "xous_sid_names_confinement",
+      "to_node": "xous_secboot_pddb",
+      "relation": "evolved_into",
+      "rationale": "Xous verified boot (secboot.rs) and the isolated userspace PDDB service layer cryptographic trust and plausibly deniable AES-GCM-SIV Bases directly atop xous-names IPC confinement.",
+      "source_ids": [
+        "src_xous_secboot",
+        "src_xous_pddb_backend"
+      ]
+    },
+    {
+      "id": "edge_xous_pddb_to_baochip",
+      "from_node": "xous_secboot_pddb",
+      "to_node": "xous_baochip_1x_silicon",
+      "relation": "hardware_enabled_by",
+      "rationale": "Baochip-1x migrates Xous's verified boot and PDDB storage from external Precursor FPGA flash onto on-die 22nm RRAM, ECC SRAM, active tamper mesh, and IRIS-inspectable WLCSP silicon.",
+      "source_ids": [
+        "src_baochip_1x_repo",
+        "src_xous_pddb_backend"
+      ]
+    }
+  ],
+  "cross_links": [
+    {
+      "id": "cl_xous_vs_cheriot",
+      "from_node": "xous_sv32_lending_ipc",
+      "to_node": "cheri_cheriot_rtos",
+      "relation": "contrasts_with",
+      "year": 2023,
+      "rationale": "Both target high-assurance RV32 embedded systems, but Xous uses a commodity Sv32 4 KiB page-table MMU + pure Rust ownership lending whereas CHERIoT eliminates the MMU in favor of 64+1 hardware-tagged capabilities and an inline SRAM load-filter revoker.",
+      "source_ids": [
+        "src_xous_core_mem",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "cl_xous_vs_kataos",
+      "from_node": "xous_sv32_lending_ipc",
+      "to_node": "cf_google_kataos",
+      "relation": "contrasts_with",
+      "year": 2022,
+      "rationale": "Google KataOS pairs an Isabelle/HOL-verified C microkernel (seL4) with Rust userspace, whereas Xous writes both the microkernel and zero-libc userspace in pure Rust—trading formal binary correctness proofs for end-to-end Rust memory safety and Sv32 page-lending simplicity.",
+      "source_ids": [
+        "src_xous_core_mem",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "cl_xous_vs_rust_linux",
+      "from_node": "xous_pure_rust_std",
+      "to_node": "lin_rust_for_linux",
+      "relation": "contrasts_with",
+      "year": 2023,
+      "rationale": "Rust-for-Linux introduces Rust incrementally alongside a monolithic C kernel and unsafe FFI wrappers, whereas Xous eliminates C and libc completely across both microkernel and upstream Rust std PAL.",
+      "source_ids": [
+        "src_rust_xous_pal",
+        "src_rustc_xous_target"
+      ]
+    },
+    {
+      "id": "cl_xous_names_vs_zircon",
+      "from_node": "xous_sid_names_confinement",
+      "to_node": "cf_fuchsia_zircon",
+      "relation": "contrasts_with",
+      "year": 2021,
+      "rationale": "Fuchsia Zircon mediates all IPC through unforgeable kernel zx_handle_t tables and declarative CFv2 manifests, whereas Xous uses 128-bit cryptographic bearer SIDs combined with xous-names max_conns and TrustedInitDone boot quotas.",
+      "source_ids": [
+        "src_xous_names_main",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "cl_xous_baochip_vs_opentitan",
+      "from_node": "xous_baochip_1x_silicon",
+      "to_node": "cf_opentitan_open_rot",
+      "relation": "architectural_parallel",
+      "year": 2025,
+      "rationale": "Both advance inspectable open-RTL RISC-V silicon with physical tamper defenses: OpenTitan builds an auditable RoT coprocessor (Ibex + ePMP), while Baochip-1x extends physical backside IRIS inspectability to a primary Sv32 OS processor running Xous.",
+      "source_ids": [
+        "src_baochip_1x_repo",
+        "src_betrusted_soc"
+      ]
+    },
+    {
+      "id": "cl_xous_baochip_vs_sptm",
+      "from_node": "xous_baochip_1x_silicon",
+      "to_node": "xnu_sptm",
+      "relation": "contrasts_with",
+      "year": 2025,
+      "rationale": "Apple XNU achieves vertical silicon hardening via closed proprietary GL2 SPTM/SEP hardware, whereas Xous + Baochip-1x prioritize user-verifiable open RTL and non-destructive WLCSP backside IRIS optical silicon inspection.",
+      "source_ids": [
+        "src_baochip_1x_repo",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "cl_xous_pddb_vs_fuchsia_vexec",
+      "from_node": "xous_secboot_pddb",
+      "to_node": "fuchsia_verified_exec_cfi",
+      "relation": "architectural_parallel",
+      "year": 2021,
+      "rationale": "Both anchor microkernel userspace integrity in cryptographic boot verification, with Xous pairing Ed25519ph loader verification and hardware DEVBOOT signaling with plausibly deniable AES-GCM-SIV PDDB storage.",
+      "source_ids": [
+        "src_xous_secboot",
+        "src_xous_pddb_backend"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "clm_xous_greenfield_lineage",
+      "node_id": "xous_sv32_lending_ipc",
+      "statement": "Xous is a greenfield pure-Rust microkernel written from scratch in betrusted-io/xous-core with QNX-inspired message-passing servers and zero source-code ancestry from seL4, L4, LK/Zircon, Mach, BSD, or Linux.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xous_core_repo",
+        "src_xous_core_mem",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "clm_xous_ipc_exclusive_lend",
+      "node_id": "xous_sv32_lending_ipc",
+      "statement": "Xous lend_page_inner atomically clears the Sv32 VALID bit (0x001), sets the RSW S bit (0x100), flushes the TLB, and clamps borrower write permission monotonically so lender and borrower cannot simultaneously access a lent frame.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xous_core_mem",
+        "src_xous_book",
+        "src_riscv_sv32_spec"
+      ]
+    },
+    {
+      "id": "clm_xous_ipc_static_alloc",
+      "node_id": "xous_sv32_lending_ipc",
+      "statement": "The Xous kernel tracks physical 4 KiB page ownership in a flat static slice MEMORY_ALLOCATIONS without requiring a dynamic kernel slab allocator for page bookkeeping.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xous_core_mem",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "clm_xous_std_zero_libc",
+      "node_id": "xous_pure_rust_std",
+      "statement": "Xous applications targeting riscv32imac-unknown-xous-elf execute pure-Rust std programs directly over Xous syscalls with zero linked C runtime or POSIX libc.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_rust_xous_pal",
+        "src_rustc_xous_target"
+      ]
+    },
+    {
+      "id": "clm_xous_std_upstream_pal",
+      "node_id": "xous_pure_rust_std",
+      "statement": "Upstream rust-lang/rust hosts a dedicated Xous platform abstraction layer under library/std/src/sys/pal/xous/ implementing allocation, synchronization, and IPC-backed system services.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_rust_xous_pal",
+        "src_rustc_xous_target"
+      ]
+    },
+    {
+      "id": "clm_xous_names_max_conns",
+      "node_id": "xous_sid_names_confinement",
+      "statement": "xous-names tracks registered server names inside CheckedHashMap with per-server max_conns quotas and a TrustedInitDone seal that blocks unauthorized post-boot bindings.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xous_names_main",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "clm_xous_sid_bearer_model",
+      "node_id": "xous_sid_names_confinement",
+      "statement": "Xous identifies IPC servers by 128-bit TRNG-seeded SIDs ([u32; 4]) and mediates client messaging through per-process kernel CID handles without ambient POSIX namespaces.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xous_core_syscall",
+        "src_xous_names_main"
+      ]
+    },
+    {
+      "id": "clm_xous_secboot_ed25519ph",
+      "node_id": "xous_secboot_pddb",
+      "statement": "The Xous stage-1 loader verifies kernel signatures via Ed25519ph (Sha512) in loader/src/secboot.rs, locks out the hardware Key ROM on failure, and signals developer keys via the hardware LCD DEVBOOT indicator.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xous_secboot",
+        "src_betrusted_soc"
+      ]
+    },
+    {
+      "id": "clm_xous_pddb_aes_gcm_siv",
+      "node_id": "xous_secboot_pddb",
+      "statement": "The Xous PDDB isolates persistent dictionaries inside multi-overlay encrypted Bases protected by AES-256-GCM-SIV and TRNG-populated free space so locked Bases remain plausibly deniable.",
+      "provenance_tier": "PRIMARY_SOURCE_CODE",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_xous_pddb_backend",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "clm_baochip_22nm_specs",
+      "node_id": "xous_baochip_1x_silicon",
+      "statement": "Baochip-1x implements a TSMC 22nm (22ULL) SoC with a 350 MHz VexRiscv RV32IMAC Sv32 CPU, quad 700 MHz PicoRV32 BIO I/O cores, 2 MiB ECC SRAM, 4 MiB on-die RRAM, hardware TRNG/crypto, and tamper mesh sensors.",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_baochip_1x_repo",
+        "src_xous_book"
+      ]
+    },
+    {
+      "id": "clm_baochip_iris_inspection",
+      "node_id": "xous_baochip_1x_silicon",
+      "statement": "Baochip-1x uses WLCSP flip-chip packaging engineered for non-destructive InfraRed In-Situ (IRIS) backside optical verification of physical silicon against open compute RTL.",
+      "provenance_tier": "PRIMARY_ISA_SPEC",
+      "verification_status": "corroborated_multi_source",
+      "source_ids": [
+        "src_baochip_1x_repo",
+        "src_baochip_iris_docs"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_xous_core_repo",
+      "title": "Xous Microkernel Operating System Primary Repository (betrusted-io/xous-core)",
+      "authors_or_org": "Betrusted / Xous Contributors (Sean Cross, Andrew Huang)",
+      "year": 2020,
+      "source_type": "kernel_source",
+      "url": "https://github.com/betrusted-io/xous-core",
+      "locator": "README.md, Cargo.toml, kernel/src/main.rs (greenfield pure-Rust microkernel root, Apache-2.0/MIT)",
+      "accessed_note": "Verified greenfield pure-Rust repository lineage with zero seL4/L4/C source ancestry"
+    },
+    {
+      "id": "src_xous_core_mem",
+      "title": "Xous Microkernel RISC-V Sv32 Memory Manager & Page Lending Implementation",
+      "authors_or_org": "Betrusted / Xous Contributors (Sean Cross, Andrew Huang)",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/betrusted-io/xous-core/blob/main/kernel/src/arch/riscv/mem.rs",
+      "locator": "kernel/src/arch/riscv/mem.rs (MMUFlags, lend_page_inner, return_page_inner, move_page_inner) & kernel/src/mem.rs",
+      "accessed_note": "Verified against betrusted-io/xous-core main branch"
+    },
+    {
+      "id": "src_xous_core_syscall",
+      "title": "Xous System Call Interface & IPC Message Definitions (xous-rs)",
+      "authors_or_org": "Betrusted / Xous Contributors",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/betrusted-io/xous-core/blob/main/xous-rs/src/syscall.rs",
+      "locator": "xous-rs/src/syscall.rs (SysCall enum: MapMemory, UnmapMemory, SendMessage, ReturnMemory, CreateServer, Connect)",
+      "accessed_note": "Verified against betrusted-io/xous-core main branch"
+    },
+    {
+      "id": "src_xous_names_main",
+      "title": "Xous Service Discovery & Connection Quota Broker (xous-names)",
+      "authors_or_org": "Betrusted / Xous Contributors",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/betrusted-io/xous-core/blob/main/services/xous-names/src/main.rs",
+      "locator": "services/xous-names/src/main.rs (CheckedHashMap, max_conns, Opcode::TrustedInitDone)",
+      "accessed_note": "Verified against betrusted-io/xous-core main branch"
+    },
+    {
+      "id": "src_xous_secboot",
+      "title": "Xous Stage-1 Verified Boot Loader & Key-ROM Lockout (secboot.rs)",
+      "authors_or_org": "Betrusted / Xous Contributors",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/betrusted-io/xous-core/blob/main/loader/src/secboot.rs",
+      "locator": "loader/src/secboot.rs (SignatureInFlash, Ed25519ph verification, DEVBOOT LCD indicator, die() lockout)",
+      "accessed_note": "Verified against betrusted-io/xous-core main branch"
+    },
+    {
+      "id": "src_xous_pddb_backend",
+      "title": "Xous Plausibly Deniable Database (PDDB) Cryptographic Storage Backend",
+      "authors_or_org": "Betrusted / Xous Contributors",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/betrusted-io/xous-core/blob/main/services/pddb/src/backend.rs",
+      "locator": "services/pddb/src/backend.rs, basis.rs, key.rs, pagetable.rs (Basis overlays & Aes256GcmSiv)",
+      "accessed_note": "Verified against betrusted-io/xous-core main branch"
+    },
+    {
+      "id": "src_xous_book",
+      "title": "The Xous Operating System Architecture Book",
+      "authors_or_org": "Betrusted Project",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://betrusted.io/xous-book/",
+      "locator": "Memory Management, IPC Lending, Security Model & PDDB Chapters (github.com/betrusted-io/xous-book)",
+      "accessed_note": "Verified primary Xous architecture documentation"
+    },
+    {
+      "id": "src_rust_xous_pal",
+      "title": "Rust Standard Library Xous Platform Abstraction Layer",
+      "authors_or_org": "The Rust Project Developers",
+      "year": 2024,
+      "source_type": "kernel_source",
+      "url": "https://github.com/rust-lang/rust/tree/master/library/std/src/sys/pal/xous",
+      "locator": "library/std/src/sys/pal/xous/mod.rs & params.rs",
+      "accessed_note": "Verified in upstream rust-lang/rust repository"
+    },
+    {
+      "id": "src_rustc_xous_target",
+      "title": "The rustc Book: riscv32imac-unknown-xous-elf Platform Support",
+      "authors_or_org": "The Rust Project Developers",
+      "year": 2024,
+      "source_type": "vendor_doc",
+      "url": "https://doc.rust-lang.org/rustc/platform-support/riscv32imac-unknown-xous-elf.html",
+      "locator": "Tier-3 Platform Support specification for Xous RV32IMAC pure-Rust target",
+      "accessed_note": "Verified official rustc target documentation"
+    },
+    {
+      "id": "src_betrusted_soc",
+      "title": "Betrusted Precursor FPGA System-on-Chip RTL & Hardware Specification",
+      "authors_or_org": "Betrusted Project",
+      "year": 2023,
+      "source_type": "kernel_source",
+      "url": "https://github.com/betrusted-io/betrusted-soc",
+      "locator": "XC7S50 LiteX SoC, VexRiscv RV32IMAC Sv32, avalanche/RO TRNG, Key ROM & memlcd DEVBOOT",
+      "accessed_note": "Verified against betrusted-io/betrusted-soc repository"
+    },
+    {
+      "id": "src_baochip_1x_repo",
+      "title": "Baochip-1x 22nm Open-RTL Secure Microcontroller SoC Repository",
+      "authors_or_org": "Baochip (Andrew Huang & Contributors)",
+      "year": 2025,
+      "source_type": "isa_manual",
+      "url": "https://github.com/baochip/baochip-1x",
+      "locator": "TSMC 22ULL SoC RTL: 350 MHz VexRiscv Sv32, quad 700 MHz PicoRV32 BIO, 2 MiB ECC SRAM, 4 MiB RRAM, tamper mesh",
+      "accessed_note": "Verified against baochip/baochip-1x primary repository"
+    },
+    {
+      "id": "src_baochip_iris_docs",
+      "title": "Baochip & IRIS (InfraRed In-Situ) Physical Silicon Inspection Documentation",
+      "authors_or_org": "Baochip / Andrew Huang",
+      "year": 2025,
+      "source_type": "vendor_doc",
+      "url": "https://baochip.com/",
+      "locator": "Baochip-1x WLCSP backside IRIS optical verification & Dabao/Baosec architecture overview",
+      "accessed_note": "Verified primary Baochip hardware architecture documentation"
+    },
+    {
+      "id": "src_riscv_sv32_spec",
+      "title": "The RISC-V Instruction Set Manual, Volume II: Privileged Architecture (Sv32)",
+      "authors_or_org": "RISC-V International",
+      "year": 2024,
+      "source_type": "isa_manual",
+      "url": "https://github.com/riscv/riscv-isa-manual",
+      "locator": "Chapter 11: Sv32 Page-Based 32-bit Virtual-Memory System (satp, PTE V/R/W/X/U/RSW[9:8], sfence.vma)",
+      "accessed_note": "Verified official RISC-V Privileged ISA specification"
+    }
+  ]
+}
