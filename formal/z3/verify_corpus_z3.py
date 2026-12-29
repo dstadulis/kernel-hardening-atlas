@@ -156,7 +156,43 @@ def verify_corpus_with_z3(corpus: dict[str, Any]) -> dict[str, Any]:
             f"Z3 journalistic claim substantiation FAILED: {claim_solver.model()}"
         )
 
-    # 5. Cross-links referential check
+    # 5. Z3 Greenfield Source-Lineage Provenance & Non-Conflation Verification
+    # Proves UNSAT that any non-xous lineage (e.g. seL4/microkernel_formal, Linux, BSD, XNU)
+    # has a directed evolutionary path of ANY length into xous, and that no xous node
+    # erroneously claims hardware_coupling_tier == "formal_proof".
+    xous_nodes = [n for n in nodes if n.get("os_lineage") == "xous"]
+    if not xous_nodes:
+        raise ValueError("Greenfield provenance check FAILED: corpus has zero xous lineage nodes.")
+    prov_solver = z3.Solver()
+    from_external = {n["id"]: z3.Bool(f"from_ext_{i}") for i, n in enumerate(nodes)}
+    incoming: dict[str, list[str]] = {n["id"]: [] for n in nodes}
+    for edge in edges:
+        incoming[edge["to_node"]].append(edge["from_node"])
+    # On an acyclic DAG (proved above), exact bidirectional `==` defines the unique
+    # transitive reachability predicate from any non-xous ancestor lineage.
+    for n in nodes:
+        nid = n["id"]
+        if n.get("os_lineage") != "xous":
+            prov_solver.add(from_external[nid] == True)
+        else:
+            parents = incoming[nid]
+            prov_solver.add(
+                from_external[nid]
+                == (z3.Or(*(from_external[p] for p in parents)) if parents else z3.BoolVal(False))
+            )
+    prov_violations: list[z3.BoolRef] = []
+    for i, n in enumerate(xous_nodes):
+        prov_violations.append(from_external[n["id"]])
+        tier_is_formal = z3.Bool(f"xous_tier_formal_{i}")
+        prov_solver.add(tier_is_formal == (n.get("hardware_coupling_tier") == "formal_proof"))
+        prov_violations.append(tier_is_formal)
+    prov_solver.add(z3.Or(*prov_violations))
+    if prov_solver.check() != z3.unsat:
+        raise ValueError(
+            f"Z3 greenfield xous provenance check FAILED: {prov_solver.model()}"
+        )
+
+    # 6. Cross-links referential check
     for link in cross_links:
         if link["from_node"] not in node_by_id or link["to_node"] not in node_by_id:
             raise ValueError(f"Dangling cross_link: {link['id']}")
@@ -178,6 +214,7 @@ def verify_corpus_with_z3(corpus: dict[str, Any]) -> dict[str, Any]:
         "chronological_invariants": "UNSAT_ZERO_VIOLATIONS",
         "leaf_reconstruction": "UNSAT_ZERO_VIOLATIONS",
         "claim_substantiation": "UNSAT_ZERO_VIOLATIONS",
+        "xous_greenfield_provenance": "UNSAT_ZERO_VIOLATIONS",
     }
 
 
