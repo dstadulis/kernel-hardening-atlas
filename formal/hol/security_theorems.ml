@@ -543,6 +543,87 @@ let sptm_gl2_isolation =
     (genl [ locked_v; w_v; x_v; retyped_v ] body)
 
 (* ========================================================================== *)
+(* 4b. Xous Sv32 Exclusive Page-Lending Safety (`xous_exclusive_lending_safety`) *)
+(* ========================================================================== *)
+
+let lender_v = mk_var ("lender_valid", bool_ty)
+let borrower_v = mk_var ("borrower_valid", bool_ty)
+let shared_s = mk_var ("shared_lent", bool_ty)
+
+let xous_lend_guard_def =
+  let lhs =
+    mk_var
+      ("XOUS_LEND_GUARD", mk_fun_ty bool_ty (mk_fun_ty bool_ty (mk_fun_ty bool_ty bool_ty)))
+  in
+  let rhs =
+    mk_abs
+      ( lender_v,
+        mk_abs
+          ( borrower_v,
+            mk_abs
+              ( shared_s,
+                mk_and (mk_imp shared_s (mk_not lender_v)) (mk_imp borrower_v shared_s) ) ) )
+  in
+  new_basic_definition (mk_eq (lhs, rhs))
+
+let xous_lend_guard_c = mk_const ("XOUS_LEND_GUARD", [])
+let mk_xous_lend_guard lv bv ss =
+  mk_comb (mk_comb (mk_comb (xous_lend_guard_c, lv), bv), ss)
+
+(** Theorem 4b (Xous Sv32 Exclusive Page-Lending Safety):
+    |- !lender_valid borrower_valid shared_lent.
+         XOUS_LEND_GUARD lender_valid borrower_valid shared_lent ==>
+         ~(lender_valid /\ borrower_valid) *)
+let xous_exclusive_lending_safety =
+  let guard_tm = mk_xous_lend_guard lender_v borrower_v shared_s in
+  let h_guard = assume guard_tm in
+  let h_and = eq_mp (unfold_def3 xous_lend_guard_def lender_v borrower_v shared_s) h_guard in
+  let both_tm = mk_and lender_v borrower_v in
+  let h_both = assume both_tm in
+  let h_lv = conjunct1 h_both in
+  let h_bv = conjunct2 h_both in
+  let h_ss = mp (conjunct2 h_and) h_bv in
+  let h_not_lv = mp (conjunct1 h_and) h_ss in
+  let h_f = mp (not_elim h_not_lv) h_lv in
+  let h_not_both = not_intro (disch both_tm h_f) in
+  let body = disch guard_tm h_not_both in
+  assert_closed_theorem "xous_exclusive_lending_safety"
+    (genl [ lender_v; borrower_v; shared_s ] body)
+
+(* ========================================================================== *)
+(* 4c. Greenfield Lineage Disjointness (`greenfield_lineage_disjointness`)    *)
+(* ========================================================================== *)
+
+let src_in_v = mk_var ("src_in_lineage", bool_ty)
+let dst_in_v = mk_var ("dst_in_lineage", bool_ty)
+
+let greenfield_edge_closed_def =
+  let lhs = mk_var ("GREENFIELD_EDGE_CLOSED", mk_fun_ty bool_ty (mk_fun_ty bool_ty bool_ty)) in
+  let rhs = mk_abs (src_in_v, mk_abs (dst_in_v, mk_imp dst_in_v src_in_v)) in
+  new_basic_definition (mk_eq (lhs, rhs))
+
+let greenfield_edge_closed_c = mk_const ("GREENFIELD_EDGE_CLOSED", [])
+let mk_greenfield_edge_closed s_in d_in =
+  mk_comb (mk_comb (greenfield_edge_closed_c, s_in), d_in)
+
+(** Theorem 4c (Greenfield Source-Lineage Disjointness):
+    |- !src_in_lineage dst_in_lineage.
+         GREENFIELD_EDGE_CLOSED src_in_lineage dst_in_lineage ==>
+         (~src_in_lineage ==> ~dst_in_lineage) *)
+let greenfield_lineage_disjointness =
+  let closed_tm = mk_greenfield_edge_closed src_in_v dst_in_v in
+  let h_closed = assume closed_tm in
+  let h_imp = eq_mp (unfold_def2 greenfield_edge_closed_def src_in_v dst_in_v) h_closed in
+  let h_not_src = assume (mk_not src_in_v) in
+  let h_dst = assume dst_in_v in
+  let h_src = mp h_imp h_dst in
+  let h_f = mp (not_elim h_not_src) h_src in
+  let h_not_dst = not_intro (disch dst_in_v h_f) in
+  let body = disch closed_tm (disch (mk_not src_in_v) h_not_dst) in
+  assert_closed_theorem "greenfield_lineage_disjointness"
+    (genl [ src_in_v; dst_in_v ] body)
+
+(* ========================================================================== *)
 (* 5. Journalistic Substantiation & Corpus Audit Soundness                    *)
 (* ========================================================================== *)
 
@@ -665,3 +746,14 @@ let prove_dag_edge_cert ~endpoints_valid ~rank_strict =
     let th_body = conj truth truth in
     let th = eq_mp (sym (unfold_def2 dag_edge_def t_tm t_tm)) th_body in
     assert_closed_theorem "dag_edge_cert" th
+
+let prove_greenfield_edge_cert ~src_in_lineage ~dst_in_lineage =
+  let th_imp = prove_bool_imp dst_in_lineage src_in_lineage in
+  let th =
+    eq_mp
+      (sym
+         (unfold_def2 greenfield_edge_closed_def (bool_to_hol src_in_lineage)
+            (bool_to_hol dst_in_lineage)))
+      th_imp
+  in
+  assert_closed_theorem "greenfield_edge_cert" th

@@ -27,6 +27,8 @@ let verify_core_theorems () =
       ("cheri_cleared_tag_safe", cheri_cleared_tag_safe);
       ("cheri_hol_compartment_isolation", cheri_hol_compartment_isolation);
       ("sptm_gl2_isolation", sptm_gl2_isolation);
+      ("xous_exclusive_lending_safety", xous_exclusive_lending_safety);
+      ("greenfield_lineage_disjointness", greenfield_lineage_disjointness);
       ("journalistic_substantiation_soundness", journalistic_substantiation_soundness);
       ("corroborated_claim_requires_two_sources", corroborated_claim_requires_two_sources);
       ("audited_leaf_reconstruction_soundness", audited_leaf_reconstruction_soundness) ]
@@ -48,6 +50,7 @@ let verify_live_corpus () =
 
   (* Verify sequential index alignment, enum membership, and prove HOL certificate per node *)
   let leaf_count = ref 0 in
+  let xous_count = ref 0 in
   let node_certs =
     Array.mapi
       (fun i (n : corpus_node) ->
@@ -57,6 +60,11 @@ let verify_live_corpus () =
           failwith ("Invalid lineage enum on node " ^ n.id ^ ": " ^ n.lineage);
         if not (List.mem n.tier valid_tiers) then
           failwith ("Invalid hardware tier enum on node " ^ n.id ^ ": " ^ n.tier);
+        if n.lineage = "xous" then (
+          incr xous_count;
+          if n.tier = "formal_proof" then
+            failwith ("Ontological violation: greenfield Xous node " ^ n.id ^ " must not claim formal_proof tier")
+        );
         if n.is_leaf then incr leaf_count;
         let has_valid_sources =
           List.length n.sources >= 1 &&
@@ -85,6 +93,7 @@ let verify_live_corpus () =
       node_arr
   in
   if !leaf_count = 0 then failwith "Corpus must contain at least one leaf node";
+  if !xous_count = 0 then failwith "Corpus must contain greenfield xous lineage nodes";
 
   (* Verify every edge is strictly topologically ordered (DAG acyclicity) in HOL *)
   let edge_certs =
@@ -99,6 +108,23 @@ let verify_live_corpus () =
           node_arr.(e.from_idx).topo_rank < node_arr.(e.to_idx).topo_rank
         in
         prove_dag_edge_cert ~endpoints_valid ~rank_strict)
+      edges
+  in
+
+  (* Verify greenfield source-lineage disjointness for Xous across EVERY directed edge *)
+  let greenfield_edge_certs =
+    List.map
+      (fun (e : corpus_edge) ->
+        let src_in_lineage = node_arr.(e.from_idx).lineage = "xous" in
+        let dst_in_lineage = node_arr.(e.to_idx).lineage = "xous" in
+        let cert = prove_greenfield_edge_cert ~src_in_lineage ~dst_in_lineage in
+        let _inst =
+          mp
+            (specl [ bool_to_hol src_in_lineage; bool_to_hol dst_in_lineage ]
+               greenfield_lineage_disjointness)
+            cert
+        in
+        cert)
       edges
   in
 
@@ -126,13 +152,13 @@ let verify_live_corpus () =
   in
 
   (* Combine all certificates into a single closed top-level HOL conjunction *)
-  let all_certs = Array.to_list node_certs @ edge_certs @ claim_certs in
+  let all_certs = Array.to_list node_certs @ edge_certs @ greenfield_edge_certs @ claim_certs in
   let combined = List.fold_left conj truth all_certs in
   ignore (assert_closed_theorem "live_corpus_master_certificate" combined);
   Printf.printf
-    "[HOL-LCF] LIVE CORPUS VERIFIED: %d nodes (%d leaves), %d acyclic edges, %d claims -> %d HOL certificates (%d primitive inferences)\n"
-    n_nodes !leaf_count (List.length edges) (List.length claims)
-    (List.length all_certs) (inference_count ())
+    "[HOL-LCF] LIVE CORPUS VERIFIED: %d nodes (%d leaves, %d xous), %d acyclic edges, %d greenfield certs, %d claims -> %d HOL certificates (%d primitive inferences)\n"
+    n_nodes !leaf_count !xous_count (List.length edges) (List.length greenfield_edge_certs)
+    (List.length claims) (List.length all_certs) (inference_count ())
 
 let () =
   let n_core = verify_core_theorems () in
