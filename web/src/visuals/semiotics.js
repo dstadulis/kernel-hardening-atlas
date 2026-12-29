@@ -94,7 +94,18 @@ export const OS_LINEAGES = [
     darkHue: '#47B8BE',
     lightHue: '#0F6C72',
     order: 7,
-    thesis: 'Machine-checked Isabelle/HOL proofs (seL4) and object-capability microkernel architectures (Fuchsia/Zircon).',
+    thesis: 'Machine-checked Isabelle/HOL proofs (seL4 / KataOS), object-capability Fuchsia/Zircon, and OpenTitan open-silicon RoT.',
+  },
+  {
+    id: 'xous',
+    label: 'Xous (Pure Rust / Baochip-1x)',
+    shortLabel: 'Xous',
+    hue: 'var(--hue-xous)',
+    softBg: 'var(--hue-xous-soft)',
+    darkHue: '#4CC9A4',
+    lightHue: '#0E6F57',
+    order: 8,
+    thesis: 'Greenfield pure-Rust microkernel (zero seL4/C ancestry; QNX-inspired servers): Sv32 ownership-lending IPC, zero-libc std, PDDB & 22nm IRIS Baochip-1x.',
   },
   {
     id: 'windows_nt',
@@ -104,7 +115,7 @@ export const OS_LINEAGES = [
     softBg: 'var(--hue-windows-soft)',
     darkHue: '#B78FD0',
     lightHue: '#6A497A',
-    order: 8,
+    order: 9,
     thesis: 'Hypervisor-isolated VTL1 Secure Kernel (VBS / HVCI / KMCI) — architectural cousin to Apple GL2 SPTM.',
   },
 ];

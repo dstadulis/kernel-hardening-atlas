@@ -220,7 +220,7 @@ const SYNTHETIC_FIXTURE = {
 };
 
 test('Jacques Bertin semiotics render unmistakable SVG silhouettes for all 5 tiers including CHERI pip', () => {
-  assert.equal(OS_LINEAGES.length, 9);
+  assert.equal(OS_LINEAGES.length, 10);
   assert.equal(HARDWARE_TIERS.length, 5);
 
   for (const tier of HARDWARE_TIERS) {
@@ -485,13 +485,17 @@ test('Harmonious dark and light palettes match tokens.css and meet WCAG AA contr
   const lineageVars = [
     '--hue-xnu', '--hue-linux', '--hue-linux-pax', '--hue-openbsd',
     '--hue-freebsd', '--hue-netbsd', '--hue-cheri', '--hue-microkernel',
-    '--hue-fuchsia', '--hue-windows', '--hue-ancestral',
+    '--hue-fuchsia', '--hue-xous', '--hue-windows', '--hue-ancestral',
   ];
   for (const hv of lineageVars) {
     for (const bgKey of ['--paper-bg', '--paper-surface']) {
       const ratio = contrastRatio(dark[hv], dark[bgKey]);
       assert.ok(ratio >= 4.5, `Dark ${hv} on ${bgKey} contrast ${ratio.toFixed(2)} < 4.5`);
     }
+  }
+  for (const bgKey of ['--paper-bg', '--paper-surface']) {
+    const ratio = contrastRatio(THEME_PALETTES.light['--hue-xous'], THEME_PALETTES.light[bgKey]);
+    assert.ok(ratio >= 4.5, `Light --hue-xous on ${bgKey} contrast ${ratio.toFixed(2)} < 4.5`);
   }
 
   for (const [fg, bg] of [
@@ -509,6 +513,8 @@ test('Harmonious dark and light palettes match tokens.css and meet WCAG AA contr
     assert.ok(cheriBtnRatio >= 4.5, `${mode} CHERI button contrast ${cheriBtnRatio.toFixed(2)} < 4.5`);
     const cheriTagRatio = contrastRatio(pal['--hue-cheri'], pal['--hue-cheri-soft']);
     assert.ok(cheriTagRatio >= 4.5, `${mode} CHERI tag contrast ${cheriTagRatio.toFixed(2)} < 4.5`);
+    const xousSoftRatio = contrastRatio(pal['--hue-xous'], pal['--hue-xous-soft']);
+    assert.ok(xousSoftRatio >= 4.5, `${mode} Xous tag contrast ${xousSoftRatio.toFixed(2)} < 4.5`);
   }
 
   // Zero hardcoded hex or rgba colors remaining in views, controller, isotype, or non-token stylesheets
@@ -551,7 +557,7 @@ test('Live merged corpus.json & z3_exploit_matrix.json integration (when generat
     assert.equal(dag.nodePositions.size, graph.nodes.length);
 
     const multiples = graph.buildSmallMultiplesProfiles();
-    assert.equal(multiples.length, 9);
+    assert.equal(multiples.length, 10);
 
     // Every essay should resolve live nodes in the merged corpus
     for (const essay of EXHIBITION_ESSAYS) {

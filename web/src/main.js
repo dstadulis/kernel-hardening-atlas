@@ -189,28 +189,28 @@ function renderMastheadTelemetry() {
           <span>Lean 4 Kernel Proofs</span>
           <span class="proof-pop-metric">✓ ${leanCount || 15} theorems</span>
         </div>
-        <div class="proof-pop-desc">CHERI monotonicity, SPTM/GL2 dominance, Rust aliasing, confinement &amp; live corpus DAG invariants (zero sorry/axioms).</div>
+        <div class="proof-pop-desc">CHERI monotonicity, SPTM/GL2 dominance, Xous Sv32 lending, Rust aliasing, confinement &amp; live corpus DAG invariants (zero sorry/axioms).</div>
       </div>
       <div class="proof-pop-row">
         <div class="proof-pop-row-top">
           <span>OCaml LCF HOL Kernel</span>
-          <span class="proof-pop-metric">✓ ${holCount || 5} core + live certs</span>
+          <span class="proof-pop-metric">✓ ${holCount || 6} core + live certs</span>
         </div>
-        <div class="proof-pop-desc">Opaque-thm 10-rule Milner/Harrison HOL kernel checking W^X, provenance, and live corpus soundness certificates.</div>
+        <div class="proof-pop-desc">Opaque-thm 10-rule Milner/Harrison HOL kernel checking W^X, CHERI provenance, Xous exclusive lending, and live corpus certificates.</div>
       </div>
       <div class="proof-pop-row">
         <div class="proof-pop-row-top">
           <span>Z3 SMT Solver</span>
           <span class="proof-pop-metric">✓ ${z3Count || 3} suites · ${z3Queries.toLocaleString()} queries</span>
         </div>
-        <div class="proof-pop-desc">SMT-LIB2 reachability/CHERI proofs, live corpus checks, and 1,024-mask Explorable Lab UNSAT/SAT witnesses.</div>
+        <div class="proof-pop-desc">SMT-LIB2 SPTM/CHERI/Xous proofs, live corpus checks, and 1,024-mask Explorable Lab UNSAT/SAT witnesses.</div>
       </div>
       <div class="proof-pop-row">
         <div class="proof-pop-row-top">
           <span>TLA+ TLC Model Checker</span>
-          <span class="proof-pop-metric">✓ ${tlaCount || 3} concurrent specs</span>
+          <span class="proof-pop-metric">✓ ${tlaCount || 4} concurrent specs</span>
         </div>
-        <div class="proof-pop-desc">Multi-core SPTM/TXM, CHERI/Cornucopia revocation, and Linux KSPP boundary state machines (0 deadlocks).</div>
+        <div class="proof-pop-desc">Multi-core SPTM/TXM, CHERI/Cornucopia revocation, Linux KSPP boundaries, and Xous Sv32 IPC state machines (0 deadlocks).</div>
       </div>
     </div>
     <div class="proof-pop-foot">

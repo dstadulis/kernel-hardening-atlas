@@ -65,6 +65,13 @@ const STACK_COLUMNS = [
     match: (n) => n.os_lineage === 'microkernel_formal' || n.os_lineage === 'ancestral_unix_hw',
   },
   {
+    id: 'xous',
+    label: 'Xous (Greenfield Rust)',
+    sub: 'Sv32 · Zero-libc · Baochip-1x',
+    hue: getLineage('xous').hue,
+    match: (n) => n.os_lineage === 'xous',
+  },
+  {
     id: 'windows_nt',
     label: 'Windows NT / VBS',
     sub: 'VTL1 · KDP · kCET · Rust',

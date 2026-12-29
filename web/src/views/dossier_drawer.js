@@ -32,8 +32,8 @@ const Z3_PRIMITIVE_RULES = [
   { id: 'kalloc_type', rx: /kalloc_type|zone_sequestering|slab_buckets|slab_virtual|random_kmalloc|zalloc_ro|segment_heap/i },
   { id: 'cheri_cap', rx: /cheri_isa|cheriabi|morello|c18n|cheriot|cheri_riscv/i },
   { id: 'cheri_revocation', rx: /cornucopia|revok/i },
-  { id: 'rust_safety', rx: /rust|kataos|gvisor/i },
-  { id: 'pledge_landlock', rx: /pledge|unveil|landlock|capsicum|seccomp|seatbelt|pinsyscalls|cfv2|starnix/i },
+  { id: 'rust_safety', rx: /rust|kataos|gvisor|xous_sv32|xous_pure|xous_baochip|xous_secboot|baochip/i },
+  { id: 'pledge_landlock', rx: /pledge|unveil|landlock|capsicum|seccomp|seatbelt|pinsyscalls|cfv2|starnix|xous_sid|xous-names/i },
 ];
 
 function inferZ3PrimitiveId(node) {

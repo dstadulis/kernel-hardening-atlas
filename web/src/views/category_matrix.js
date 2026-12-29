@@ -114,7 +114,7 @@ export function renderCategoryMatrixView(container, graph, state, callbacks) {
         <div>
           <h2 class="view-title">Threat Taxonomy &amp; Edward Tufte Small Multiples</h2>
           <p class="view-lead">
-            Identically scaled defense-profile glyphs across all 8 exploit classes (0–5 blast-radius reduction scale) and 1995–2026 cumulative trajectories — designed so architectural asymmetries between XNU, Linux/Google, PaX, OpenBSD, FreeBSD, CHERI/CHERIoT, seL4/KataOS/OpenTitan, Fuchsia/Zircon, and Windows NT jump out immediately.
+            Identically scaled defense-profile glyphs across all 8 exploit classes (0–5 blast-radius reduction scale) and 1995–2026 cumulative trajectories — designed so architectural asymmetries between XNU, Linux/Google, PaX, OpenBSD, FreeBSD, CHERI/CHERIoT, seL4/KataOS/OpenTitan, Fuchsia/Zircon, Xous/Baochip-1x, and Windows NT jump out immediately.
           </p>
         </div>
         <div class="mono" style="font-size:10px;color:var(--ink-muted);white-space:nowrap;">
@@ -124,7 +124,7 @@ export function renderCategoryMatrixView(container, graph, state, callbacks) {
 
       <section class="small-multiples-section">
         <div class="section-subhead">
-          <h3>Defense Profile Small Multiples (9 Architectures · Identical Scales)</h3>
+          <h3>Defense Profile Small Multiples (${profiles.length} Architectures · Identical Scales)</h3>
           <span>Bar length = max blast-radius reduction (0–5) · Diamond/Hex mark = CHERI / Below-Kernel Silicon</span>
         </div>
         <div class="multiples-grid">
