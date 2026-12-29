@@ -23,7 +23,7 @@ export const EXHIBITION_ESSAYS = [
       /kspp|rust|slab_buckets|slab_virtual|pkvm|gvisor|fineibt|kcfi|pax/,
       /pledge|pinsyscalls|karl|wx/,
       /cheri_isa|cheriabi|morello|cornucopia|cheriot/,
-      /vbs|kdp|kcet|sel4|kataos|fuchsia|opentitan|caliptra/,
+      /vbs|kdp|kcet|sel4|kataos|fuchsia|opentitan|caliptra|xous|baochip/,
     ],
     spotlightIds: [
       'xnu_sptm',
@@ -139,12 +139,42 @@ export const EXHIBITION_ESSAYS = [
     body:
       'High-level summaries can never substitute for implementable engineering specifications. This exhibition enforces a Clean-Room Specification Bar: click any node—especially any [2026 LEAF]—to open its Clean-Room Dossier containing concrete kernel data structures, hardware register contracts, upstream source-code anchors, documented bypass histories, and primary-source provenance. Open the Z3 Hardening Lab below to toggle hardware primitives live and inspect exact Z3 UNSAT proofs or SAT counterexample exploit chains.',
     matchers: [
-      /sptm|kalloc_type|mie|rust|fineibt|slab_buckets|slab_virtual|pkvm|pinsyscalls|cheri_cornucopia|cheriot|sel4|kataos|vbs|kdp|fuchsia|opentitan/,
+      /sptm|kalloc_type|mie|rust|fineibt|slab_buckets|slab_virtual|pkvm|pinsyscalls|cheri_cornucopia|cheriot|sel4|kataos|vbs|kdp|fuchsia|opentitan|xous|baochip/,
     ],
     keyTakeaways: [
       'Lean 4 proves architectural invariants & live corpus DAG acyclicity with zero sorry axioms.',
       'OCaml LCF HOL kernel independently verifies core theorems & corpus integrity.',
       'Z3 SMT & TLA+ TLC verify state-machine concurrency and power the live Explorable Lab.',
+    ],
+  },
+  {
+    id: 'xous_pure_rust_silicon',
+    kicker: 'Essay VII · Greenfield Rust & Inspectable Silicon',
+    title: 'Xous & Baochip-1x: Greenfield Pure Rust vs. seL4, CHERIoT & Zircon',
+    recommendedView: 'time',
+    showCrossLinks: true,
+    thesis:
+      'Why Xous is an independent greenfield kernel (zero seL4/L4/LK/C code ancestry), how it maps Rust ownership onto commodity RV32 Sv32 page tables, and how Baochip-1x brings optical silicon verification to a primary OS CPU.',
+    body:
+      'Written from scratch in pure Rust (betrusted-io/xous-core, 2020) rather than descending from seL4/L4, LK/Zircon, Mach, or UNIX, Xous draws conceptually from QNX-style single-purpose message-passing servers while eliminating C and libc across both microkernel and upstream Rust std (riscv32imac-unknown-xous-elf). On Borrow and MutableBorrow IPC, lend_page_inner atomically clears the Sv32 VALID bit, sets RSW bit 8 (S), flushes the TLB (sfence.vma), and enforces monotonic write clamping—preventing cross-process TOCTOU double-fetch races on commodity RV32 hardware. Ambient POSIX authority disappears behind 128-bit TRNG Server IDs and xous-names max_conns / TrustedInitDone boot quotas, anchored by Ed25519ph secboot, AES-GCM-SIV plausibly deniable PDDB Bases, and Baochip-1x’s TSMC 22nm WLCSP die engineered for backside IRIS optical silicon verification.',
+    matchers: [
+      /xous|baochip|pddb|cheriot|kataos|cf_fuchsia_zircon|cf_opentitan_open_rot|lin_rust_for_linux|xnu_sptm/,
+    ],
+    spotlightIds: [
+      'xous_sv32_lending_ipc',
+      'xous_pure_rust_std',
+      'xous_sid_names_confinement',
+      'xous_secboot_pddb',
+      'xous_baochip_1x_silicon',
+      'cheri_cheriot_rtos',
+      'cf_google_kataos',
+      'cf_fuchsia_zircon',
+      'cf_opentitan_open_rot',
+    ],
+    keyTakeaways: [
+      'Machine-checked Lean 4, LCF HOL, and Z3 provenance proofs certify Xous is a strictly disjoint greenfield lineage with zero evolutionary edges from seL4/microkernel_formal or any non-Xous kernel.',
+      'Sv32 PTE VALID-stripping + RSW S-bit lending enforces exclusive cross-process ownership without custom capability silicon (verified across Lean 4, HOL, Z3 & TLA+).',
+      'Precursor FPGA → Baochip-1x 22nm IRIS extends OpenTitan’s open-silicon ethos to an optically inspectable primary OS chip with on-die RRAM and quad BIO cores.',
     ],
   },
 ];
