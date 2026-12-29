@@ -10,7 +10,7 @@ open Generated_corpus
 
 let valid_lineages =
   [ "xnu_darwin"; "linux"; "openbsd"; "freebsd"; "netbsd";
-    "cheri"; "microkernel_formal"; "windows_nt"; "ancestral_unix_hw" ]
+    "cheri"; "microkernel_formal"; "xous"; "windows_nt"; "ancestral_unix_hw" ]
 
 let valid_tiers =
   [ "software_only"; "commodity_isa"; "custom_silicon_tcb";
