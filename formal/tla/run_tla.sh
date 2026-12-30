@@ -35,7 +35,7 @@ if [ -z "$JAVA_CMD" ]; then
   fi
 fi
 
-for spec in XNU_SPTM_TXM CHERI_CapabilityMachine Linux_KSPP_Boundaries; do
+for spec in XNU_SPTM_TXM CHERI_CapabilityMachine Linux_KSPP_Boundaries Xous_Sv32_IPC; do
   echo "[TLA+ TLC] Model checking ${spec}.tla ..."
   "$JAVA_CMD" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC \
     -workers auto -cleanup -config "${spec}.cfg" "${spec}.tla"

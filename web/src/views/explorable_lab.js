@@ -250,6 +250,7 @@ function shortenPresetLabel(lbl) {
   if (/Windows.*2026|2026 Windows/i.test(s)) return '2026 Win VBS';
   if (/Fuchsia|Zircon/i.test(s)) return '2026 Fuchsia';
   if (/seL4|KataOS/i.test(s)) return '2026 seL4/KataOS';
+  if (/Xous/i.test(s)) return '2026 Xous (Rust)';
   if (/CHERIoT/i.test(s)) return '2026 CHERIoT';
   if (/CheriBSD/i.test(s)) return '2026 CheriBSD';
   if (/Synthesis/i.test(s)) return 'Synthesis (All)';

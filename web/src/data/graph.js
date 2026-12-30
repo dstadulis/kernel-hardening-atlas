@@ -15,6 +15,13 @@ export function isLinuxPaxNode(node) {
 }
 
 /**
+ * Detects whether a node belongs to the greenfield Xous / Baochip-1x pure-Rust lineage.
+ */
+export function isXousNode(node) {
+  return Boolean(node && node.os_lineage === 'xous');
+}
+
+/**
  * Indexes the merged corpus + Z3 formal catalog for O(1) lookups across all 12 masters.
  */
 export function buildGraphIndex(corpus, z3Matrix = null) {
@@ -189,8 +196,8 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
           || (hl === 'sptm_gl2' && /sptm|txm|ppl|ktrr|ctrr|gxf|vbs|hvci/.test(nodeText))
           || (hl === 'mte_emte' && /\bmie\b|emte|\bmte\b/.test(nodeText))
           || (hl === 'kalloc_type' && /kalloc_type|zone_sequester|slab_buckets|zalloc_ro/.test(nodeText))
-          || (hl === 'rust_safety' && /rust/.test(nodeText))
-          || (hl === 'pledge_landlock' && /pledge|unveil|landlock|capsicum|pinsyscalls|seccomp/.test(nodeText));
+          || (hl === 'rust_safety' && /rust|xous/.test(nodeText))
+          || (hl === 'pledge_landlock' && /pledge|unveil|landlock|capsicum|pinsyscalls|seccomp|xous_sid|xous-names/.test(nodeText));
       });
       if ((lineageHit && (catHit || hwHit)) || (hwHit && catHit)) {
         seen.add(key);
@@ -312,8 +319,8 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
   }
 
   /**
-   * Computes Edward Tufte Small Multiples defense profiles for 9 canonical OS architectures
-   * across all 8 exploit categories and 6 historical eras (balanced 3×3 grid).
+   * Computes Edward Tufte Small Multiples defense profiles for 10 canonical OS architectures
+   * across all 8 exploit categories and 6 historical eras.
    */
   function buildSmallMultiplesProfiles() {
     const isFuchsiaNode = (n) => n.os_lineage === 'microkernel_formal' && /fuchsia|zircon|starnix/i.test(`${n.id} ${n.name}`);
@@ -375,6 +382,13 @@ export function buildGraphIndex(corpus, z3Matrix = null) {
         hue: 'var(--hue-fuchsia)',
         thesis: 'Object-capability microkernel, CFv2 routing, DFv2 userspace drivers & Starnix.',
         predicate: isFuchsiaNode,
+      },
+      {
+        id: 'xous_rust',
+        label: 'Xous (Greenfield Rust / Baochip-1x)',
+        hue: getLineage('xous').hue,
+        thesis: 'Greenfield pure-Rust microkernel (zero seL4/C heritage): zero-libc std, Sv32 lending, PDDB & 22nm IRIS silicon.',
+        predicate: (n) => n.os_lineage === 'xous',
       },
       {
         id: 'windows_nt',

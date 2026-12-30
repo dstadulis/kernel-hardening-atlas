@@ -44,6 +44,8 @@
   --hue-microkernel: #47B8BE;     /* Luminous Verdigris Teal */
   --hue-microkernel-soft: #182C2E;
   --hue-fuchsia: #52C2B6;         /* Luminous Fuchsia/Zircon Teal */
+  --hue-xous: #4CC9A4;            /* Luminous Malachite-Jade (Xous Greenfield Pure Rust) */
+  --hue-xous-soft: #172E27;
   --hue-windows: #B78FD0;         /* Luminous Amethyst Plum */
   --hue-windows-soft: #2B2231;
   --hue-ancestral: #C79E76;       /* Luminous Archival Sepia Umber */
@@ -133,6 +135,8 @@
   --hue-microkernel: #0F6C72;     /* Verdigris Teal */
   --hue-microkernel-soft: #DAECEE;
   --hue-fuchsia: #1B7A72;         /* Archival Fuchsia/Zircon Teal */
+  --hue-xous: #0E6F57;            /* Deep Verdigris-Jade (Xous Greenfield Pure Rust) */
+  --hue-xous-soft: #D8EFE7;
   --hue-windows: #6A497A;         /* Imperial Plum Slate */
   --hue-windows-soft: #EAE2EF;
   --hue-ancestral: #785A40;       /* Archival Sepia Umber */

@@ -92,6 +92,84 @@ def rankLookup (nodes : List CorpusNode) (i : Nat) : Nat :=
   | some n => n.topoRank
   | none   => 0
 
+/-- Lookup OS lineage of node index `i` in `nodes`. -/
+def lineageLookup (nodes : List CorpusNode) (i : Nat) : Option OsLineage :=
+  match nodes[i]? with
+  | some n => some n.lineage
+  | none   => none
+
+/-- Inductive transitive closure theorem: if every directed edge entering `target`
+    originates inside `target` (greenfield lineage closure), then EVERY directed
+    evolutionary path ending in `target` originates strictly inside `target`. -/
+theorem reachable_closed_in_greenfield_lineage {edges : List CorpusEdge}
+    {nodes : List CorpusNode} {target : OsLineage}
+    (hclosed : ∀ e ∈ edges,
+      lineageLookup nodes e.toIdx = some target →
+      lineageLookup nodes e.fromIdx = some target)
+    {u v : Nat} (hpath : Reachable edges u v)
+    (hv : lineageLookup nodes v = some target) :
+    lineageLookup nodes u = some target := by
+  induction hpath with
+  | @single a b he =>
+    exact hclosed { fromIdx := a, toIdx := b } he hv
+  | trans _ _ ih1 ih2 =>
+    exact ih1 (ih2 hv)
+
+/-- General Greenfield Source-Lineage Disjointness Theorem: under incoming-edge
+    closure for `target`, NO directed evolutionary path of ANY length exists from
+    ANY external lineage `ext ≠ target` (e.g. `microkernel_formal` / `seL4`) into
+    `target`. -/
+theorem greenfield_no_external_ancestor {edges : List CorpusEdge}
+    {nodes : List CorpusNode} {target ext : OsLineage}
+    (hclosed : ∀ e ∈ edges,
+      lineageLookup nodes e.toIdx = some target →
+      lineageLookup nodes e.fromIdx = some target)
+    (hne : ext ≠ target)
+    {u v : Nat}
+    (hu : lineageLookup nodes u = some ext)
+    (hv : lineageLookup nodes v = some target) :
+    ¬ Reachable edges u v := by
+  intro hpath
+  have heq := reachable_closed_in_greenfield_lineage hclosed hpath hv
+  rw [hu] at heq
+  injection heq with hlin
+  exact hne hlin
+
+/-- Computable checker verifying that a greenfield lineage `target`:
+    (1) is non-empty in `c`,
+    (2) has zero incoming evolutionary edges from any external lineage, and
+    (3) never conflates its nodes with `HardwareTier.formal_proof`. -/
+def checkGreenfieldLineageClosed (c : CorpusSnapshot) (target : OsLineage) : Bool :=
+  c.nodes.any (fun n => decide (n.lineage = target)) &&
+  c.edges.all (fun e =>
+    match lineageLookup c.nodes e.toIdx with
+    | some l => if l == target then (lineageLookup c.nodes e.fromIdx == some target) else true
+    | none   => true) &&
+  c.nodes.all (fun n =>
+    if n.lineage == target then (n.tier != HardwareTier.formal_proof) else true)
+
+theorem checkGreenfieldLineageClosed_sound (c : CorpusSnapshot) (target : OsLineage)
+    (h : checkGreenfieldLineageClosed c target = true) :
+    (∃ n ∈ c.nodes, n.lineage = target) ∧
+    (∀ e ∈ c.edges,
+      lineageLookup c.nodes e.toIdx = some target →
+      lineageLookup c.nodes e.fromIdx = some target) ∧
+    (∀ n ∈ c.nodes, n.lineage = target → n.tier ≠ HardwareTier.formal_proof) := by
+  unfold checkGreenfieldLineageClosed at h
+  simp only [Bool.and_eq_true] at h
+  rcases h with ⟨⟨hnonempty, hedges⟩, htiers⟩
+  refine ⟨?_, ?_, ?_⟩
+  · rcases List.any_eq_true.mp hnonempty with ⟨n, hn, hlin⟩
+    exact ⟨n, hn, of_decide_eq_true hlin⟩
+  · intro e he hto
+    have hchk := List.all_eq_true.mp hedges e he
+    simp [hto] at hchk
+    exact hchk
+  · intro n hn hlin
+    have hchk := List.all_eq_true.mp htiers n hn
+    simp [hlin] at hchk
+    exact hchk
+
 /-- Check all edges have valid endpoint indices and strictly increasing topological rank. -/
 def checkEdgesAcyclicAndValid (c : CorpusSnapshot) : Bool :=
   let nLen := c.nodes.length
@@ -285,6 +363,41 @@ theorem live_corpus_nonempty :
     liveCorpus.nodes.length > 0 ∧ liveCorpus.claims.length > 0 ∧
     liveCorpus.sourceCount > 0 ∧ (∃ n ∈ liveCorpus.nodes, n.isLeaf = true) :=
   checkCorpusNonEmpty_sound liveCorpus (by decide)
+
+/-- Certificate 7: `xous` is non-empty, incoming-edge closed, and never conflated
+    with `HardwareTier.formal_proof` in `liveCorpus`. -/
+theorem live_corpus_xous_greenfield_closed :
+    (∃ n ∈ liveCorpus.nodes, n.lineage = OsLineage.xous) ∧
+    (∀ e ∈ liveCorpus.edges,
+      lineageLookup liveCorpus.nodes e.toIdx = some OsLineage.xous →
+      lineageLookup liveCorpus.nodes e.fromIdx = some OsLineage.xous) ∧
+    (∀ n ∈ liveCorpus.nodes, n.lineage = OsLineage.xous → n.tier ≠ HardwareTier.formal_proof) :=
+  checkGreenfieldLineageClosed_sound liveCorpus OsLineage.xous (by decide)
+
+/-- Certificate 8 (Greenfield Source-Lineage Disjointness): NO directed evolutionary
+    path of ANY length enters `OsLineage.xous` from ANY external lineage `ext ≠ .xous`
+    in `liveCorpus`. -/
+theorem live_corpus_xous_greenfield_disjoint {ext : OsLineage}
+    (hne : ext ≠ OsLineage.xous)
+    {u v : Nat}
+    (hu : lineageLookup liveCorpus.nodes u = some ext)
+    (hv : lineageLookup liveCorpus.nodes v = some OsLineage.xous) :
+    ¬ Reachable liveCorpus.edges u v :=
+  greenfield_no_external_ancestor live_corpus_xous_greenfield_closed.2.1 hne hu hv
+
+/-- Certificate 9: Specifically certifies zero directed evolutionary path from
+    `microkernel_formal` (`seL4` / `Zircon` / `OpenTitan`) to `xous` in `liveCorpus`. -/
+theorem live_corpus_xous_not_sel4_descendant
+    {u v : Nat}
+    (hu : lineageLookup liveCorpus.nodes u = some OsLineage.microkernel_formal)
+    (hv : lineageLookup liveCorpus.nodes v = some OsLineage.xous) :
+    ¬ Reachable liveCorpus.edges u v :=
+  live_corpus_xous_greenfield_disjoint (by decide) hu hv
+
+/-- Certificate 10: No `xous` node erroneously claims `HardwareTier.formal_proof`. -/
+theorem live_corpus_xous_not_conflated_formal_tier :
+    ∀ n ∈ liveCorpus.nodes, n.lineage = OsLineage.xous → n.tier ≠ HardwareTier.formal_proof :=
+  live_corpus_xous_greenfield_closed.2.2
 
 end LiveCorpusCertificates
 

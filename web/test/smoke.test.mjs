@@ -220,7 +220,7 @@ const SYNTHETIC_FIXTURE = {
 };
 
 test('Jacques Bertin semiotics render unmistakable SVG silhouettes for all 5 tiers including CHERI pip', () => {
-  assert.equal(OS_LINEAGES.length, 9);
+  assert.equal(OS_LINEAGES.length, 10);
   assert.equal(HARDWARE_TIERS.length, 5);
 
   for (const tier of HARDWARE_TIERS) {
@@ -485,13 +485,17 @@ test('Harmonious dark and light palettes match tokens.css and meet WCAG AA contr
   const lineageVars = [
     '--hue-xnu', '--hue-linux', '--hue-linux-pax', '--hue-openbsd',
     '--hue-freebsd', '--hue-netbsd', '--hue-cheri', '--hue-microkernel',
-    '--hue-fuchsia', '--hue-windows', '--hue-ancestral',
+    '--hue-fuchsia', '--hue-xous', '--hue-windows', '--hue-ancestral',
   ];
   for (const hv of lineageVars) {
     for (const bgKey of ['--paper-bg', '--paper-surface']) {
       const ratio = contrastRatio(dark[hv], dark[bgKey]);
       assert.ok(ratio >= 4.5, `Dark ${hv} on ${bgKey} contrast ${ratio.toFixed(2)} < 4.5`);
     }
+  }
+  for (const bgKey of ['--paper-bg', '--paper-surface']) {
+    const ratio = contrastRatio(THEME_PALETTES.light['--hue-xous'], THEME_PALETTES.light[bgKey]);
+    assert.ok(ratio >= 4.5, `Light --hue-xous on ${bgKey} contrast ${ratio.toFixed(2)} < 4.5`);
   }
 
   for (const [fg, bg] of [
@@ -509,6 +513,8 @@ test('Harmonious dark and light palettes match tokens.css and meet WCAG AA contr
     assert.ok(cheriBtnRatio >= 4.5, `${mode} CHERI button contrast ${cheriBtnRatio.toFixed(2)} < 4.5`);
     const cheriTagRatio = contrastRatio(pal['--hue-cheri'], pal['--hue-cheri-soft']);
     assert.ok(cheriTagRatio >= 4.5, `${mode} CHERI tag contrast ${cheriTagRatio.toFixed(2)} < 4.5`);
+    const xousSoftRatio = contrastRatio(pal['--hue-xous'], pal['--hue-xous-soft']);
+    assert.ok(xousSoftRatio >= 4.5, `${mode} Xous tag contrast ${xousSoftRatio.toFixed(2)} < 4.5`);
   }
 
   // Zero hardcoded hex or rgba colors remaining in views, controller, isotype, or non-token stylesheets
@@ -551,9 +557,30 @@ test('Live merged corpus.json & z3_exploit_matrix.json integration (when generat
     assert.equal(dag.nodePositions.size, graph.nodes.length);
 
     const multiples = graph.buildSmallMultiplesProfiles();
-    assert.equal(multiples.length, 9);
+    assert.equal(multiples.length, 10);
+    assert.ok(multiples.some((m) => m.id === 'xous_rust' && m.nodeCount === 5 && m.leafCount === 5));
+
+    // Every Xous 2026 leaf node must belong to dedicated greenfield `xous` lineage
+    // with zero incoming edges from external lineages (e.g., seL4/microkernel_formal)
+    for (const xid of [
+      'xous_sv32_lending_ipc',
+      'xous_pure_rust_std',
+      'xous_sid_names_confinement',
+      'xous_secboot_pddb',
+      'xous_baochip_1x_silicon',
+    ]) {
+      const xnode = graph.nodeById.get(xid);
+      assert.ok(xnode, `Missing Xous node ${xid} in merged corpus`);
+      assert.equal(xnode.os_lineage, 'xous', `Expected ${xid} in dedicated xous lineage`);
+      assert.notEqual(xnode.hardware_coupling_tier, 'formal_proof', `Greenfield Xous node ${xid} must not claim formal_proof`);
+      for (const inEdge of graph.inEdges.get(xid) || []) {
+        const parent = graph.nodeById.get(inEdge.from_node);
+        assert.equal(parent?.os_lineage, 'xous', `Greenfield Xous node ${xid} must not inherit from external lineage ${parent?.os_lineage}`);
+      }
+    }
 
     // Every essay should resolve live nodes in the merged corpus
+    assert.equal(EXHIBITION_ESSAYS.length, 7);
     for (const essay of EXHIBITION_ESSAYS) {
       const resolved = resolveEssayNodes(essay, graph);
       assert.ok(resolved.length >= 2, `Essay ${essay.id} matched too few nodes (${resolved.length})`);
@@ -564,7 +591,11 @@ test('Live merged corpus.json & z3_exploit_matrix.json integration (when generat
     const z3 = normalizeZ3Matrix(JSON.parse(fs.readFileSync(z3Path, 'utf8')));
     assert.equal(z3.primitives.length, 10);
     assert.equal(z3.exploit_classes.length, 8);
-    assert.ok(z3.presets.length >= 5);
+    assert.ok(z3.presets.length >= 17);
+    const xousPreset = z3.presets.find((p) => p.id === 'xous_2026');
+    assert.ok(xousPreset, 'Expected xous_2026 preset in Z3 matrix');
+    assert.equal(xousPreset.os_lineage, 'xous', 'Expected xous_2026 preset to use dedicated xous lineage');
+    assert.ok(z3.formal_catalog.length >= 33, `Expected >= 33 cataloged formal theorems, got ${z3.formal_catalog.length}`);
     for (const mask of [0, 1, 64, 192, 1023]) {
       const res = z3.lookupMask(mask);
       assert.ok(res && Object.keys(res).length === 8, `Expected 8 Z3 results for mask ${mask}`);

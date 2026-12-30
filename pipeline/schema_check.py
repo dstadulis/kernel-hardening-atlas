@@ -62,6 +62,7 @@ OS_LINEAGES = frozenset(
         "netbsd",
         "cheri",
         "microkernel_formal",
+        "xous",
         "windows_nt",
         "ancestral_unix_hw",
     }

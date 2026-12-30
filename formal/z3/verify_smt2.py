@@ -16,6 +16,7 @@ from pathlib import Path
 EXPECTED_OUTCOMES: dict[str, list[str]] = {
     "wx_sptm_reachability.smt2": ["unsat", "sat"],
     "cheri_vs_pac_mte.smt2": ["unsat", "sat", "sat", "unsat"],
+    "xous_sv32_lending.smt2": ["unsat", "sat", "sat", "unsat"],
 }
 
 
